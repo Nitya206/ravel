@@ -1,22 +1,62 @@
 <!DOCTYPE html>
 
-<html lang="en" class="device-mac high-dpi" style="--text-base: 1rem; --accent-primary: #5b8def; font-size: 14px; --duration-fast: 150ms; --duration-normal: 300ms; --duration-slow: 500ms;"><head><style>@layer reset, vision;</style><script>
+<html lang="en" class="device-mac high-dpi" style="--text-base: 1rem; --accent-primary: #5b8def; font-size: 14px; --duration-fast: 150ms; --duration-normal: 300ms; --duration-slow: 500ms;"><head><style>@layer reset, vision;</style><script>// A demo frame is a practice copy of the app. It is sandboxed, keeps its made-up data in memory, has a fixed clock and cannot reach the network.
+if(window!==window.top&&window.name.startsWith('tidy-demo:'))(()=>{
+ const seed=JSON.parse(window.name.slice(10)),stores=new WeakMap(),proto=Storage.prototype
+ const define=(on,name,value)=>{try{Object.defineProperty(on,name,{value,configurable:true,writable:true})}catch{}}
+ proto.getItem=function(k){const m=stores.get(this);return m.has(String(k))?m.get(String(k)):null}
+ proto.setItem=function(k,v){stores.get(this).set(String(k),String(v))}
+ proto.removeItem=function(k){stores.get(this).delete(String(k))}
+ proto.clear=function(){stores.get(this).clear()}
+ proto.key=function(i){return[...stores.get(this).keys()][i]??null}
+ const store=data=>{
+  /** @type {Map<any,any>} */
+  const m=new Map(Object.entries(data).map(([k,v])=>[k,typeof v==='string'?v:JSON.stringify(v)]))
+  const box=new Proxy(Object.create(proto),/** @type {any} */({
+   get:(t,k)=>k==='length'?m.size:k in proto?proto[k]:m.get(k),set:(t,k,v)=>{m.set(k,String(v));return true},has:(t,k)=>k in proto||m.has(k),deleteProperty:(t,k)=>{m.delete(k);return true},
+   ownKeys:()=>[...m.keys()],getOwnPropertyDescriptor:(t,k)=>m.has(k)?{value:m.get(k),enumerable:true,configurable:true,writable:true}:undefined}))
+  stores.set(box,m)
+  return box
+ }
+ define(window,'localStorage',store(seed.data));define(window,'sessionStorage',store({}));define(window,'indexedDB',{open(){
+  // The device store answers from memory.
+  const kept=new Map(),ask=fn=>{const r={result:undefined,onsuccess:null,onerror:null};setTimeout(()=>{r.result=fn();r.onsuccess?.({target:r})});return r}
+  const table={get:k=>ask(()=>kept.get(k)),put:(v,k)=>ask(()=>{kept.set(k,v);return k}),delete:k=>ask(()=>{kept.delete(k)}),getAllKeys:()=>ask(()=>[...kept.keys()]),getAll:()=>ask(()=>[...kept.values()])}
+  return ask(()=>({transaction:()=>({objectStore:()=>table}),createObjectStore:()=>table,close(){}}))
+ }})
+ for(const name of ['serviceWorker','share','wakeLock','storage'])try{delete window.Navigator.prototype[name]}catch{}
+ const Real=Date,gap=new Real(seed.now).getTime()-Real.now()
+ window.Date=/** @type {any} */(class extends Real{constructor(/** @type {any[]} */...a){super(.../** @type {[any]} */(a.length?a:[Real.now()+gap]))}static now(){return Real.now()+gap}})
+ // The frame has no address of its own, so page history stays in memory.
+ let state=null
+ define(history,'pushState',s=>{state=s});define(history,'replaceState',s=>{state=s});define(history,'back',()=>{});define(history,'go',()=>{})
+ try{Object.defineProperty(history,'state',{get:()=>state,configurable:true})}catch{}
+ // Reminders read as allowed, and none is ever shown.
+ define(window,'Notification',Object.assign(function(){},{permission:'granted',requestPermission:async()=>'granted'}))
+ window.open=()=>null
+ const meta=document.createElement('meta');meta.httpEquiv='Content-Security-Policy'
+ meta.content="default-src 'unsafe-inline' 'unsafe-eval' data: blob:; img-src data: blob: 'self'; connect-src 'none'; form-action 'none'"
+ document.head.append(meta)
+ document.documentElement.classList.add('st-demo')
+ Object.assign(window,{STUDY_DEMO:seed})
+})()
+</script><script>
 function preferredMode(){try{return localStorage.getItem('theme')||JSON.parse(localStorage.getItem('settings_v4')||'{}').themeMode||'auto'}catch{return 'auto'}}
 function syncMode(){const mode=preferredMode();document.documentElement.dataset.mode=mode==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):mode}
 syncMode()
 </script><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
     
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="description" content="Study Schedule Pro - Enhanced Edition">
+    <meta name="description" content="Tidy, a study planner that keeps your day in order">
     <meta name="theme-color" content="#0f1419">
     
     <!-- PWA / iOS Support -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Study Pro">
+    <meta name="apple-mobile-web-app-title" content="Tidy">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
-    <title>Study Schedule Pro</title>
+    <title>Tidy</title>
 <link rel="manifest" href="manifest.webmanifest">
 
 <!-- ══ PWA · installable web app ═══════════════════════════════════════════
@@ -328,7 +368,7 @@ if ('serviceWorker' in navigator) {
     }
     /** @param {unknown} data @returns {StudyStorageRecords} */
     function prepare(data) {
-        if (!object(data) || !data.exported) throw new Error('Choose a Study Schedule Pro backup');
+        if (!object(data) || !data.exported) throw new Error('Choose a Tidy backup');
         /** @type {StudyStorageRecords} */
         let values;
         if (data.format === 'study-schedule-pro' && data.version === 6) {
@@ -418,7 +458,7 @@ if ('serviceWorker' in navigator) {
         input.click();
     };
     window.studyClearAllData = function () {
-        if (prompt('Reset all Study Schedule Pro records and settings? A backup will download first. Type DELETE to confirm.') !== 'DELETE') return;
+        if (prompt('Reset all Tidy records and settings? A backup will download first. Type DELETE to confirm.') !== 'DELETE') return;
         try {
             download(payload(),'study-before-reset-' + localDate() + '.json');
             apply(Object.fromEntries(keys.map(key => [key,null])));
@@ -12910,7 +12950,7 @@ body.v8-active .v8-show .setting-item{box-shadow:none!important;border-radius:8p
  .btn{min-height:42px!important}
 }
 @media(max-width:420px){.brand b{display:none}#mast{padding-inline:12px}#utilities{gap:0}}
-@media(max-width:360px){.brand span{display:none}#mast button.brand:after{content:"Study"}}
+
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 body.reduce-motion *,body.reduced-motion *{transition:none!important;animation:none!important;scroll-behavior:auto!important}
 }
@@ -13106,7 +13146,7 @@ body.v8-active #main-content #v8Today{padding:0!important;margin:0 auto!importan
 body.v8-active .toast-container{top:calc(78px + env(safe-area-inset-top))!important;right:14px!important;max-width:calc(100vw - 28px)!important}
 #toastContainer .toast{background:var(--panel)!important;color:var(--ink)!important;box-shadow:0 6px 30px #13275921!important;border:1px solid var(--line)!important;border-left:4px solid var(--blue)!important}
 #toastContainer .toast-message{color:var(--ink)!important;overflow-wrap:anywhere}
-#toastContainer .toast-action{background:var(--wash)!important;color:var(--blue)!important;min-height:36px}
+#toastContainer .toast-action{background:var(--wash)!important;color:var(--blue)!important;min-height:36px;padding:6px 12px!important;border:0!important;border-radius:8px!important;font:600 calc(12px*var(--fs,1))/1.2 InterPro,system-ui,sans-serif!important}
 #main-content .card-section .section-content .btn-primary{color:#fff!important}
 body .auth-modal-content,body .sched-modal,body .srs-modal-inner,body .shortcuts-content,body .modal-content{background:var(--panel)!important;color:var(--ink)!important;max-height:88dvh!important;overflow:auto!important}
 #mast .brand i{flex-shrink:0}
@@ -13318,9 +13358,9 @@ body.v8-active {
 #main-content #lobdellCard .lobdell-step {background:var(--well)!important;border-radius:24px!important;border:1px solid var(--line)!important;color:var(--ink)!important}
 #main-content #lobdellCard .lobdell-step.active {background:var(--wash)!important;border:1px solid var(--blue)!important;box-shadow:inset 0 1px 3px var(--glass)!important}
 #main-content #lobdellCard .timer-tools button {border-radius:30px!important}
-@media(max-width:800px) {#mast {backdrop-filter:none!important;} }
+@media(max-width:800px) {#mast {background:var(--panel)!important;backdrop-filter:none!important;} }
 @media(max-width:760px) {
-  #mast nav#v8Nav {background:color-mix(in srgb,var(--panel) 94%,transparent)!important;backdrop-filter:blur(12px)!important;}
+  #mast nav#v8Nav {background:var(--panel)!important;}
   #v8Today .salute {padding:19px 1px 17px!important}
   #v8Today .deskPair:not(.trends) {grid-template-columns:1fr!important}
   #v8Today .vista {min-height:245px!important;}
@@ -13500,6 +13540,11 @@ body.v8-active .st-dialog.st-ask[open] #toastContainer{position:static!important
 #toastContainer .toast:has(.toast-action~.toast-action){flex-wrap:wrap!important}
 #toastContainer .toast:has(.toast-action~.toast-action) .toast-message{flex:1 1 180px!important;min-width:0!important}
 #toastContainer .toast:has(.toast-action~.toast-action) .dismissNotice{order:1}
+@media(max-width:560px){
+ #toastContainer .toast:has(.toast-action~.toast-action) .toast-message{flex:1 1 calc(100% - 90px)!important}
+ #toastContainer .toast:has(.toast-action~.toast-action) .toast-action{order:2;margin:0 0 4px!important}
+ #toastContainer .toast:has(.toast-action~.toast-action) .dismissNotice~.toast-action,#toastContainer .toast .toast-action:has(~.toast-action){margin-left:20px!important}
+}
 #toastContainer .toast:has(.toast-action~.toast-action) .toast-action{order:2}
 :where(.st-dialog,.st-popover,[data-feature]) :where(input[type=checkbox]:not([role=switch]),input[type=radio]){width:20px;height:20px;flex:none;accent-color:var(--blue)}
 }
@@ -15928,11 +15973,9 @@ body #mast #v8Nav button.active .v8-nav-icon svg{fill:color-mix(in srgb,var(--bl
 }
 @layer vision {
 /* Without blur on phones the mast is near solid, so scrolled text stays out of the brand and icons. */
-@media(max-width:800px){body #mast{background:color-mix(in srgb,var(--panel) 96%,transparent)!important}}
+@media(max-width:800px){body #mast{background:var(--panel)!important}}
 /* Header icons are 44 px targets on phones. The wordmark shortens to make room: no "Pro" at 440, "Study" at 410. */
 @media(max-width:760px){body #mast #utilities>button{min-width:44px!important;min-height:44px!important}}
-@media(max-width:440px){body #mast button.brand b{display:none!important}}
-@media(max-width:410px){body #mast button.brand span{display:none!important}body #mast button.brand:after{content:"Study"}}
 @media(max-width:339px){body #mast #utilities>button{min-width:40px!important}}
 /* The sync dot keeps its colour and adds a shape: hollow when unpaired, ringed when there is a problem. */
 #mast [data-tsync]:is([data-s=unpaired],[data-s=unconfigured]) .tsync-dot{background:transparent!important;box-shadow:inset 0 0 0 1.5px var(--muted)!important;opacity:1!important}
@@ -18481,7 +18524,7 @@ body:is(.reduce-motion,.reduced-motion) :is(.f08-answer,.f08-card.fresh>.f08-fac
 .f11-subject .fx-input{min-width:0}
 .f11-subject .code .fx-input{font-weight:600!important}
 .f11-subject .name .fx-input:not(:focus){text-overflow:ellipsis}
-[data-feature] .f11-handle{width:28px;min-height:44px;padding:0!important;margin:0!important;border:0!important;background:transparent!important;color:var(--muted)!important;box-shadow:none!important;cursor:grab;touch-action:none}
+[data-feature] .f11-handle{width:28px;min-width:0!important;min-height:44px;padding:0!important;margin:0!important;border:0!important;background:transparent!important;color:var(--muted)!important;box-shadow:none!important;cursor:grab;touch-action:none}
 [data-feature] .f11-handle{border-radius:8px!important;transition:color var(--settle)}
 [data-feature] .f11-handle:hover{color:var(--ink)!important}
 [data-feature] .f11-expand{display:none}
@@ -18630,6 +18673,7 @@ body:is(.reduce-motion,.reduced-motion) :is(.f08-answer,.f08-card.fresh>.f08-fac
 @media(pointer:coarse) and (not (any-pointer:fine)){[data-feature=F11] .fx-head [data-act=shortcuts]{display:none!important}}
 @media(prefers-reduced-motion:reduce){[data-feature] input.f11-switch,[data-feature] input.f11-switch::after{transition:none!important}}
 body:is(.reduce-motion,.reduced-motion) [data-feature] input.f11-switch::after{transition:none!important}
+@media(max-width:380px){.f11-sections .fx-row{gap:4px}.f11-sections .f11-toggleLine{gap:8px}}
 }
 
 @layer vision {
@@ -18701,7 +18745,7 @@ body:is(.reduce-motion,.reduced-motion) [data-feature] input.f11-switch::after{t
 /* Reasons are .fx-chip.auto. Long ones stay on one line; the full text opens in the reason popover. */
 .f03-reason>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .f03-wait{display:inline-flex;align-items:center;gap:2px}
-.f03-check{position:relative;display:grid!important;place-items:center;flex:none;width:28px!important;height:28px!important;min-height:0!important;margin:4px 6px!important;padding:0!important;border:2px solid var(--muted)!important;border-radius:50%!important;background:transparent!important;color:transparent!important;cursor:pointer;box-shadow:none!important}
+.f03-check{position:relative;display:grid!important;place-items:center;flex:none;width:28px!important;min-width:0!important;height:28px!important;min-height:0!important;margin:4px 6px!important;padding:0!important;border:2px solid var(--muted)!important;border-radius:50%!important;background:transparent!important;color:transparent!important;cursor:pointer;box-shadow:none!important}
 .f03-check::after{content:'';position:absolute;inset:-10px}
 .f03-check svg{width:16px;height:16px}
 /* Hover tints the ring and shows a faint tick, so only a finished task reads as checked. */
@@ -18758,7 +18802,7 @@ button.f03-grip:is(:hover,:focus-visible){opacity:1}
 .f03-progress{display:grid;gap:10px;margin-top:10px!important}
 .f03-progress>div{display:grid;grid-template-columns:90px 1fr 120px;gap:14px;align-items:center}
 .f03-factors{display:grid;gap:10px;margin:0!important;padding:0!important;list-style:none!important}
-.f03-factors li{display:grid;grid-template-columns:minmax(0,1fr) 80px 40px 44px;gap:10px;align-items:center}
+.f03-factors li{display:grid;grid-template-columns:minmax(0,1fr) 80px 40px 48px;gap:10px;align-items:center}
 .f03-factors span small{display:block;color:var(--muted);font-size:calc(12.5px*var(--fs,1))}
 .f03-factors b{text-align:right}
 .f03-factors li>small{color:var(--muted)}
@@ -18847,7 +18891,7 @@ button.f03-grip:is(:hover,:focus-visible){opacity:1}
  .f03-progress>div{grid-template-columns:70px 1fr 96px;gap:8px}
  [data-feature="F03"] .fx-head{align-items:center}
  [data-feature="F03"]{padding-bottom:90px!important}
- .f03-factors li{grid-template-columns:minmax(0,1fr) 50px 34px 40px}
+ .f03-factors li{grid-template-columns:minmax(0,1fr) 50px 34px 44px}
 }
 @media(prefers-reduced-motion:reduce){.f03-row,.f03-done,.f03-done>*,.f03-row::before{transition:none!important}}
 }
@@ -19132,6 +19176,7 @@ body:is(.reduce-motion,.reduced-motion) :is(.f05-topics,.f05-notice,.f05-bump){a
 .f06-class .fx-meta{align-items:center}
 .f06-why{font-style:normal;color:var(--blue)}
 .f06-set,.f06-ask{grid-column:1/-1}
+.f06-class>[data-ison]{grid-column:2/-1;justify-self:start}
 .f06-set{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:3px!important;border:1px solid var(--line);border-radius:12px;background:var(--well)}
 .f06-set button{min-height:40px!important;width:auto!important;margin:0!important;padding:0 2px!important;border:1px solid transparent!important;border-radius:9px!important;background:transparent!important;color:var(--muted)!important;font:560 calc(13px*var(--fs,1)) InterPro,system-ui,sans-serif!important;white-space:nowrap}
 .f06-set button:not([aria-pressed=true]):hover{color:var(--ink)!important;background:var(--panel)!important}
@@ -19154,7 +19199,7 @@ body:is(.reduce-motion,.reduced-motion) :is(.f05-topics,.f05-notice,.f05-bump){a
 .f06-course{padding:16px 0!important;border-top:1px solid var(--line)!important}
 .f06-course:first-child{border-top:0!important;padding-top:4px!important}
 .f06-line{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"grip name pct tools" "grip budget budget tools";gap:2px 12px;align-items:center;margin-bottom:10px!important}
-.f06-grip{grid-area:grip;display:grid!important;place-items:center;width:26px!important;min-height:44px!important;margin:0 -6px 0 -8px!important;padding:0!important;border:0!important;background:none!important;color:var(--muted)!important;cursor:grab;touch-action:none}
+.f06-grip{grid-area:grip;display:grid!important;place-items:center;width:26px!important;min-width:0!important;min-height:44px!important;margin:0 -6px 0 -8px!important;padding:0!important;border:0!important;background:none!important;color:var(--muted)!important;cursor:grab;touch-action:none}
 .f06-grip svg{width:16px;height:16px}
 .f06-grip:hover{color:var(--ink)!important}
 .f06-name{grid-area:name;display:flex!important;flex-direction:column;align-items:start;gap:1px;width:100%!important;min-height:32px!important;margin:0!important;padding:0!important;border:0!important;background:none!important;color:var(--ink)!important;font:400 calc(15px*var(--fs,1)) InterPro,system-ui,sans-serif!important;text-align:left}
@@ -19343,6 +19388,7 @@ button.f09-gap{min-height:32px!important;cursor:pointer;font-variant-numeric:tab
 .f09-key span::before{content:'';display:inline-block;width:12px;height:10px;margin-right:6px;border-radius:2px;background:var(--blue)}
 .f09-key .hatch::before{background:repeating-linear-gradient(135deg,var(--blue) 0 1.5px,transparent 1.5px 4px);outline:1px solid var(--rim)}
 .f09-key .notch::before{height:2px;vertical-align:middle;background:var(--ink)}
+.f09-figure{grid-template-columns:minmax(0,1fr)}
 .f09-table{max-width:100%;overflow-x:auto}
 .f09-table table{width:100%;border-collapse:collapse;font-size:calc(13px*var(--fs,1));color:var(--ink)}
 .f09-table :is(th,td){padding:6px 8px!important;border-bottom:1px solid var(--line)!important;text-align:left!important;vertical-align:top;background:transparent!important;color:var(--ink)!important;font-variant-numeric:tabular-nums}
@@ -20022,6 +20068,133 @@ body:is(.reduce-motion,.reduced-motion) :is(dialog#commandOverlay,dialog#command
   @starting-style{body.v8-active:not(.reduce-motion,.reduced-motion) select:open::picker(select){opacity:0;transform:translateY(-4px)}}
  }
 }
+}
+
+@layer vision {
+/* Accent colours. Without data-accent the page keeps the mint of vision.css. High contrast keeps its own colours. */
+:root[data-accent=azure] body:not(.high-contrast){--blue:#a3c4ff!important;--wash:#22365a!important;--action:#2c5cbf!important;--brim:#a3c4ff;--turn:48deg}
+:root[data-accent=green] body:not(.high-contrast){--blue:#97e39c!important;--wash:#223f26!important;--action:#236c2d!important;--brim:#97e39c;--turn:-42deg}
+:root[data-accent=purple] body:not(.high-contrast){--blue:#c8b6ff!important;--wash:#362d5a!important;--action:#6843c4!important;--brim:#c8b6ff;--turn:96deg}
+:root[data-accent=orange] body:not(.high-contrast){--blue:#ffbc8f!important;--wash:#4a2f1e!important;--action:#a4470f!important;--brim:#ffbc8f;--turn:-138deg}
+:root[data-accent=pink] body:not(.high-contrast){--blue:#ffafd0!important;--wash:#4b2639!important;--action:#ad2c69!important;--brim:#ffafd0;--turn:166deg}
+:root[data-mode=light][data-accent=azure] body:not(.high-contrast){--blue:#1d4fae!important;--wash:#e0eaff!important;--brim:#2c5cbf}
+:root[data-mode=light][data-accent=green] body:not(.high-contrast){--blue:#1d6126!important;--wash:#def3df!important;--brim:#236c2d}
+:root[data-mode=light][data-accent=purple] body:not(.high-contrast){--blue:#5a35b0!important;--wash:#ebe4ff!important;--brim:#6843c4}
+:root[data-mode=light][data-accent=orange] body:not(.high-contrast){--blue:#8a3b0a!important;--wash:#ffe8d8!important;--brim:#a4470f}
+:root[data-mode=light][data-accent=pink] body:not(.high-contrast){--blue:#992259!important;--wash:#ffe2ed!important;--brim:#ad2c69}
+:root[data-accent] body:not(.high-contrast){
+ --chart-actual:var(--blue)!important;
+ --rim:color-mix(in srgb,var(--blue) 35%,var(--line));--ring:2px solid var(--blue);
+ --hero:linear-gradient(108deg,var(--panel) 6%,color-mix(in srgb,var(--blue) 30%,var(--panel)) 65%,color-mix(in srgb,var(--blue) 18%,var(--well)))
+}
+:root[data-accent] body:not(.high-contrast) :is(.glassSample,.vision-shell){filter:hue-rotate(var(--turn))!important}
+
+/* Compact density. Text keeps its size, and touch screens keep 44 px controls. */
+body.compact-mode{--gap:10px!important}
+body.compact-mode .fx-head h2{font-size:calc(28px*var(--fs,1))!important}
+body.compact-mode .fx-head p{margin-top:3px!important}
+body.compact-mode .fx-panel{padding:14px!important}
+body.compact-mode .fx-panel>header{margin-bottom:8px!important}
+body.compact-mode :is(.f01-top,.f02-main,.f05-grid,.f06-main,.f08-grid,.f10-cols,.f11-main,.f11-page){gap:10px!important}
+body.compact-mode .fx-row{min-height:46px;padding-block:4px}
+body.compact-mode .f01-head{padding-top:8px!important}
+body.compact-mode .f01-row{padding-block:5px!important}
+body.compact-mode .f03-row{padding-block:6px!important}
+body.compact-mode .f03-lead{padding-block:10px!important}
+body.compact-mode .f05-exam{padding:10px 14px!important;row-gap:6px}
+body.compact-mode .f06-class{padding:8px 10px!important;row-gap:4px}
+body.compact-mode :is(.f06-course,.f07-course){padding-block:8px!important;row-gap:6px}
+body.compact-mode .f08-item{padding-block:3px!important}
+body.compact-mode .f10-item{padding-block:4px!important}
+body.compact-mode .f11-row{min-height:48px;padding-block:3px}
+body.compact-mode [data-feature],body.compact-mode [data-feature]>div:not([class]){row-gap:10px!important}
+body.compact-mode .section.card-section{margin-bottom:8px!important}
+body.compact-mode .fx-input:not(textarea){padding-block:5px!important}
+body.compact-mode :is(.f01-main,.f04,.f04-strip,.f04-side,.f04-what,.f05-main,.f05-composer,.f07-now,.f07-goal,.f08-hero-copy,.f10-days,.f10-form){row-gap:8px!important}
+body.compact-mode :is(.f07-line,.f10-stats,.f10-proposals,.f07-figures){padding-block:5px!important;margin-block:0 6px!important}
+body.compact-mode .f10-days{padding-bottom:6px!important}
+body.compact-mode .f07-goal{padding-top:8px!important}
+body.compact-mode .f08-strip{padding-block:10px!important}
+body.compact-mode .f09-group{row-gap:8px}
+body.compact-mode :is(.f09-bars-hours,.f09-pair,.f09-figure){row-gap:8px!important}
+body.compact-mode .f04-stage{row-gap:10px!important}
+body.compact-mode .f04-stage .fx-dial{max-width:220px}
+@media(max-width:760px){
+ body.compact-mode .fx-panel{padding:10px 12px!important}
+ body.compact-mode [data-feature],body.compact-mode [data-feature]>div:not([class]){row-gap:8px!important}
+ body.compact-mode .fx-head h2{font-size:calc(24px*var(--fs,1))!important}
+ body.compact-mode :is(.f03-add,.f03-block){row-gap:6px;padding-block:6px!important}
+ body.compact-mode .f03-row{padding-block:3px!important}
+ body.compact-mode .f03-lead{padding-block:6px!important}
+ body.compact-mode .f05-exam{padding:7px 12px!important;row-gap:3px}
+ body.compact-mode .f05-topics{gap:6px;padding-top:6px!important}
+ body.compact-mode .f09-bars{height:150px}
+ body.compact-mode .f09-bars-hours{height:120px;min-height:120px!important}
+ body.compact-mode .f09-pair{gap:14px;margin-top:6px}
+}
+@media(pointer:fine){
+ body.compact-mode .fx-btn:not(.large,.small){min-height:36px!important}
+ body.compact-mode .fx-btn.only{width:36px!important}
+}
+
+/* iPhones zoom the page when a field with text under 16px takes the focus. 12pt is 16px, and Text size does not scale pt. */
+
+@media(pointer:coarse){
+ :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),select,textarea):not(#_#_#_){font-size:max(12pt,calc(16px*var(--fs,1)))!important}
+}
+@media(max-width:760px){
+ body.st-typing #mast nav#v8Nav{visibility:hidden!important}
+}
+}
+
+@layer vision {
+.st-demo-title{position:relative;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:4px}
+.st-demo-title>:not(h2,.st-demo-d){grid-column:1/-1}
+.st-demo-d{display:grid!important;place-items:center;justify-self:start;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;margin:-6px 0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--muted)!important;cursor:pointer}
+.st-demo-d i{display:block!important;width:22px!important;height:22px!important;margin:0!important;padding:0!important;text-align:center;box-sizing:border-box;border:1px solid var(--line);border-radius:50%;font:600 calc(11px*var(--fs,1))/calc(20px*var(--fs,1)) InterPro,system-ui,sans-serif;transition:color var(--settle),border-color var(--settle)}
+.st-demo-d:hover i,.st-demo-d:focus-visible i{color:var(--ink);border-color:var(--muted)}
+#v8Today .f01-head.st-demo-title{align-items:center!important}
+#v8Today .st-demo-d{margin:-6px auto -6px -12px!important}
+.st-demo-foot{margin:18px 0 0!important;text-align:center}
+.st-demo-foot button{min-height:44px!important;padding:0 14px!important;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--muted)!important;font:400 calc(13px*var(--fs,1))/1.4 InterPro,system-ui,sans-serif!important;cursor:pointer}
+.st-demo-foot button:hover{color:var(--ink)!important;text-decoration:underline}
+
+.st-demo-sheet{width:min(780px,calc(100vw - 32px))!important;max-width:none!important}
+.st-demo-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:6px 6px 12px;margin:-4px -4px 0}
+.st-demo-tabs button{flex:none;width:auto!important;min-height:44px!important;padding:0 13px!important;border:1px solid var(--line)!important;border-radius:12px!important;background:transparent!important;box-shadow:none!important;color:var(--muted)!important;font:500 calc(13px*var(--fs,1))/1 InterPro,system-ui,sans-serif!important;cursor:pointer}
+.st-demo-tabs button[aria-pressed=true]{background:var(--wash)!important;border-color:var(--rim)!important;color:var(--ink)!important}
+.st-demo-tabs .seen::after{content:'✓';margin-left:6px;color:var(--blue)}
+.st-demo-stage{position:relative;height:min(480px,52dvh);overflow:hidden;border:1px solid var(--line);border-radius:16px;background:var(--paper)}
+.st-demo-stage.trying{border-color:var(--blue)}
+/* The copy is drawn a little smaller, so more of the section fits. */
+.st-demo-stage iframe{position:absolute;top:0;left:0;width:116.28%;height:116.28%;transform:scale(.86);transform-origin:0 0;border:0;opacity:0;transition:opacity .25s}
+.st-demo-stage.ready iframe{opacity:1}
+.st-demo-stage:not(.trying) iframe{pointer-events:none}
+.st-demo-wait{position:absolute;inset:0;display:grid;place-items:center;margin:0!important;color:var(--muted)!important;font-size:calc(14px*var(--fs,1))!important}
+.st-demo-stage.ready .st-demo-wait{visibility:hidden}
+.st-demo-bar{display:flex;gap:4px;margin:12px 0 10px}
+.st-demo-bar i{flex:1;height:3px;border-radius:2px;background:var(--line);transition:background .3s}
+.st-demo-bar i.on{background:var(--blue)}
+.st-demo-say{min-height:3em;margin:0!important;color:var(--ink)!important;font-size:calc(16px*var(--fs,1))!important;line-height:1.5!important;font-weight:500}
+.st-demo-do{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;min-height:44px}
+@media(max-width:560px){
+ .st-demo-sheet{width:100vw!important}
+ .st-demo-stage{height:min(460px,46dvh)}
+ .st-demo-say{min-height:4.5em}
+ .st-demo-do .fx-btn{flex:1 1 auto}
+ .st-demo-do{min-height:96px;align-content:end}
+}
+
+/* Inside the practice copy only the section shows. */
+.st-demo body{padding-top:0!important}
+:root.st-demo body :is(#mast,#v8SubNav,#v8SubNavWrap,#arrangeSections,.skip-links,.skip-link):not(#_#_){display:none!important}
+.st-demo #main-content{padding:16px 16px 60px!important;margin-top:0!important}
+.st-demo ::-webkit-scrollbar{display:none}
+.st-demo-dot{position:fixed;z-index:2147483647;top:-13px;left:-13px;width:26px;height:26px;border-radius:50%;background:color-mix(in srgb,var(--blue) 45%,transparent);border:2px solid var(--blue);box-shadow:0 2px 10px #0006;pointer-events:none;transition:transform .5s cubic-bezier(.3,.7,.2,1)}
+.st-demo-dot[hidden]{display:none}
+.st-demo-dot.press::after{content:'';position:absolute;inset:-8px;border-radius:50%;border:2px solid var(--blue);opacity:.7}
+.st-demo-ring{outline:2px solid var(--blue)!important;outline-offset:3px!important;border-radius:10px}
+@media(prefers-reduced-motion:reduce){.st-demo-dot,.st-demo-stage iframe{transition:none}}
 }
 </style></head>
 <body class="v8-active" data-active-tab="today">
@@ -30520,7 +30693,7 @@ function renderTodos() {}
             
             // Announce page loaded to screen readers
             setTimeout(() => {
-                announceToScreenReader('Study Schedule Pro ready');
+                announceToScreenReader('Tidy ready');
             }, 1000);
             
             // Clock
@@ -33562,7 +33735,7 @@ const icons={"book-open": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-bo
 const byId=id=>document.getElementById(id)
 const topbar=document.createElement('header')
 topbar.id='mast'
-topbar.innerHTML='<div class="mast-inner"><button class="brand" aria-label="Study Schedule Pro, go to Today" onclick="v8GoTo(\'today\')"><i>'+icon('book-open')+'</i><span>Study Schedule <b>Pro</b></span></button><div id="utilities"><button id="colorSwitch" onclick="chooseMode(currentTheme===\'dark\'?\'light\':\'dark\')"></button></div></div>'
+topbar.innerHTML='<div class="mast-inner"><button class="brand" aria-label="Tidy, go to Today" onclick="v8GoTo(\'today\')"><i>'+icon('book-open')+'</i><span>Tidy</span></button><div id="utilities"><button id="colorSwitch" onclick="chooseMode(currentTheme===\'dark\'?\'light\':\'dark\')"></button></div></div>'
 document.body.prepend(topbar)
 const nav=byId('v8Nav'), utilities=byId('utilities')
 utilities.before(nav)
@@ -33643,7 +33816,7 @@ function refreshShell(tab,sub){
  refocus=false
  if(tab==='today')window.v8Render?.()
  document.dispatchEvent(new CustomEvent('studyview',{detail:sub}))
- document.title=(sub==='srs'?'Flashcards':sub[0].toUpperCase()+sub.slice(1))+' · Study Schedule Pro'
+ document.title=(sub==='srs'?'Flashcards':sub[0].toUpperCase()+sub.slice(1))+' · Tidy'
 }
 document.addEventListener('keydown',e=>{if(!(e.target instanceof HTMLElement))return; 
  if(['Enter',' '].includes(e.key)&&e.target.matches('[role=button][tabindex="0"]:not(button,a)')){
@@ -33653,7 +33826,7 @@ document.addEventListener('keydown',e=>{if(!(e.target instanceof HTMLElement))re
 })
 function accessibleFields(root){
  for(const el of root.querySelectorAll('input:not([type=hidden]),select,textarea')){
-  if(el.labels?.length||el.hasAttribute('aria-label')||el.hasAttribute('aria-labelledby'))continue
+  if(el.hasAttribute('aria-label')||el.hasAttribute('aria-labelledby')||el.labels?.length)continue
   const label=el.closest('.setting-item,.form-group')?.querySelector('label')
   if(label&&el.id&&!label.htmlFor){label.htmlFor=el.id;continue}
   const hint=el.placeholder||el.title||el.id.replace(/([A-Z])/g,' $1')||el.name||el.classList[0]
@@ -33684,7 +33857,7 @@ new MutationObserver(changes=>{
  for(const change of changes){
   if(change.type==='attributes'){if(change.target===modal||(change.target instanceof Element && change.target.matches(dialogSelector)))check=true;continue}
   for(const node of change.addedNodes)if(node instanceof Element){
-   accessibleFields(node)
+   if(node.isConnected)accessibleFields(node)
    if(node.matches(dialogSelector)||node.querySelector(dialogSelector))check=true
   }
  }
@@ -33808,12 +33981,6 @@ function recoverableAction(name){
 }
 for(const name of ['deleteSemester','deleteMarksSubject','deleteComponent','deleteExam','removeExamTopic','marksScenarioDelete','v7DeleteDeadline','ttRemoveClass','ttRemoveMakeup','attRemoveResult','deleteSubject','deleteArchivedSubject','archiveSubject','deleteCustomTemplate','deleteSubtask','clearArchive','removeLink','confirmWeeklyReset','resetSettings','executeCopyDay'])recoverableAction(name)
 function updatePreferences(){
- const accent=document.getElementById('accentColor').value
- const palette={purple:['#7041bf','#beabff'],green:['#087655','#62dbab'],pink:['#ab295d','#ff94c9'],orange:['#ad460a','#ffb681']}
- const colors=palette[accent]
- const style=document.body.style
- if(colors){style.setProperty('--blue',colors[+(document.documentElement.dataset.mode==='dark')]);style.setProperty('--action',colors[0])}
- else{style.removeProperty('--blue');style.removeProperty('--action')}
  document.body.classList.toggle('reduce-motion',!!(accessibilitySettings.reduceMotion||document.getElementById('reducedMotion')?.checked))
 }
 addEventListener('load',updatePreferences)
@@ -34407,11 +34574,19 @@ const codeProblem=(code,list,id)=>{
  if(['other','constructor','__proto__','prototype'].includes(text.toLowerCase()))return text+' is a reserved name'
  return list.some(x=>x.id!==id&&norm(x.code)===norm(text))?text+' already exists':''
 }
+// Lists resolve the same few codes many times. Answers stay until the stored subjects change, and callers get copies.
+let resolvedText=null,resolved=new Map()
 const subjects=S.subjects={
  list:({archived=false,other=false}={})=>[...withIds(rows()).filter(x=>archived||!x.archived),...(other?[OTHER]:[])],
  get:id=>id===OTHER.id?OTHER:subjects.list({archived:true}).find(x=>x.id===id)||null,
  byCode:code=>norm(code)==='other'?OTHER:subjects.list({archived:true}).find(x=>norm(x.code)===norm(code))||null,
  resolve(text){
+  const raw=localStorage.getItem(SUBJECTS);if(raw!==resolvedText){resolvedText=raw;resolved=new Map()}
+  if(!resolved.has(text))resolved.set(text,subjects.look(text))
+  const hit=resolved.get(text)
+  return{...hit,subject:hit.subject&&hit.subject!==OTHER?structuredClone(hit.subject):hit.subject}
+ },
+ look(text){
   const all=subjects.list({archived:true}),exact=subjects.byCode(text)
   if(exact)return{id:exact.id,subject:exact,match:'exact'}
   const alias=all.find(x=>x.aliases?.some(a=>norm(a)===norm(text))||x.name&&norm(x.name)===norm(text))
@@ -34547,6 +34722,11 @@ S.week=(date=new Date())=>{
 S.parseDay=parseDay
 const allRows=()=>read(LEDGER,[])
 
+// Screens ask for sessions many times. The parsed rows stay until the stored text changes, and callers get copies.
+let ledgerText=null,ledgerRows=[]
+const heldRows=()=>{const raw=localStorage.getItem(LEDGER);if(raw!==ledgerText){ledgerRows=parse(raw,[]);ledgerText=raw}return ledgerRows}
+const copyRow=s=>{const c={...s};for(const k in c)if(c[k]&&typeof c[k]==='object')c[k]=structuredClone(c[k]);return c}
+
 // The older stores are views of the ledger. Hub apps and charts still read them.
 function project(old,now){
  const today=localDate(),week=S.week()
@@ -34681,9 +34861,11 @@ const sessions=S.sessions={
  get:id=>allRows().find(s=>s.id===id)||null,
  /** @param {StudySessionFilter} [filter] */
  list({from,to,subject,subjectId,taskId,examId,source,removed=false}={}){
-  return allRows().filter(s=>(removed||!s.removed)&&(!subject||s.subject===subject)&&(!subjectId||s.subjectId===subjectId)&&
+  const first=from?parseDay(from).getTime():0,last=to?parseDay(to):null
+  if(last)last.setDate(last.getDate()+1)
+  return heldRows().filter(s=>(removed||!s.removed)&&(!subject||s.subject===subject)&&(!subjectId||s.subjectId===subjectId)&&
    (taskId==null||s.taskId===taskId)&&(!examId||s.examId===examId)&&(!source||s.source===source)&&
-   (!from||dayOf(s)>=from)&&(!to||dayOf(s)<=to)).sort((a,b)=>endOf(b)-endOf(a))
+   (!from||!(endOf(s)<first))&&(!last||endOf(s)<last.getTime())).sort((a,b)=>endOf(b)-endOf(a)).map(copyRow)
  },
  /** @param {StudySessionFilter} [filter] */
  totals({by='subject',...filter}={}){
@@ -34914,8 +35096,32 @@ ui.plural=plural
 // Search compares text without case or accents, so resume finds résumé.
 ui.fold=text=>String(text??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
 ui.hours=sec=>{const m=Math.round(sec/60);return sec>0&&!m?'under 1m':m<60?m+'m':Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':'')}
+/** @type {Map<string,Intl.DateTimeFormat>} */
+const dateFormats=new Map()
 /** @param {string} key @param {Intl.DateTimeFormatOptions} [options] */
-ui.date=(key,options={weekday:'short',day:'numeric',month:'short'})=>Study.parseDay(key).toLocaleDateString(undefined,options)
+ui.date=(key,options={weekday:'short',day:'numeric',month:'short'})=>{
+ const date=Study.parseDay(key);if(isNaN(date.getTime()))return date.toLocaleDateString(undefined,options)
+ // Making a formatter is slow, so each kind is kept. The offset covers a change of time zone while the page is open.
+ const kind=JSON.stringify(options)+date.getTimezoneOffset(),kept=dateFormats.get(kind)||new Intl.DateTimeFormat(undefined,options)
+ dateFormats.set(kind,kept);return kept.format(date)
+}
+
+// Sections with times on them are drawn again when they were built in an earlier minute.
+ui.minute=()=>Math.floor(Date.now()/6e4)
+// Builds sections that are not on screen while the page rests, one at a time, so a tap finds them ready.
+const later=[]
+const rest=()=>{if(!later.length)return;const next=()=>{const fn=later.shift();try{fn?.()}catch(error){console.warn('[Study] a section was not prepared',error)}rest()};window.requestIdleCallback?window.requestIdleCallback(next,{timeout:4000}):setTimeout(next,120)}
+/** @param {()=>void} fn */
+ui.prepare=fn=>{later.push(fn);if(later.length===1&&document.readyState==='complete')rest()}
+// The first layout of a section is the slowest, because its text is measured then.
+/** @param {HTMLElement|null} el */
+ui.prepareLayout=el=>ui.prepare(()=>{
+ const section=/** @type {HTMLElement|null} */(el?.closest('.section'));if(!section||section.classList.contains('v8-show'))return
+ const style=section.getAttribute('style')
+ section.style.setProperty('display','block','important');void section.offsetHeight
+ if(style===null)section.removeAttribute('style');else section.setAttribute('style',style)
+})
+addEventListener('load',()=>setTimeout(rest,300))
 ui.daysTo=key=>Math.round((Study.parseDay(key).getTime()-Study.parseDay(localDate()).getTime())/864e5)
 ui.due=key=>{const n=ui.daysTo(key);return n===0?'today':n===1?'tomorrow':n===-1?'yesterday':n<0?-n+' days ago':n<7?ui.date(key,{weekday:'long'}):ui.date(key,{day:'numeric',month:'short'})}
 
@@ -34941,6 +35147,8 @@ function ghost(el,cls,veil){
  if(!r.width||!r.height)return
  const g=document.createElement('div')
  g.className=cls+' st-ghost'
+ // A page inside the surface would load again in the copy.
+ for(const f of el.querySelectorAll('iframe'))f.remove()
  g.innerHTML=el.innerHTML
  const from=el.querySelectorAll('input,select,textarea'),to=g.querySelectorAll('input,select,textarea')
  from.forEach((f,i)=>{const t=/** @type {HTMLInputElement} */(to[i]),v=/** @type {HTMLInputElement} */(f);if(!t)return;if(v.type==='checkbox'||v.type==='radio')t.checked=v.checked;else t.value=v.value})
@@ -35476,6 +35684,8 @@ const K=S.kit={
   const hush=e=>e.stopImmediatePropagation()
   addEventListener('change',hush,true)
   try{host.innerHTML=html}finally{removeEventListener('change',hush,true)}
+  // The demo button comes back before the focus does.
+  S.demos?.place?.()
   delete host.dataset.stale
   for(const k of open)host.querySelector('details[data-key="'+CSS.escape(k)+'"]')?.setAttribute('open','')
   for(const[k,x,y]of scrolls){const n=host.querySelector('[data-scroll="'+CSS.escape(k)+'"]');if(n){n.scrollLeft=x;n.scrollTop=y}}
@@ -35530,6 +35740,12 @@ let mark=null
 // keys: the last thing used was the keyboard. loose: a sheet was opened by a key while nothing had focus.
 let keys=false,loose=false
 addEventListener('pointerdown',()=>{keys=false},true)
+
+// The phone menu leaves while the keyboard is open, so it cannot float over the page.
+
+const keyboardOpen=()=>{const v=window.visualViewport,a=document.activeElement;document.body.classList.toggle('st-typing',!!v&&!!a?.matches('input,textarea,select,[contenteditable=true]')&&innerHeight*v.scale-v.height*v.scale>150)}
+window.visualViewport?.addEventListener('resize',keyboardOpen);addEventListener('focusout',()=>setTimeout(keyboardOpen,60))
+
 addEventListener('focusin',e=>{
  // An option in an open menu stands for its field.
  const el=e.target instanceof HTMLElement&&e.target.matches('option')?e.target.closest('select'):e.target
@@ -37581,7 +37797,7 @@ function capturedReading(kind){
  let pending=false
  function observeGroup(){
   pending=false
-  if(document.body.dataset.activeSub!=='settings'||innerWidth<970)return
+  if(STUDY_REPLACED.includes('F11')||document.body.dataset.activeSub!=='settings'||innerWidth<970)return
   const current=Math.max(0,items.filter(el=>el.getBoundingClientRect().top<=155).length-1)
   if(current===selected)return
   links[selected]?.removeAttribute('aria-current')
@@ -39921,12 +40137,13 @@ function dayHead(){
  const facts=[classes&&'Classes '+dur(classes),load.sum&&studyText(load),free&&'Free '+dur(free)].filter(Boolean).join(' · ')
  return'<header class="f02-dayHead"><div><h3>'+(date===today()?'Today, ':'')+esc(ui.date(date,{weekday:'long',day:'numeric',month:'long'}))+'</h3><p class="fx-meta">'+(off?K.badge(off,'warn'):'')+(follow?K.badge('Uses '+DAY[d.classWeekday]+'’s classes'):'')+'<span>'+esc(facts||'No time planned')+'</span></p></div>'+K.seg('view',[{id:'list',label:'List'},{id:'hours',label:'Hours'}],st.view)+'</header>'
 }
-function draw(){
+/** @param {boolean} [ahead] draws the hidden section, so it is ready for a tap */
+function draw(ahead){
  if(!st.ready||st.dragging)return
  if(st.day!==today()){if(st.date===st.day)st.date=today();st.day=today()}
  currentDay=key(weekday(st.date))
- if(!host.closest('.v8-show')&&document.body.dataset.activeSub!=='schedule'){st.dirty=true;return}
- st.dirty=false
+ if(!onScreen()&&ahead!==true){st.dirty=true;return}
+ st.dirty=false;st.minute=ui.minute()
  const days=weekDays(st.date),loads=days.map(P.load),study=loads.reduce((n,x)=>n+x.sum,0),shared=loads.reduce((n,x)=>n+x.overlap,0),n=days.reduce((n,d)=>n+P.on(d).blocks.filter(b=>isClass(b)&&P.busy(b)).length,0)
  const ok=K.draw(host,K.head('Schedule',{sub:n||study?ui.plural(n,'class','classes')+' and '+dur(study)+' of study blocks '+inWeekText()+(shared?', '+dur(shared)+' overlaps':''):'Build your week once. It repeats until you change it.',actionsHtml:K.button('Plan my week',{kind:'primary',iconName:'sparkle',attrs:{'data-do':'plan',disabled:weekOver()}})+K.button('Copy day',{attrs:{'data-do':'copy'}})+'<button type="button" class="fx-btn quiet f02-tools" data-do="tools" aria-haspopup="menu"><span>Tools</span>'+K.icon('chevron-down')+'</button>'})+notices()+strip()+
   '<div class="f02-main"><div class="f02-day">'+entry()+'<section class="fx-panel f02-dayPanel" aria-label="Day">'+dayHead()+(st.view==='hours'?grid():agenda())+(!P.term.current()&&S.replaced.has('F11')&&P.hasTimetable()?'<p class="fx-note f02-term">Classes repeat with no end date. '+K.button('Add term dates',{small:true,kind:'quiet',attrs:{'data-do':'term'}})+'</p>':'')+'</section></div><aside>'+planPanel()+balance()+'</aside></div>')
@@ -39935,9 +40152,13 @@ function draw(){
  const button=pop&&host.querySelector('[data-pop="'+CSS.escape(pop.ref)+'"]')
  if(button&&button!==pop.anchor&&pop.anchor.matches('[data-pop]')){pop.anchor.setAttribute('aria-label',button.getAttribute('aria-label'));button.replaceWith(pop.anchor)}
  preview();pop?.paint()
- const on=host.querySelector('.f02-strip [aria-pressed=true]')
- if(on instanceof HTMLElement&&st.shown!==st.date){st.shown=st.date;const s=on.parentElement;s.scrollLeft=on.offsetLeft-s.clientWidth/2+on.offsetWidth/2}
+ centreDay()
  if(st.pulse){const el=host.querySelector('[data-ref="'+CSS.escape(st.pulse)+'"]');st.pulse='';if(el&&!studyReduced())studyPulse(el,4,230)}
+}
+const onScreen=()=>!!host.closest('.v8-show')||document.body.dataset.activeSub==='schedule'
+function centreDay(){
+ const on=onScreen()&&st.shown!==st.date&&host.querySelector('.f02-strip [aria-pressed=true]')
+ if(on instanceof HTMLElement){st.shown=st.date;const s=on.parentElement;s.scrollLeft=on.offsetLeft-s.clientWidth/2+on.offsetWidth/2}
 }
 let queued=false
 function queue(){if(queued)return;queued=true;queueMicrotask(()=>{queued=false;draw()})}
@@ -40146,20 +40367,24 @@ function migrate(){
 // ---------- Reminders ----------
 
 // Every alert for a date, in the order it would arrive. Blocks of the days before and after take part, so 00:05 still gets its early alert.
-// One block gives one alert at a moment. The first one listed wins, and the more specific come first.
+// A block gives one alert, the earliest that is switched on. A break is announced when it starts.
+// With settings.blockAlerts 'all' every switch sends its own, and at one moment the first one listed wins.
 function reminderPlan(date=today()){
  const t={before10min:true,before5min:true,blockEnd:true,.../** @type {any} */(smartFeatures.notificationTiming)},warn=!!smartFeatures.breakReminders,lead=+settings.reminderBefore||0,taken=new Set(),out=[]
- const kind=b=>b.kind==='buffer'?b.buffer==='break'?'break':b.buffer==='study'?'study':'buffer':b.kind,word=b=>({class:'class',exam:'exam',break:'break',study:'study block',revision:'revision block'}[kind(b)]||'next block')
+ const kind=b=>b.kind==='buffer'?b.buffer==='break'?'break':b.buffer==='study'?'study':'buffer':b.kind,label=b=>({class:'Class',exam:'Exam',break:'Break',study:'Study',revision:'Revision'}[kind(b)]||'Block')
  for(const n of [-1,0,1])for(const b of P.on(P.addDays(date,n)).blocks.filter(b=>P.busy(b)&&b.end!=null)){
-  const what=word(b),who=unnamed(b)&&b.buffer?bufferName(b):name(b),start=b.start+n*1440,end=b.end+n*1440,clock=P.clock(b.start)
-  for(const[on,at,source,title,body,tone,haptic]of /** @type {any[]} */([
-   [settings.notifyBreaks&&kind(b)==='break',start,'notifyBreaks','Break time',who+' until '+P.clock(b.end),'success'],
-   [settings.notifyBlockStart,start,'notifyBlockStart',(what==='next block'?'Block':what[0].toUpperCase()+what.slice(1))+' starting',who+' begins now','info'],
-   [warn&&t.before10min,start-10,'breakReminders','10 minutes until '+(what==='exam'?'your ':what==='next block'?'your ':'')+what,who+' starts at '+clock,'info','light'],
-   [warn&&t.before5min,start-5,'breakReminders','5 minutes until '+(what==='exam'?'your ':what==='next block'?'your ':'')+what,who+' starts at '+clock,'info','medium'],
-   [lead>0,start-lead,'reminderBefore','Upcoming '+(what==='next block'?'block':what),who+' starts in '+ui.plural(lead,'minute')+', at '+clock,'warning'],
-   [warn&&t.blockEnd,end-5,'breakReminders',(what==='next block'?'Block':what[0].toUpperCase()+what.slice(1))+' ending soon',who+' ends in 5 minutes','info']])){
-   const k=b.date+'~'+b.id+'|'+at;if(!on||at<0||at>=1440||taken.has(k))continue
+  const rest=kind(b)==='break',who=unnamed(b)&&b.buffer?bufferName(b):name(b),start=b.start+n*1440,end=b.end+n*1440
+  const soon=(on,by,source,tone,haptic)=>[on,start-by,source,who+' in '+by+' min',label(b)+' at '+P.clock(b.start),tone,haptic],until=' until '+P.clock(b.end)
+  const on=/** @type {any[]} */([
+   [settings.notifyBreaks&&rest,start,'notifyBreaks','Break time',who+until,'success'],
+   [settings.notifyBlockStart,start,'notifyBlockStart',who+' now',label(b)+until,'info'],
+   soon(warn&&t.before10min,10,'breakReminders','info','light'),
+   soon(warn&&t.before5min,5,'breakReminders','info','medium'),
+   soon(lead>0,lead,'reminderBefore','info'),
+   [warn&&t.blockEnd,end-5,'breakReminders',who+' ends in 5 min',label(b)+until,'info']]).filter(x=>x[0])
+  const ahead=on.filter(x=>x[1]<=start),one=rest&&on.find(x=>x[2]==='notifyBreaks')||ahead.reduce((a,x)=>!a||x[1]<a[1]?x:a,null)
+  for(const[,at,source,title,body,tone,haptic]of settings.blockAlerts==='all'?on:one?[one]:[]){
+   const k=b.date+'~'+b.id+'|'+at;if(at<0||at>=1440||taken.has(k))continue
    taken.add(k);out.push({date,min:at,at:P.clock(at),title,body,tone,haptic,source,block:b.date+'~'+b.id})
   }
  }
@@ -40224,10 +40449,10 @@ addEventListener('beforeprint',()=>{sheet.innerHTML=document.body.dataset.active
 
 const KEYS=['scheduleState_v4',DATES,'study_term_v1','exams_v1','attendanceState_v1','todosState_v4','study_sessions_v1',LINKS,'settings_v4','study_subjects_v1','study_week_targets_v1','study_today_v1']
 S.on(KEYS,queue);S.onRefresh(KEYS,queue)
-document.addEventListener('studyview',e=>{if(/** @type {CustomEvent} */(e).detail==='schedule'&&(st.dirty||!host.firstChild))draw()})
+document.addEventListener('studyview',e=>{if(/** @type {CustomEvent} */(e).detail!=='schedule')return;if(st.dirty||!host.firstChild||st.minute!==ui.minute())draw();else centreDay()})
 S.tick(()=>{const el=document.activeElement;if(!(host.contains(el)&&el?.matches('input,select,option,textarea')))queue()})
 phone.addEventListener('change',queue)
-const ready=()=>setTimeout(()=>{st.ready=true;currentDay=key(weekday(st.date));try{migrate()}catch(error){console.warn('[Study] planned tasks were left as they are',error)}st.dirty=true;draw()},0)
+const ready=()=>setTimeout(()=>{st.ready=true;currentDay=key(weekday(st.date));try{migrate()}catch(error){console.warn('[Study] planned tasks were left as they are',error)}st.dirty=true;draw();if(st.dirty)ui.prepare(()=>{if(st.dirty)draw(true)})},0)
 if(document.readyState==='complete')ready();else addEventListener('load',ready)
 })()
 
@@ -41204,7 +41429,7 @@ function readyView(){
 }
 const endText=l=>{
  const end=tail(l).end,open=!l.plan[tail(l).p]?.sec,late=Date.now()-end
- return late<6e4?(open?'You reached '+long(limit(l,tail(l).p))+'. Still studying?':'Session complete at '+timeOf(end)+'.'):(open?'Check-in was due ':'Planned end ')+timeOf(end)+'. It is now '+timeOf(Date.now())+'.'
+ return late<6e4?(open?'You reached '+long(limit(l,tail(l).p))+'. Still studying?':'Session complete at '+timeOf(end)+'.'):(open?'Check-in was due ':'Planned end ')+(localDate(new Date(end))===localDate()?'':ui.date(localDate(new Date(end)))+' at ')+timeOf(end)+'. It is now '+timeOf(Date.now())+'.'
 }
 let setting=false
 function question(l,where){
@@ -43882,6 +44107,7 @@ Object.assign(window,{
 load();paint()
 S.on([KEY,'exams_v1','attendanceState_v1','study_subjects_v1','study_links_v1','study_term_v1'],draw)
 S.onRefresh(['exams_v1','attendanceState_v1','study_subjects_v1','study_links_v1'],draw)
+ui.prepareLayout(host)
 })()
 
 // Flashcards: card timing, exam fit, the composer, decks and review runs.
@@ -44005,7 +44231,13 @@ const recallOn=(card,date)=>{const state=model.convert(card);return state?model.
 const examName=x=>S.records.exam.title(x)
 const comingUp=x=>x.date&&x.date>=today()&&!x.rating
 const comingExams=()=>exams.filter(comingUp).sort((a,b)=>a.date<b.date?-1:1)
-const deckKey=code=>S.subjects.byCode(code)?.id||code
+// Every card asks for its deck. The answers stay until the stored subjects change.
+let deckText=null,deckKeys=new Map()
+const deckKey=code=>{
+ const raw=localStorage.getItem('study_subjects_v1');if(raw!==deckText){deckText=raw;deckKeys=new Map()}
+ if(!deckKeys.has(code))deckKeys.set(code,S.subjects.byCode(code)?.id||code)
+ return deckKeys.get(code)
+}
 const topicExam=id=>exams.find(x=>x.topics?.some(t=>String(t.id)===String(id)))
 const topicName=id=>topicExam(id)?.topics.find(t=>String(t.id)===String(id))?.name
 function linkIndex(extra=[]){
@@ -45051,11 +45283,12 @@ if(!S.replaced.has('F11'))return
 const host=S.host('F11')
 const WEEKDAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],ORDER=[1,2,3,4,5,6,0]
 const COLOURS=[['#5b8def','Blue'],['#4ecdc4','Teal'],['#f0a05a','Orange'],['#ef6b6b','Coral'],['#ffd166','Yellow'],['#f472b6','Pink'],['#38bdf8','Sky'],['#e0915a','Clay'],['#a78bfa','Violet'],['#8bc34a','Green'],['#ff7eb6','Rose'],['#94a3b8','Slate']]
-const ACCENTS=[['blue','Blue','#5b8def'],['green','Green','#1fa37a'],['purple','Purple','#8b5cf6'],['orange','Orange','#e8731f'],['pink','Pink','#db4f8b']]
+// 'blue' is the stored value of the default look, which is mint.
+const ACCENTS=[['blue','Mint','#2f9c86'],['azure','Blue','#4a7fe0'],['green','Green','#1fa37a'],['purple','Purple','#8b5cf6'],['orange','Orange','#e8731f'],['pink','Pink','#db4f8b']]
 const TYPES=[['','Not set'],['theory','Theory'],['theory_practical','Theory and practical'],['practical','Practical only']]
 const SECTIONS={plan:['schedule','todos','timer','exams','attendance','marks'],review:['srs','analytics','logs']}
 const legacyKey=id=>({timer:'lobdell',exams:'exam'})[id]||id
-const DEFAULTS={pomodoroDuration:45,breakDuration:10,defaultBuffer:'',weekStart:'monday',autoHideCompleted:false,showTimeRemaining:true,notifyBlockStart:true,notifyBreaks:true,notifySounds:false,reminderBefore:5,themeMode:'dark',accentColor:'blue',fontSize:'medium',reducedMotion:false,autoDailyReview:true}
+const DEFAULTS={pomodoroDuration:45,breakDuration:10,defaultBuffer:'',weekStart:'monday',autoHideCompleted:false,showTimeRemaining:true,notifyBlockStart:true,notifyBreaks:true,notifySounds:false,reminderBefore:5,blockAlerts:'one',themeMode:'dark',accentColor:'blue',fontSize:'medium',reducedMotion:false,autoDailyReview:true}
 const GOALS={0:4,1:8,2:8,3:8,4:8,5:8,6:6}
 
 const state={query:'',errors:{},typed:{},open:new Set(),add:{code:'',hours:''},paste:'',pasteOpen:false,draft:null,hold:{},points:null,lastDownload:0,asked:null,firstSeen:0,space:null,persisted:null,expanded:new Set(),page:null,busy:false}
@@ -45100,12 +45333,16 @@ function applyVisual(){
  if(size!=='medium')document.body.classList.add('font-size-'+size)
  const still=settings.reducedMotion||accessibilitySettings.reduceMotion
  for(const[name,ms]of[['--duration-fast',150],['--duration-normal',300],['--duration-slow',500]])root.style.setProperty(String(name),(still?0:ms)+'ms')
+ if(settings.accentColor&&settings.accentColor!=='blue'&&ACCENTS.some(a=>a[0]===settings.accentColor))root.dataset.accent=settings.accentColor
+ else delete root.dataset.accent
  window.paintMode?.()
  syncLegacy()
  try{updatePreferences()}catch{}
 }
 // Older code still reads these hidden fields.
 function syncLegacy(){
+ const accents=document.getElementById('accentColor')
+ if(accents instanceof HTMLSelectElement&&!accents.querySelector('[value=azure]'))accents.add(new Option('Blue','azure'))
  for(const id of ['weeklyGoal','pomodoroDuration','breakDuration','defaultBuffer','weekStart','reminderBefore','accentColor','fontSize']){
   const el=document.getElementById(id),v=settings[id]??DEFAULTS[id]
   if(el instanceof HTMLInputElement||el instanceof HTMLSelectElement){if(v!==undefined)el.value=String(v)}
@@ -46249,7 +46486,7 @@ function applyReset(v){
    write('accessibilitySettings_v5',{...read('accessibilitySettings_v5',{}),highContrastMode:false,reduceMotion:false,keyboardNavigationHints:true})
   }
   if(v.alerts){
-   set(['notifyBlockStart','notifyBreaks','notifySounds','reminderBefore','autoDailyReview'])
+   set(['notifyBlockStart','notifyBreaks','notifySounds','reminderBefore','autoDailyReview','blockAlerts'])
    localStorage.removeItem('timerSound')
    write('smartFeatures_v5',{...read('smartFeatures_v5',{}),adaptiveReminders:true,breakReminders:true})
   }
@@ -46445,7 +46682,7 @@ function appearanceHtml(){
  const theme=preferredMode(),accent=settings.accentColor||'blue'
  return group('look','Appearance','theme display comfort accessibility',
   row('theme','Theme',seg('theme',[['dark','Dark'],['light','Light'],['auto','System']],theme,'Theme'),{find:'dark light mode night day system colour scheme'})+
-  row('accentColor','Accent colour','<div class="f11-accents" id="f11-accentColor" tabindex="-1" role="group" aria-label="Accent colour">'+ACCENTS.map(([v,l,c])=>'<button type="button" data-accent="'+v+'" data-k="accent:'+v+'" style="--tone:'+c+'" aria-pressed="'+(accent===v)+'" aria-label="'+l+'" title="'+l+'"></button>').join('')+'</div>',{find:'color highlight blue green purple orange pink'})+
+  row('accentColor','Accent colour','<div class="f11-accents" id="f11-accentColor" tabindex="-1" role="group" aria-label="Accent colour">'+ACCENTS.map(([v,l,c])=>'<button type="button" data-accent="'+v+'" data-k="accent:'+v+'" style="--tone:'+c+'" aria-pressed="'+(accent===v)+'" aria-label="'+l+'" title="'+l+'"></button>').join('')+'</div>',{find:'color highlight mint blue green purple orange pink'})+
   row('fontSize','Text size',seg('fontSize',[['small','Small'],['medium','Medium'],['large','Large']],settings.fontSize||'medium','Text size'),{find:'font bigger smaller readability zoom'})+
   row('viewMode','Density',seg('viewMode',[['normal','Normal'],['compact','Compact']],currentViewMode,'Density'),{find:'view mode compact spacing'})+
   row('motion','Reduce motion',toggle('motion',!!(settings.reducedMotion||accessibilitySettings.reduceMotion)),{find:'animation animations movement'})+
@@ -46457,8 +46694,9 @@ function alertsHtml(){
  const time=new Date(),min=time.getHours()*60+time.getMinutes(),next=permission==='granted'?S.schedule?.reminderPlan?.(today())?.find(x=>x.min>min):null
  const text={granted:'Allowed. '+(next?'Next today: '+next.at+', '+next.title+' ('+next.body+').':'Nothing more is due today.'),denied:'Blocked, so no reminder can arrive. Change this in the browser’s site settings.',default:'Not allowed yet, so no reminder can arrive.',unsupported:'This browser has no notifications, so no reminder can arrive.'}[permission]
  return group('alerts','Reminders and sounds','notifications alerts',
-  '<p class="fx-note f11-intro">Each switch works alone. When two of them fall on the same minute for one block, you get one alert, the more specific one. Reminders arrive while this app is open in the browser. When it is closed, or the computer sleeps, they do not.</p>'+
+  '<p class="fx-note f11-intro">'+(settings.blockAlerts==='all'?'Each switch works alone. When two of them fall on the same minute for one block, you get one alert, the more specific one. ':'')+'Reminders arrive while this app is open in the browser. When it is closed, or the computer sleeps, they do not.</p>'+
   row('permission','Notifications','<span class="f11-actionsLine">'+(permission==='default'?button('Allow','allow',{small:true}):'')+button('Send test','test',{small:true,attrs:{disabled:permission!=='granted'}})+'</span>',{hint:text,find:'permission test notification bell reminders',id:'f11-permission'})+
+  row('blockAlerts','Alerts for each block',seg('blockAlerts',[['one','One'],['all','All']],settings.blockAlerts==='all'?'all':'one','Alerts for each block'),{hint:settings.blockAlerts==='all'?'Every reminder below that is on sends its own alert.':'You get the earliest reminder below that is on, and nothing more for that block. A break is announced when it starts.',find:'notifications fewer combine single quiet'})+
   row('notifyBlockStart','Block start reminders',toggle('notifyBlockStart',settings.notifyBlockStart),{hint:'At the minute a class, study block or exam starts.',find:'notification class schedule alert'})+
   row('reminderBefore','Remind before a block',number('reminderBefore',lead,0,30,5,'min'),{hint:+lead?'Once, '+ui.plural(+lead,'minute')+' before each block. 0 turns this off.':'Off. Enter 5 to 30 for one early reminder before each block.',find:'early notification lead time'})+
   row('notifyBreaks','Break reminders',toggle('notifyBreaks',settings.notifyBreaks),{hint:'At the minute a break in your schedule starts.',find:'notification rest'})+
@@ -46534,14 +46772,19 @@ function dataHtml(){
 }
 const GROUPS=[['subjects','Subjects'],['targets','Study targets'],['look','Appearance'],['alerts','Reminders and sounds'],['timer','Timer and schedule'],['term','Term'],['data','Backup and data'],['sections','Sections']]
 
-function draw(){
+let drawn=''
+/** @param {boolean} [arriving] */
+function draw(arriving){
  if(!host)return
  const search='<div class="f11-search">'+icon('search')+'<input type="search" class="fx-input" data-k="search" aria-label="Find a setting" placeholder="Find a setting" autocomplete="off" value="'+esc(state.query)+'"><small role="status"></small></div>'
- kit.draw(host,kit.head('Settings',{sub:'Changes save as you make them.',actionsHtml:button('Keyboard shortcuts','shortcuts',{kind:'quiet',small:true})})+search+
+ const html=kit.head('Settings',{sub:'Changes save as you make them.',actionsHtml:button('Keyboard shortcuts','shortcuts',{kind:'quiet',small:true})})+search+
   '<div class="f11-layout"><nav class="f11-index" aria-label="Settings groups">'+GROUPS.map(([id,l])=>'<button type="button" data-go="'+id+'" data-k="go:'+id+'">'+l+'</button>').join('')+'</nav><div class="f11-main">'+
   cardHtml()+(backup.due()?'<p class="f11-nudge">'+kit.button('Backup reminder: see Backup and data',{kind:'quiet flush',small:true,attrs:{'data-go':'data','data-k':'nudge'}})+'</p>':'')+
   subjectsHtml()+targetsHtml()+appearanceHtml()+alertsHtml()+timerHtml()+termHtml()+dataHtml()+sectionsHtml()+
-  '<p class="f11-none" hidden>No setting matches. Try “goal”, “backup” or “dark”.</p><i class="f11-end" aria-hidden="true"></i></div></div>')
+  '<p class="f11-none" hidden>No setting matches. Try “goal”, “backup” or “dark”.</p><i class="f11-end" aria-hidden="true"></i></div></div>'
+ // Opening the section again keeps the page when nothing has changed.
+ if(arriving&&html===drawn&&!host.dataset.stale){const box=/** @type {HTMLInputElement|null} */(host.querySelector('[data-k=search]'));if(box)box.value='';watchIndex();filter();return}
+ if(kit.draw(host,html))drawn=html
  watchIndex()
  for(const el of host.querySelectorAll('.f11-subjects'))ui.reorder(el,{onMove:reorder})
  for(const el of host.querySelectorAll('.f11-sections'))ui.reorder(el,{onMove:(id,index)=>moveSection(el.dataset.tab,id,index)})
@@ -46553,7 +46796,7 @@ function draw(){
  }
 }
 // The index marks the group in view. A group picked in the index stays marked until the reader scrolls on.
-let bandWatch=null,endWatch=null,atEnd=false,wanted=null
+let marked='subjects',bandWatch=null,endWatch=null,atEnd=false,wanted=null
 function markIndex(){
  const groups=[...host.querySelectorAll('.f11-group:not([hidden])')]
  if(!groups.length)return
@@ -46564,7 +46807,7 @@ function markIndex(){
  if(atEnd&&shows(groups.at(-1)))cur=groups.at(-1)
  const pick=wanted&&host.querySelector('#f11-group-'+CSS.escape(wanted))
  if(pick&&!pick.hidden&&shows(pick))cur=pick
- const id=cur.id.replace('f11-group-','')
+ const id=marked=cur.id.replace('f11-group-','')
  const index=host.querySelector('.f11-index')
  for(const b of host.querySelectorAll('.f11-index button'))b.dataset.go===id?b.setAttribute('aria-current','location'):b.removeAttribute('aria-current')
  // On narrow screens the index is a row that scrolls sideways. The marked group is kept in that row's view without moving the page.
@@ -46576,12 +46819,13 @@ function markIndex(){
 }
 function watchIndex(){
  bandWatch?.disconnect();endWatch?.disconnect()
+ // The observers read the layout once the page is on screen. Until then the last mark stays.
+ for(const b of host.querySelectorAll('.f11-index button'))b.dataset.go===marked?b.setAttribute('aria-current','location'):b.removeAttribute('aria-current')
  if(!('IntersectionObserver' in window))return
  bandWatch=new IntersectionObserver(markIndex,{rootMargin:'0px 0px -70% 0px'})
  endWatch=new IntersectionObserver(([e])=>{atEnd=e.isIntersecting;markIndex()})
  for(const g of host.querySelectorAll('.f11-group'))bandWatch.observe(g)
  const end=host.querySelector('.f11-end');if(end)endWatch.observe(end)
- markIndex()
 }
 for(const type of ['wheel','touchmove'])addEventListener(type,()=>{wanted=null},{passive:true})
 addEventListener('keydown',e=>{if(/^(Arrow|Page|Home|End| )/.test(e.key))wanted=null})
@@ -46658,7 +46902,7 @@ function focusSetting(key){
 // ---------- Events ----------
 
 const RANGE={weeklyGoal:[1,100],reminderBefore:[0,30],studyHoursPerCredit:[.25,5]}
-const LABEL={weeklyGoal:'Weekly target',reminderBefore:'Early reminder',studyHoursPerCredit:'Hours per credit',weekStart:'Week start',defaultBuffer:'Buffer choice',notifyBlockStart:'Block start reminders',notifyBreaks:'Break reminders',notifySounds:'Sound effects',autoHideCompleted:'Hide finished blocks',showTimeRemaining:'Time remaining',autoDailyReview:'Daily review reminder'}
+const LABEL={weeklyGoal:'Weekly target',reminderBefore:'Early reminder',studyHoursPerCredit:'Hours per credit',weekStart:'Week start',defaultBuffer:'Buffer choice',blockAlerts:'Alerts for each block',notifyBlockStart:'Block start reminders',notifyBreaks:'Break reminders',notifySounds:'Sound effects',autoHideCompleted:'Hide finished blocks',showTimeRemaining:'Time remaining',autoDailyReview:'Daily review reminder'}
 const bounded=(el,min,max)=>el.value!==''&&Number.isFinite(+el.value)&&+el.value>=min&&+el.value<=max
 function change(el){
  const[type,...rest]=el.dataset.k.split(':'),key=rest.join(':')
@@ -46790,11 +47034,12 @@ function click(b){
  }
  if(d.weekclear)return run(codeFor(d.weekclear)+' uses its usual target this week',()=>T.clearWeek(S.week().from,d.weekclear))
  if(d.rule)return undoRule(d.rule)
- if(d.accent)return put('accentColor',d.accent,'Accent colour: '+cap(d.accent))
- for(const name of ['theme','fontSize','viewMode']){
+ if(d.accent)return put('accentColor',d.accent,'Accent colour: '+(ACCENTS.find(a=>a[0]===d.accent)?.[1]||cap(d.accent)))
+ for(const name of ['theme','fontSize','viewMode','blockAlerts']){
   const value=b.getAttribute('data-seg-'+name.toLowerCase());if(value===null)continue
   if(name==='theme')return theme(value)
   if(name==='fontSize')return textSize(value)
+  if(name==='blockAlerts')return put('blockAlerts',value,value==='all'?'Every reminder sends its own alert':'One alert for each block')
   return run('Density: '+cap(value),()=>{currentViewMode=value;localStorage.setItem('viewMode',value);document.body.classList.toggle('compact-mode',value==='compact')})
  }
  if(d.unholiday){state.focus=beside(b,'newhol:name');return P.term.setHoliday(d.unholiday,null)}
@@ -46917,7 +47162,7 @@ S.setup={
 // ---------- Commands ----------
 
 const FIND=[['subjects','Subjects','courses add rename merge colour'],['weeklyTarget','Weekly target','goal hours week'],['goals','Daily goals','rest day study hours'],['theme','Theme','dark light system mode'],['accentColor','Accent colour','color highlight'],['fontSize','Text size','font'],['viewMode','Density','compact view'],['motion','Reduce motion','animations'],['highContrastMode','High contrast','accessibility'],
- ['permission','Notifications','reminders alerts bell permission test'],['notifyBlockStart','Block start reminders','notification'],['reminderBefore','Remind before a block','early'],['notifyBreaks','Break reminders','notification'],['autoDailyReview','Daily review reminder','evening'],['timerSound','Timer sound','audio beep chime'],['notifySounds','Sound effects','audio'],['weekStart','Week starts on','first day'],['defaultBuffer','Empty buffer slots','buffer'],['autoHideCompleted','Hide finished blocks','completed past'],['showTimeRemaining','Show time remaining','countdown'],['haptics','Haptic feedback','vibration'],
+ ['permission','Notifications','reminders alerts bell permission test'],['blockAlerts','Alerts for each block','notifications fewer one single'],['notifyBlockStart','Block start reminders','notification'],['reminderBefore','Remind before a block','early'],['notifyBreaks','Break reminders','notification'],['autoDailyReview','Daily review reminder','evening'],['timerSound','Timer sound','audio beep chime'],['notifySounds','Sound effects','audio'],['weekStart','Week starts on','first day'],['defaultBuffer','Empty buffer slots','buffer'],['autoHideCompleted','Hide finished blocks','completed past'],['showTimeRemaining','Show time remaining','countdown'],['haptics','Haptic feedback','vibration'],
  ['term','Term dates and holidays','semester exam week'],['download','Download backup','export'],['import','Import a backup','restore json file'],['points','Restore points','recover'],['reset','Reset settings','default'],['clear','Clear all data','delete erase'],['sections-plan','Section order','hide show navigation layout']]
 if(S.replaced.has('F01'))FIND.push(['streakMin','Streak minimum','streak minimum minutes rule day counts today'],['todayTiers','Today tiers','today tiers order suggestions priority'])
 if(S.replaced.has('F04'))FIND.push(['focusMethod','Timer lengths','focus method default length lobdell pomodoro break length duration'])
@@ -46951,10 +47196,10 @@ S.onRefresh(['settings_v4','smartFeatures_v5','accessibilitySettings_v5','haptic
 })
 document.addEventListener('studyview',e=>{
  if(/** @type {CustomEvent} */(e).detail!=='settings'){closePage();return}
- state.query='';draw()
+ state.query='';marked='subjects';draw(true)
 })
 // Stored settings are in memory only once the page has loaded.
-addEventListener('load',()=>{syncTarget();applyPrefs();loadDevice()})
+addEventListener('load',()=>{syncTarget();applyPrefs();loadDevice();if(!visible())ui.prepare(()=>{if(!drawn)draw()})})
 S.tick(()=>{if(state.deviceReady&&hasData())savePoint('Start of the day',true)})
 const after=jsonOf(sessionStorage.getItem('f11-restored'))
 if(after){
@@ -48542,7 +48787,7 @@ function remind(){
  try{saveTodosState()}catch(error){console.warn('[Study] reminder not noted',error)}
  const text=due.length===1?'Reminder. '+titleOf(due[0])+(due[0].dueDate?' is due '+ui.due(due[0].dueDate):''):plural(due.length,'reminder')+'. '+due.map(titleOf).join(', ')
  showToast(text,'warning',{label:'Open',fn:()=>S.open({kind:'task',id:due[0].id})})
- if('Notification'in window&&Notification.permission==='granted')try{new Notification('Study Schedule Pro',{body:text})}catch{}
+ if('Notification'in window&&Notification.permission==='granted')try{new Notification('Tidy',{body:text})}catch{}
 }
 
 // ---------- Start ----------
@@ -49674,9 +49919,9 @@ function toDay(date){
  for(const b of /** @type {NodeListOf<HTMLElement>} */(host.querySelectorAll('.f05-days [data-day]'))){b.tabIndex=b.dataset.day===date?0:-1;if(!b.tabIndex){b.focus({preventScroll:true});b.scrollIntoView({block:'nearest'})}}
 }
 let shown='',dirty=true,waiting=0
-function render(force=false){
+function render(force=false,ahead=false){
  memo=new Map()
- if(document.body.dataset.activeSub!=='exams'){dirty=true;return}
+ if(!ahead&&document.body.dataset.activeSub!=='exams'){dirty=true;return}
  const html=page()
  if(!force&&html===shown&&!dirty){drawSheet();return}
  if(K.draw(host,html)){shown=html;dirty=false;reorder(host);drawReading()}
@@ -49860,6 +50105,8 @@ document.addEventListener('studyview',e=>{
  else view.sheet?.sheet.close()
 })
 render()
+if(dirty)ui.prepare(()=>{if(dirty)render(false,true)})
+ui.prepareLayout(host)
 })()
 
 // F06. Attendance. Classes come from the planner for linked courses, and nothing counts until the student confirms it.
@@ -50453,19 +50700,20 @@ function lower(){
 
 // ---------- Drawing ----------
 
-let queued=false,stale=true,panel=/** @type {any} */(null)
+let drawnAt=0,queued=false,stale=true,panel=/** @type {any} */(null)
 const visible=()=>document.body.dataset.activeSub==='attendance'
 function queue(){stale=true;if(queued)return;queued=true;queueMicrotask(()=>{queued=false;if(visible()||panel)draw()})}
 const EDITS=new Set(['Goal','Code','Title','Attended before these marks','Held before these marks','Classes left','Class time','Class type','Class room','Class course','Extra class time','Extra class type','Extra class room','Goal for new courses'].map(x=>x+' changed'))
 const lastMine=()=>S.undo.list().find(e=>mine.has(stamp(e))||EDITS.has(e.label))
-function draw(){
+/** @param {boolean} [ahead] */
+function draw(ahead){
  if(panel)K.draw(panel.root,checkIn('-sheet'))
- if(!visible()){stale=true;return}
+ if(!visible()&&ahead!==true){stale=true;return}
  const list=courses(),all=list.map(numbers),h=sum(all.map(n=>n.H)),p=sum(all.map(n=>n.P)),risks=list.filter(c=>outlook(c).risk).length,back=lastMine()
  const ok=K.draw(host,K.head('Attendance',{sub:list.length?(h?pctText(percent(p,h))+' overall, '+p+' of '+h+' classes':'No classes yet')+' in '+plural(list.length,'course')+(risks?'. '+risks+' at risk':''):'Mark each day once and see what you can still miss.',
   actionsHtml:(back?K.button('Undo',{kind:'quiet',attrs:{'data-do':'undo',title:'Undo '+back.label}}):'')+(list.length?K.button('Plan absence',{attrs:{'data-do':'plan'}})+K.button('Sync with portal',{attrs:{'data-do':'syncall'}}):'')})+
   (list.length||dayOf(today()).some(c=>c.courseId!=null)?'<div class="f06-main">'+checkIn()+courseList()+'</div>':courseList())+(courses(true).length?lower():''))
- stale=!ok
+ stale=!ok;drawnAt=ui.minute()
  const rows=host.querySelector('[data-courses]')
  if(rows)ui.reorder(rows,{onMove:(id,to)=>moveCourse(id,to)})
 }
@@ -50907,8 +51155,9 @@ const WATCH=[KEY,'scheduleState_v4','study_schedule_dates_v1','study_term_v1','s
 S.on(WATCH,queue)
 S.onRefresh(WATCH,keys=>{if(keys.includes(KEY))linkSubjects();queue()})
 let lastDay=today();S.tick(()=>{if(lastDay!==today()){lastDay=today();view.date='';queue()}})
-document.addEventListener('studyview',()=>{if(visible()&&stale)draw()})
+document.addEventListener('studyview',()=>{if(visible()&&(stale||drawnAt!==ui.minute()))draw()})
 draw()
+if(!visible())ui.prepare(()=>{if(stale)draw(true)})
 })()
 
 // F09 Analytics. Pace first, a catch-up draft when a subject is behind, then charts as evidence.
@@ -51174,7 +51423,7 @@ function habitsGroup(c){
 
  const grid=Array.from({length:7},()=>Array(8).fill(0));for(const x of cut)grid[x.weekday][Math.floor(x.hour/BAND)]+=x.sec
  const order=range(c.week.from).map(d=>S.parseDay(d).getDay()),most=Math.max(1,...grid.flat())
- const weekdayName=w=>new Date(2023,0,1+w).toLocaleDateString(undefined,{weekday:'short'})
+ const weekdayName=w=>ui.date('2023-01-0'+(1+w),{weekday:'short'})
  const picked=f?.type==='cell'?f.weekday+'-'+f.band:''
  const heat=figure('Heatmap',list.length?'Weekday against time of day, last 8 weeks. Stronger colour means more time.':'The heatmap fills in as you finish sessions.',
   '<div class="f09-heat" role="group" aria-label="Study time by weekday and time of day"><span></span>'+Array.from({length:8},(_,b)=>'<small aria-hidden="true">'+esc(hourTick(b*BAND))+'</small>').join('')+
@@ -51677,26 +51926,30 @@ host.addEventListener('focusout',()=>setTimeout(()=>{if(host.dataset.stale)draw(
 
 // ---------- Drawing ----------
 
-function draw(){
+let drawn=''
+/** @param {boolean} [changedOnly] */
+function draw(changedOnly){
  const c=current(),rows=subjectRows(c)
  // An empty page keeps its one step in the panel below.
  const actions=(logSheet()&&L.list().length?K.button('Log time',{iconName:'plus',attrs:{'data-f09':'log-head'}}):'')+K.button('Report',{iconName:'arrow-up-right',attrs:{'data-f09':'export','aria-haspopup':'dialog'}})
- K.draw(host,K.head('Analytics',{sub:'Week of '+dayName(c.week.from)+' to '+dayName(c.week.to),actionsHtml:actions})+answerHtml(c,rows)+
-  weekGroup(c)+habitsGroup(c)+group('goals','Goals',goalsFigure(c)+deadlineFigure(c)))
+ const html=K.head('Analytics',{sub:'Week of '+dayName(c.week.from)+' to '+dayName(c.week.to),actionsHtml:actions})+answerHtml(c,rows)+
+  weekGroup(c)+habitsGroup(c)+group('goals','Goals',goalsFigure(c)+deadlineFigure(c))
+ if(changedOnly&&html===drawn&&!host.dataset.stale)return
+ if(K.draw(host,html))drawn=html
 }
 const visible=()=>document.body.dataset.activeSub==='analytics'
-let waiting=false,drawnDay=''
-function redraw(){
- if(waiting)return
- waiting=true
- queueMicrotask(()=>{waiting=false;try{drawnDay=localDate();draw()}catch(error){console.warn('[Study] analytics failed to draw',error)}})
-}
+let waiting=false
 // Hidden Analytics is drawn when it is shown (the observer below), not on every write.
-const shownRedraw=()=>{if(visible())redraw()}
-S.on(null,shownRedraw)
-S.onRefresh(['study_sessions_v1','settings_v4',DEADLINES,GOALS,'study_week_targets_v1','study_subjects_v1','study_links_v1','distractions_v1'],shownRedraw)
-new MutationObserver(()=>{if(visible())redraw()}).observe(document.body,{attributes:true,attributeFilter:['data-active-sub']})
-S.tick(()=>{if(visible()||drawnDay!==localDate())redraw()})
+// Many parts of the app ask for a redraw, so an unchanged page is kept.
+function redraw(){
+ if(waiting||!visible())return
+ waiting=true
+ queueMicrotask(()=>{waiting=false;try{draw(true)}catch(error){console.warn('[Study] analytics failed to draw',error)}})
+}
+S.on(null,redraw)
+S.onRefresh(['study_sessions_v1','settings_v4',DEADLINES,GOALS,'study_week_targets_v1','study_subjects_v1','study_links_v1','distractions_v1'],redraw)
+new MutationObserver(()=>{redraw()}).observe(document.body,{attributes:true,attributeFilter:['data-active-sub']})
+S.tick(redraw)
 matchMedia('(max-width:760px)').addEventListener('change',redraw)
 S.onOpen('analytics',({kind,id})=>{
  if(kind==='deadline'){view.groups.goals=true;if(deadlines().find(d=>d.id===id)?.date<add(localDate(),-7))view.pastDeadlines=true}
@@ -51744,7 +51997,8 @@ window.saveWeeklyGoalsFromModal=()=>{
 window.v7AddDeadline=()=>deadlineForm()
 window.v7DeleteDeadline=deleteDeadline
 S.f09={report,csv:reportCsv,text:reportText}
-draw()
+if(visible())draw()
+else ui.prepare(()=>{if(!drawn)draw()})
 })()
 
 // F10 Logs. The record checks sit above a searchable day-by-day timeline.
@@ -52049,10 +52303,10 @@ let sheetFor=null
 function startCorrect(id){
  const s=S.sessions.get(id);if(!s)return showToast('This item was removed','info')
  if(narrow()){
-  sheetFor=ui.sheet({title:'Correct session',content:correctForm(s,valuesOf(s)),onClose:()=>sheetFor=null,actions:[{label:'Remove session',danger:true,run:()=>{sheetFor.close();removeSession(id)}}]})
+  sheetFor=ui.sheet({title:'Correct session',content:correctForm(s,valuesOf(s)),onClose:()=>sheetFor=null,actions:[{label:'Remove session',danger:true,run:()=>{if(!sheetFor)return;sheetFor.close();removeSession(id)}}]})
   const form=sheetFor.body.querySelector('form')
-  form.addEventListener('submit',e=>{e.preventDefault();const r=saveCorrection(form);if(r.ok){sheetFor.close();draw()}else form.querySelector('[data-error]').textContent=r.problem})
-  form.querySelector('[data-act]').onclick=()=>sheetFor.close()
+  form.addEventListener('submit',e=>{e.preventDefault();if(!sheetFor)return;const r=saveCorrection(form);if(r.ok){sheetFor.close();draw()}else form.querySelector('[data-error]').textContent=r.problem})
+  form.querySelector('[data-act]').onclick=()=>sheetFor?.close()
   form.elements.minutes.focus();form.elements.minutes.select()
   return
  }
@@ -52552,7 +52806,7 @@ function buildDays(){
  const match=text=>!q||finds(text,q)
  const code=state.subject
  if(want('sessions'))for(const s of S.sessions.list()){
-  if(code&&s.subject!==code||!match([s.subject,taskOf(s),examText(s),s.note,source(s),s.subjectText].join(' ')))continue
+  if(code&&s.subject!==code||q&&!match([s.subject,taskOf(s),examText(s),s.note,source(s),s.subjectText].join(' ')))continue
   add(S.sessions.day(s),{type:'session',at:s.start,s})
  }
  if(state.kind!=='notes'&&want('sessions')&&!q)for(const s of S.sessions.list({removed:true}))if(s.removed&&(!code||s.subject===code))add(S.sessions.day(s),{type:'removed',at:0,s})
@@ -52734,13 +52988,18 @@ function schedule(){
  queued=true
  queueMicrotask(()=>{queued=false;if(stale)draw()})
 }
-function draw(){
+let drawn=''
+/** @param {boolean} [arriving] */
+function draw(arriving){
  stale=false
  const week=S.week(),sec=S.sessions.total({from:week.from,to:week.to}),count=ledger.count({from:week.from,to:week.to})
  const top=ui.daysTo(week.to)<=1,review=reviewPanel()
- kit.draw(host,kit.head('Logs',{sub:count?'This week: '+exact(sec)+' in '+ui.plural(count,'session'):'Nothing recorded this week yet',
+ const html=kit.head('Logs',{sub:count?'This week: '+exact(sec)+' in '+ui.plural(count,'session'):'Nothing recorded this week yet',
    actionsHtml:kit.button('Weekly review',{kind:'quiet',attrs:{'data-act':'review'}})+kit.button('Daily review',{kind:'quiet',attrs:{'data-act':'daily'}})+kit.button('Log time',{kind:'primary',attrs:{'data-act':'log'}})})+
-  '<div class="f10-cols"><div class="f10-main">'+checkPanel()+(top?review:'')+composer()+timeline()+'</div><div class="f10-side">'+(top?'':review)+pastPanel()+recordsPanel()+'</div></div>')
+  '<div class="f10-cols"><div class="f10-main">'+checkPanel()+(top?review:'')+composer()+timeline()+'</div><div class="f10-side">'+(top?'':review)+pastPanel()+recordsPanel()+'</div></div>'
+ // Opening the section again keeps the page when nothing has changed.
+ if(arriving&&html===drawn&&!host.dataset.stale&&!state.flash)return
+ if(kit.draw(host,html))drawn=html
  if(chooser&&!chooser.isConnected)host.querySelector('[data-act=choose-checks]')?.replaceWith(chooser)
  if(state.flash){
   const el=host.querySelector('[data-ref="'+CSS.escape(state.flash)+'"]')
@@ -52985,8 +53244,8 @@ addEventListener('storage',e=>{
 
 // The settings loader merges, so an undone switch would otherwise stay in memory.
 S.onRefresh(['settings_v4'],()=>{if(!S.read('settings_v4',{}).logChecks)delete settings.logChecks})
-document.addEventListener('studyview',e=>{if(/** @type {CustomEvent} */(e).detail==='logs')draw()})
-new MutationObserver(()=>{if(stale&&visible())draw()}).observe(document.getElementById('logsSection'),{attributes:true,attributeFilter:['class']})
+document.addEventListener('studyview',e=>{if(/** @type {CustomEvent} */(e).detail==='logs')draw(true)})
+new MutationObserver(()=>{if(stale&&visible())draw(true)}).observe(document.getElementById('logsSection'),{attributes:true,attributeFilter:['class']})
 let minute=''
 S.tick(now=>{
  // Planned blocks end and days turn over while the page is open.
@@ -54512,7 +54771,7 @@ function reminderState(){
  const on=[settings.notifyBlockStart&&'block starts',settings.reminderBefore>0&&settings.reminderBefore+' min before a block',settings.notifyBreaks&&'breaks',smartFeatures.breakReminders&&'class warnings'].filter(Boolean)
  const now=new Date(),m=now.getHours()*60+now.getMinutes(),plan=(day,after)=>attempt(()=>S.schedule?.reminderPlan?.(day),null)?.find(x=>x.min>after),next=on.length&&plan(localDate(),m),later=on.length&&!next&&plan(P.addDays(localDate(),1),-1)
  const list='Turned on: '+on.join(', ')+'.',off='Every reminder is off in Settings.'
- const text={granted:on.length?['Reminders arrive while this app is open.',list,next?'Next: '+next.at+', '+next.body+'.':later?'No more today. Next: tomorrow '+later.at+', '+later.body+'.':'No reminder is due today or tomorrow.']:['This browser allows notifications, but every reminder is off. Nothing will be sent.'],
+ const text={granted:on.length?['Reminders arrive while this app is open.',list,next?'Next: '+next.at+', '+next.title+'.':later?'No more today. Next: tomorrow '+later.at+', '+later.title+'.':'No reminder is due today or tomorrow.']:['This browser allows notifications, but every reminder is off. Nothing will be sent.'],
   denied:['This browser blocks notifications for this page, so no reminder can arrive. Allow them in the browser’s site settings.',on.length?list:off],
   default:['Nothing is sent yet. Allow notifications to get reminders while this app is open.',on.length?list:off],
   none:['This browser has no notifications, so no reminder can arrive.']}[p]
@@ -54702,4 +54961,443 @@ S.finder={open,close,run:text=>run(rowsFor(text)[0]),
 window['f12']={describe,execute,link,strip,studyCommands,keys(){},wire}
 window.v7Commands=studyCommands()
 })()
+
+// Made-up student for the practice copy. The clock there always starts on Wednesday 13 January 2027, 10:00.
+const DEMO_NOW='2027-01-13T10:00:00'
+function demoData(){
+ const at=(d,t)=>new Date(d+'T'+t+':00').getTime(),iso=(d,t)=>new Date(at(d,t)).toISOString()
+ const task=(id,title,code,more={})=>({id,task:title,subject:code,subjectId:code==='Other'?null:'s-'+code.toLowerCase(),completed:false,priority:'Medium',createdAt:iso('2027-01-08','08:00'),dueDate:null,estimatedMinutes:30,accumulatedSeconds:0,...more})
+ const block=(id,time,activity,type,more={})=>({id,time,activity,type,...more}),lecture=(id,time,code)=>block(id,time,code,'class',{classType:'L'})
+ const session=(id,code,d,t,min)=>({id,subject:code,subjectId:'s-'+code.toLowerCase(),start:at(d,t),durationSec:min*60,source:'timer',createdAt:at(d,t)})
+ const card=(id,front,back,more={})=>({id,front,back,ef:2.5,interval:0,reps:0,lapses:0,due:at('2027-01-13','00:00'),createdAt:1,...more})
+ const parts=(id,list)=>list.map(([label,weight,scored=null,total=null],i)=>({id:id*10+i,label,weight,scored,total}))
+ const course=(id,name,credits,list,more={})=>({id,name,credits,grade:'',reappear:false,reappearMode:false,chancesUsed:0,chancesTotal:5,locked:false,difficulty:3,plannedRetake:null,components:parts(id,list),...more})
+ const theory=(att,ca,mte,ete)=>[['Attendance',5,...att],['CA',25,...ca],['Mid Term',20,...mte],['End Term',50,...ete]]
+ const roll=(id,name,present,total)=>({id,name,present,total,goal:75,currentPresent:present,currentTotal:total,futureTotal:0,history:[]})
+ return{
+  study_subjects_v1:[{id:'s-cse205',code:'CSE205',name:'Data Structures',weeklyHours:6,credits:4,type:'theory'},{id:'s-mth174',code:'MTH174',name:'Engineering Maths',weeklyHours:5,credits:4,type:'theory'},{id:'s-phy110',code:'PHY110',name:'Physics',weeklyHours:3,credits:3,type:'theory_practical'}],
+  settings_v4:{dailyGoal:4,dailyGoalByDay:{0:4,1:4,2:4,3:4,4:4,5:4,6:4},planning:{start:'08:00',end:'22:00'}},
+  study_ledger_meta_v1:{v:1,week:'2027-01-11'},study_task_prefs_v1:{hintSeen:true},study_demos_v1:{v:1,seen:{},shut:{all:1}},
+  scheduleState_v4:{currentDay:'wednesday',slotsByDay:{
+   monday:[lecture('m1','09:00-10:00','CSE205'),lecture('m2','11:00-12:00','MTH174'),block('m3','18:00-19:00','CSE205','study')],
+   tuesday:[lecture('u1','10:00-11:00','PHY110'),block('u2','17:00-18:00','MTH174','study')],
+   wednesday:[lecture('w1','09:00-10:00','CSE205'),lecture('w2','11:00-12:00','MTH174'),block('w3','14:00-16:00','PHY110','class',{classType:'P'}),block('w4','18:00-19:00','CSE205','study')],
+   thursday:[lecture('t1','09:00-10:00','MTH174'),block('t2','17:00-18:00','PHY110','study')],
+   friday:[lecture('f1','09:00-10:00','PHY110'),lecture('f2','10:00-11:00','CSE205')]}},
+  study_term_v1:{current:'t',terms:[{id:'t',name:'Spring',start:'2027-01-04',end:'2027-04-30',holidays:[],overrides:[]}]},
+  attendanceState_v1:{subjects:[roll(1,'CSE205: Data Structures',18,22),roll(2,'MTH174: Engineering Maths',14,20),roll(3,'PHY110: Physics',9,10)],timetable:{},dayLog:{},makeups:{}},
+  todosState_v4:{todos:[task(1,'Linked list practice','CSE205',{dueDate:'2027-01-13',priority:'High',estimatedMinutes:45}),task(2,'Matrices worksheet','MTH174',{dueDate:'2027-01-14',estimatedMinutes:60}),task(3,'Physics lab file','PHY110',{dueDate:'2027-01-11'}),task(4,'Read chapter 3','CSE205'),task(5,'Return library book','Other',{kind:'other'})]},
+  exams_v1:[{id:21,subject:'MTH174',subjectId:'s-mth174',name:'Mid Term (Theory)',date:'2027-01-25',time:'10:00',cat:'regular',kind:'mid',mode:'theory',v:2,topics:[{id:'x1',name:'Matrices',done:true},{id:'x2',name:'Eigenvalues',done:false,confidence:'low'}]},{id:22,subject:'CSE205',subjectId:'s-cse205',name:'CA 1',date:'2027-01-19',time:null,cat:'regular',kind:'ca1',mode:null,v:2,topics:[]}],
+  marksState_v1:{semesters:[{id:1,name:'Term 1',targetSGPA:null,subjects:[course(11,'CSE101: Programming',4,theory([5,5],[20,25],[14,20],[36,50])),course(12,'MTH165: Maths',4,theory([5,5],[15,25],[9,20],[24,50])),course(13,'CHE110: Environment',2,theory([5,5],[20,25],[14,20],[36,50]),{grade:'A'})]},
+   {id:2,name:'Term 2',targetSGPA:null,subjects:[course(21,'CSE205: Data Structures',4,theory([5,5],[20,25],[],[])),course(22,'MTH174: Engineering Maths',4,theory([4,5],[14,25],[],[])),course(23,'PHY110: Physics',3,[['Attendance',5,5,5],['CA',20,16,20],['Mid Term',15],['End Term',35],['Practical End Term',25]])]}],improveThreshold:7},
+  studypro_v7_srs:{CSE205:{c1:card('c1','What does LIFO mean?','Last in, first out'),c2:card('c2','Time to push on a stack?','O(1)',{interval:6,reps:2,lastAt:at('2027-01-07','10:00')}),c4:card('c4','Which traversal sorts a BST?','Inorder')},MTH174:{c3:card('c3','Rank of a 3×3 identity matrix?','3')}},
+  study_reviews_v1:{v:1,rows:[{id:'r1',cardId:'c2',runId:'n1',at:at('2027-01-07','10:00'),rating:3,ms:4000}],runs:[]},
+  study_sessions_v1:[session('s1','CSE205','2027-01-11','18:00',55),session('s2','MTH174','2027-01-12','17:00',50),session('s3','CSE205','2027-01-13','08:00',42),session('s4','PHY110','2027-01-07','17:00',45),session('s5','CSE205','2027-01-08','18:00',60),session('s6','MTH174','2027-01-06','19:00',35)],
+  quickNotes_v1:[{id:31,text:'Ask about AVL rotations',subject:'CSE205',subjectId:'s-cse205',createdAt:iso('2027-01-12','14:35')}],
+  studypro_v7_deadlines:[{id:'d1',label:'Physics report',subject:'PHY110',date:'2027-01-20'}],
+  distractions_v1:{count:0,date:'2027-01-13',log:[]},dailyReviews_v1:[]
+ }
+}
+
+// ---------- Demos ----------
+
+// Each section holds short demos. A demo is a list of steps, and a step is [caption, ...actions].
+// Actions: 'tap SEL', 'look SEL', 'type SEL | text', 'pick SEL | value', 'key NAME', 'wait MS', 'open search'. 'SEL ~ words' takes the control that shows those words.
+;(()=>{
+const S=Study,inside=!!/** @type {any} */(window).STUDY_DEMO,ui=S.ui,esc=S.esc||(t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')),KEY='study_demos_v1'
+const PLACE={today:'v8Today',schedule:'scheduleSection',todos:'todosSection',timer:'lobdellSection',exams:'examSection',attendance:'attendanceSection',marks:'marksSection',srs:'srsSection',analytics:'analyticsSection',logs:'logsSection',settings:'settingsSection'}
+const sections={}
+/** @type {any} */
+const D=S.demos={sections,add(id,name,list){sections[id]={id,name,list};place()}}
+const nap=ms=>new Promise(r=>setTimeout(r,ms))
+const demo=id=>Object.values(sections).flatMap(s=>s.list).find(d=>d.id===id)
+
+// ---------- Inside the practice copy ----------
+
+if(inside){
+ const tell=m=>window.parent.postMessage({tidyDemo:m},'*')
+ let held=false,manual=false,next=null,last=null
+ const pause=async ms=>{for(let left=ms;left>0||held;){await nap(40);if(!held)left-=40}}
+ const dot=document.createElement('i');dot.className='st-demo-dot';dot.setAttribute('aria-hidden','true')
+ const shown=e=>e instanceof HTMLElement&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden'
+ async function find(target){
+  const[sel,words]=target.split(' ~ ').map(t=>t.trim())
+  for(let i=0;i<240;i++){
+   const box=[...document.querySelectorAll('dialog[open]')].pop(),all=[...(box?box.querySelectorAll(sel):[]),...document.querySelectorAll(sel)]
+   const hit=all.find(e=>shown(e)&&(!words||((e.getAttribute('aria-label')||'')+' '+e.innerText).toLowerCase().includes(words.toLowerCase())))
+   if(hit)return hit
+   await nap(50)
+  }
+  throw new Error('Nothing on screen matches '+target)
+ }
+ async function reach(target){
+  const el=await find(target)
+  // A sheet covers the page, so the dot has to sit inside it to be seen.
+  const box=el.closest('dialog')||document.body;if(dot.parentElement!==box)box.append(dot)
+  const seen=el.getBoundingClientRect()
+  if(seen.top<60||seen.bottom>innerHeight-60)el.scrollIntoView({block:'center',behavior:manual?'auto':'smooth'}),await pause(manual?60:420)
+  const r=el.getBoundingClientRect(),x=r.left+Math.min(r.width/2,r.width>260?120:r.width/2),y=r.top+Math.min(r.height/2,60)
+  dot.hidden=false;dot.style.transform='translate('+x+'px,'+y+'px)'
+  await pause(manual?60:560)
+  // The page may have redrawn while the dot moved.
+  return el.isConnected?el:find(target)
+ }
+ const ring=async(el,ms)=>{el.classList.add('st-demo-ring');await pause(ms);el.classList.remove('st-demo-ring')}
+ const changed=(el,type)=>el.dispatchEvent(new Event(type,{bubbles:true}))
+ async function act(line){
+  const cut=line.indexOf(' '),verb=line.slice(0,cut),[target,value='']=line.slice(cut+1).split(' | ')
+  if(verb==='wait')return pause(+target)
+  // Search is opened from the menu, which the copy leaves out.
+  if(verb==='open'){window.openCommandPalette();return pause(600)}
+  if(verb==='key'){// The copy cannot hold the focus while it plays, so a key goes to the control used last.
+   ;(last?.isConnected?last:document.body).dispatchEvent(new window.KeyboardEvent('keydown',{key:target,bubbles:true,cancelable:true}));return pause(350)}
+  let el=await reach(target);last=el
+  if(verb==='look')return ring(el,1100)
+  if(verb==='pick'){el.focus({preventScroll:true});el.value=value;if(el.value!==value)throw new Error('No choice '+value);changed(el,'input');changed(el,'change');return pause(500)}
+  dot.classList.add('press');await pause(140);dot.classList.remove('press')
+  if(verb==='tap'){el.focus({preventScroll:true});el.click();return pause(500)}
+  el.focus({preventScroll:true});if('value'in el)el.value=''
+  for(const c of value){if(!el.isConnected){last=el=await find(target);el.focus({preventScroll:true})}if('value'in el)el.value+=c;else el.textContent+=c;changed(el,'input');await pause(manual?0:42)}
+  changed(el,'change')
+  return pause(450)
+ }
+ async function play({list,view,still}){
+  manual=still;document.body.append(dot);dot.hidden=true
+  jump(view);await nap(350);window.scrollTo(0,0)
+  for(let i=0;i<list.length;i++){
+   const[say,...acts]=list[i],start=performance.now();let paused=0
+   tell({step:i,say});await pause(manual?80:650)
+   for(const a of acts)await act(a)
+   // A caption stays long enough to be read.
+   const left=500+say.split(' ').length*260-(performance.now()-start-paused);if(!manual&&left>0)await pause(left)
+   if(manual&&i<list.length-1){tell({wait:i});await new Promise(r=>{next=r})}
+  }
+  dot.hidden=true;tell({done:true})
+ }
+ addEventListener('message',e=>{
+  if(e.source!==window.parent||!e.data?.tidyDo)return
+  const m=e.data.tidyDo
+  if(m.play)play(m.play).catch(x=>tell({fail:x.message}))
+  if('held'in m)held=m.held
+  if(m.next)next?.()
+ })
+ D.ready=()=>tell({ready:true})
+ setTimeout(D.ready,0)
+}
+
+// ---------- The player ----------
+
+const read=()=>({v:1,seen:{},shut:{},...S.read(KEY,{})})
+const save=fn=>{const v=read();fn(v);S.write(KEY,v)}
+let source=null
+// The practice copy is the same page. Its text comes through the page's own cache, so it also opens offline.
+async function pageText(){
+ if(!/^https?:$/.test(location.protocol))return null
+ return source??=fetch(location.pathname).then(r=>r.ok?r.text():Promise.reject(r.status)).then(t=>t.replace(/<script\b[^>]*\bsrc=[^>]*><\/script>/g,'')).catch(()=>{source=null;return null})
+}
+async function frame(){
+ const f=document.createElement('iframe'),mine=S.read('settings_v4',{}),data=demoData()
+ for(const k of ['accentColor','themeMode','fontSize'])if(mine[k]!=null)data.settings_v4[k]=mine[k]
+ data.settings_v4.reducedMotion=still()
+ data.theme=document.documentElement.dataset.mode||'light'
+ f.setAttribute('sandbox','allow-scripts allow-forms');f.title='Practice copy with made-up data';f.name='tidy-demo:'+JSON.stringify({now:DEMO_NOW,data})
+ const text=await pageText()
+ if(text)f.srcdoc=text;else f.src=location.pathname
+ return f
+}
+const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||!!S.read('settings_v4',{}).reducedMotion
+let box=null
+D.open=(section,id)=>{
+ const s=sections[section];if(!s||inside||box)return
+ let at=Math.max(0,s.list.findIndex(d=>id?d.id===id:!read().seen[d.id])),f=null,state='load',run=0,timer=0
+ const sheet=ui.sheet({title:'How '+s.name+' works',kind:'sheet',onClose:()=>{box=null;clearTimeout(timer);removeEventListener('message',hear);save(v=>{v.shut[section]=Date.now()});place()},
+  content:'<div class="st-demo-tabs" role="group" aria-label="Demos">'+s.list.map((d,i)=>'<button type="button" data-demo="'+i+'">'+esc(d.title)+'</button>').join('')+'</div><div class="st-demo-stage"><p class="st-demo-wait">Opening the practice copy</p></div><div class="st-demo-bar" aria-hidden="true"></div><p class="st-demo-say" role="status"></p><div class="st-demo-do"></div>'})
+ box=sheet;sheet.el.classList.add('st-demo-sheet')
+ const $=q=>sheet.body.querySelector(q),stage=$('.st-demo-stage'),say=$('.st-demo-say'),bar=$('.st-demo-bar'),act=$('.st-demo-do')
+ const send=m=>f?.contentWindow?.postMessage({tidyDo:m},'*')
+ const button=(label,run,primary)=>{const b=document.createElement('button');b.type='button';b.className='fx-btn'+(primary?' primary':' quiet');b.innerHTML='<span>'+label+'</span>';b.onclick=run;return b}
+ function draw(){
+  const had=act.contains(document.activeElement)
+  sheet.body.querySelectorAll('[data-demo]').forEach((b,i)=>{b.setAttribute('aria-pressed',String(i===at));b.classList.toggle('seen',!!read().seen[s.list[i].id])})
+  if(f){f.inert=state!=='try';f.tabIndex=state==='try'?0:-1}
+  stage.classList.toggle('trying',state==='try')
+  const more=at<s.list.length-1&&button('Next: '+esc(s.list[at+1].title),()=>start(at+1),true)
+  act.replaceChildren(...({load:[],play:[button('Pause',()=>{state='held';send({held:true});draw()})],held:[button('Play',()=>{state='play';send({held:false});draw()},true)],
+   step:[button('Next step',()=>{state='play';send({next:true});draw()},true)],fail:[button('Try again',()=>start(at)),more],
+   done:[button('Replay',()=>start(at)),button('Try it yourself',()=>{state='try';say.textContent='Try anything here. Nothing touches your own data.';draw()},!more),more],try:[button('Replay',()=>start(at)),more]}[state]).filter(Boolean))
+  if(had)(act.querySelector('.primary')||act.querySelector('button'))?.focus({preventScroll:true})
+ }
+ async function start(i){
+  const mine=++run;at=i;state='load';clearTimeout(timer);f?.remove();f=null;say.textContent=s.list[at].steps[0][0];bar.innerHTML=s.list[at].steps.map(()=>'<i></i>').join('');draw()
+  const tab=sheet.body.querySelector('[data-demo="'+at+'"]');tab.parentElement.scrollTo({left:tab.offsetLeft-40,behavior:still()?'auto':'smooth'})
+  const made=await frame();if(mine!==run||!box)return
+  f=made;stage.classList.remove('ready');stage.append(f);draw()
+  timer=setTimeout(()=>{if(state==='load'){state='fail';say.textContent='The demo did not open.';draw()}},20000)
+ }
+ function hear(e){
+  if(!f||e.source!==f.contentWindow||!e.data?.tidyDemo)return
+  const m=e.data.tidyDemo,d=s.list[at]
+  if(m.ready){clearTimeout(timer);state='play';stage.classList.add('ready');send({play:{list:d.steps,view:d.view||section,still:still()}})}
+  if('step'in m){say.textContent=m.say;[...bar.children].forEach((b,i)=>b.classList.toggle('on',i<=m.step));return}
+  if('wait'in m)state='step'
+  if(m.fail){state='fail';say.textContent='This step did not play. '+(D.debug?m.fail:'You can try it again.');D.lastFail=m.fail}
+  if(m.done){state='done';save(v=>{v.seen[d.id]=Date.now()})}
+  draw()
+ }
+ addEventListener('message',hear)
+ sheet.body.addEventListener('click',e=>{const b=e.target.closest('[data-demo]');if(b)start(+b.dataset.demo)})
+ D.state=()=>({at,state,say:say.textContent})
+ start(at)
+}
+
+// ---------- The D button and where it goes afterwards ----------
+
+// The button sits beside the section title until its demos were opened once. After that a quiet line at the end of the section keeps them.
+D.place=place
+function place(){
+ if(inside)return
+ const shut=read().shut
+ for(const s of Object.values(sections)){
+  const host=document.getElementById(PLACE[s.id]);if(!host)continue
+  const title=host.querySelector('.fx-head h2,.f01-head h2'),old=host.querySelector('.st-demo-d'),foot=host.querySelector(':scope>.st-demo-foot'),label='Demos: how '+s.name+' works'
+  if(shut[s.id]||!title)old?.remove()
+  else if(!old){const b=document.createElement('button');b.type='button';b.className='st-demo-d';b.dataset.demos=s.id;b.setAttribute('aria-label',label);b.title='See how '+s.name+' works';b.innerHTML='<i aria-hidden="true">D</i>';title.after(b);title.parentElement.classList.add('st-demo-title')}
+  if(!shut[s.id])foot?.remove()
+  else if(!foot){const p=document.createElement('p');p.className='st-demo-foot';p.innerHTML='<button type="button" data-demos="'+s.id+'">How '+esc(s.name)+' works</button>';host.append(p)}
+ }
+}
+if(!inside){
+ document.addEventListener('click',e=>{const b=e.target instanceof Element&&e.target.closest('[data-demos]');if(b instanceof HTMLElement)D.open(b.dataset.demos)})
+ // Sections redraw their title, so the button is put back in the same frame.
+ for(const id of Object.values(PLACE)){const host=document.getElementById(id);if(host)new MutationObserver(list=>{if(list.some(m=>[...m.addedNodes,...m.removedNodes].some(n=>n instanceof Element&&!n.matches('.st-demo-d,.st-demo-foot'))))place()}).observe(host,{childList:true,subtree:true})}
+ for(const[id,name]of Object.entries({today:'Today',schedule:'Schedule',todos:'Tasks',timer:'Timer',exams:'Exams',attendance:'Attendance',marks:'Marks',srs:'Flashcards',analytics:'Analytics',logs:'Logs',settings:'Settings'}))
+  S.commands.register({id:'demo-'+id,title:'How '+name+' works',words:['demo','demos','how to use '+name,'help '+name,'tutorial','guide'],icon:'play',preview:()=>'See how '+name+' works',run:()=>D.open(id)})
+}
+})()
+
+Study.demos.add('today','Today',[
+ {id:'today-next',title:'Start what’s next',steps:[
+  ['The top card is your next move. Not now sets it aside and brings up another.','tap [data-do="later"]','look #f01-title'],
+  ['The small tags say why it was picked. Start runs the timer and counts your time.','tap .f01-go [data-do="start"]','look [data-f04-do="toggle"]']]},
+ {id:'today-capture',title:'Jot it down',steps:[
+  ['Type a thought in one line, so it is out of your head in seconds.','type #v8CaptureInput | cse205 stacks 45m'],
+  ['Run saves it as a task, and it joins the list above.','tap #v8CaptureGo','look [data-open^="task:"] ~ stacks','wait 2500']]},
+ {id:'today-subject',title:'Pick another subject',steps:[
+  ['Not in the mood for this one? Change subject shows how far you are in each.','tap [data-do="change"]','wait 600'],
+  ['Pick one and the top card switches to it.','tap .st-popover button ~ PHY110','look #f01-title'],
+  ['Quick 25 starts a short round when a long one feels like too much.','tap [data-do="quick"]','look [data-f04-do="toggle"]']]},
+ {id:'today-why',title:'Why this order',steps:[
+  ['This button shows the rules behind the suggestions.','look [data-do="why"]'],
+  ['Untick anything you don’t want suggested, such as Flashcards.','tap [data-do="why"]','tap .st-popover label ~ Flashcards','wait 500','look .st-popover label ~ Flashcards','wait 1800']]},
+ {id:'today-log',title:'Log missed time',steps:[
+  ['Studied away from your phone? Log it so your totals stay right.','tap .f01-links [data-do="log"]','tap [data-min="45"]','pick select[name="subject"] | PHY110'],
+  ['Save, and the time counts for that subject.','tap button ~ Save','look [data-open="subject:s-phy110"]']]},
+ {id:'today-search',title:'Find anything',steps:[
+  ['Search is in the menu on every screen. A few letters are enough.','open search','type #commandInput | matr'],
+  ['It looks through tasks, topics, exams, cards and notes together. Tap one to go there.','look #commandResults','tap #commandResults [data-row] ~ Matrices worksheet','wait 900']]}
+])
+
+Study.demos.add('schedule','Schedule',[
+ {id:'schedule-line',title:'Type your blocks',steps:[
+  ['Type days and time in one line. It shows how it read them before saving.','type #f02-line | cse205 thu sat 4-5pm study','look [data-chip="1"]'],
+  ['One tap adds the block to every day you named.','tap [data-do="lines"]','look [data-day="2027-01-16"]']]},
+ {id:'schedule-plan',title:'Plan my week',steps:[
+  ['Don’t know when to study? This fills your free time, most urgent work first.','tap [data-do="plan"]','look [data-accept="0"]'],
+  ['Nothing is saved until you accept, so change what you like first.','tap button ~ Accept all','look [data-open="task:1"]','wait 1800']]},
+ {id:'schedule-fit',title:'Use a gap',steps:[
+  ['A free gap offers a task that fits in it.','look [data-fit="1"]'],
+  ['One tap books it, so the gap doesn’t slip away.','tap [data-fit="1"]','look [data-open="task:1"]','wait 4000']]},
+ {id:'schedule-move',title:'Skip or move',steps:[
+  ['Class cancelled? Skip frees that time for today, and you can restore it.','tap [data-skip="2027-01-13~w3"]','look [data-skip="2027-01-13~w3"]'],
+  ['Running late? The three dots push a block back without typing times.','tap [data-pop="2027-01-13~w4"]','tap [data-p="by:30"]','tap button ~ Close','look [data-edit="block:2027-01-13~w4:time"]']]},
+ {id:'schedule-copy',title:'Copy a day',steps:[
+  ['Same routine on another day? Copy it instead of typing it again.','tap [data-do="copy"]','tap dialog label ~ Sat'],
+  ['Saturday now has Wednesday’s blocks.','tap button ~ Copy','look [data-day="2027-01-16"]','wait 3200']]}
+])
+
+Study.demos.add('todos','Tasks',[
+ {id:'todos-add',title:'Add a task',steps:[
+  ['Type a task the way you would say it. Subject, day and length are read for you.','type #todoInput | cse205 stack lab fri 90m'],
+  ['Tap Add or press Enter, and it finds its place in the list.','tap .task-add','look .f03-row ~ stack lab']]},
+ {id:'todos-fit',title:'Fit today',steps:[
+  ['Fit today finds free time for the work that is due.','tap [data-act="fit"]','wait 800'],
+  ['Check the times, then add them to your schedule in one tap.','tap button ~ Add 3 blocks','look [data-act="why"][data-factor="Due later"]','wait 3000']]},
+ {id:'todos-start',title:'Start from here',steps:[
+  ['Press play on a task, and the time you spend is saved to it.','tap [data-act="play"]'],
+  ['Pause or stop it here without leaving your list.','look [data-act="stop"]','wait 4000']]},
+ {id:'todos-edit',title:'Fix any detail',steps:[
+  ['Open a task to see and change every detail.','tap [data-more="task:4"]','tap .st-popover button ~ See and change'],
+  ['More urgent now? Tap the priority and pick a new one. The other details work too.','tap [data-edit="task:4:priority"]','pick #st-edit | High','wait 600','look [data-edit="task:4:priority"]','wait 1500']]},
+ {id:'todos-steps',title:'Break it down',steps:[
+  ['A big task feels easier in small steps. Open it first.','tap [data-more="task:4"]','tap .st-popover button ~ See and change'],
+  ['Type a step and press Enter. Then tick them off one by one.','type [data-newstep="4"] | Read pages 40 to 52','key Enter','type [data-newstep="4"] | Do the examples','key Enter','tap [data-act="step"] ~ Read pages','look [data-act="step"] ~ Do the examples']]},
+ {id:'todos-select',title:'Change many',steps:[
+  ['Select lets you pick several tasks at once.','tap [data-act="select"]','tap .f03-row ~ Linked list','tap .f03-row ~ Read chapter'],
+  ['One tap finishes them all, and Undo brings them back.','tap [data-act="bulkdone"]','look button ~ Undo','wait 2200']]}
+])
+
+Study.demos.add('timer','Timer',[
+ {id:'timer-start',title:'Start studying',steps:[
+  ['Pick the subject and the minutes, so your study time lands in the right place.','pick select[data-f04="subject"] | MTH174','tap [data-f04-do="method:25"]'],
+  ['Press Start. Finish saves what you did, even if you stop early.','tap [data-f04-do="begin"]','look [data-f04-do="finish"]','wait 2800']]},
+ {id:'timer-distract',title:'Catch distractions',steps:[
+  ['Start a session as usual.','tap [data-f04-do="begin"]'],
+  ['Phone buzzed? Tap Distraction and carry on. The clock keeps running.','tap [data-f04-do="distract"]','look [data-f04-do="distract"]'],
+  ['Each one is listed, so you can see what keeps pulling you away.','look [data-edit^="distraction:"]']]},
+ {id:'timer-methods',title:'Other methods',steps:[
+  ['Long or short, there are ready study and break patterns.','tap summary ~ More methods','look [data-f04-do="method:25/0/5"]'],
+  ['Pick one, and its name and total time show under Start.','tap [data-f04-do="method:50/0/10"]','look [data-f04-do="begin"]','wait 2200']]},
+ {id:'timer-break',title:'Take a break',steps:[
+  ['Tired halfway through? Start the session first.','tap [data-f04-do="begin"]'],
+  ['Break gives you five minutes, then your study carries on.','tap [data-f04-do="break"]','look [data-f04-do="toggle"]','wait 4200']]},
+ {id:'timer-goal',title:'Set a goal',steps:[
+  ['Write one thing to finish, so you know what this session is for.','type [data-f04="goal"] | Solve 5 stack questions'],
+  ['Start, and your goal stays on the timer while you work.','tap [data-f04-do="begin"]','look [data-f04="goal"]','wait 1800']]}
+])
+
+Study.demos.add('exams','Exams',[
+ {id:'exams-add',title:'Add an exam',steps:[
+  ['Type the subject, exam, date and time in one line. Each part is picked out for you.','type #f05-line | phy110 mte 28 jan 10am'],
+  ['Add it, and the days left start counting, so the exam cannot sneak up on you.','tap [data-add]','look button[data-edit] ~ Jan 28']]},
+ {id:'exams-plan',title:'Plan study time',steps:[
+  ['Tap Plan to fit the work left into your free time before the exam.','tap [data-plan="21"]'],
+  ['Check the steps, then apply them. They go into your days, so you know what to do when.','tap dialog button ~ Apply','look button ~ plan tasks']]},
+ {id:'exams-topics',title:'Track your topics',steps:[
+  ['Open the topics to see what you still have to study.','tap [data-topics="21"]'],
+  ['Say how sure you feel. A shaky topic gets more time.','tap [data-conf="x2"]','tap button ~ Medium'],
+  ['Add any topic you missed, so the time left is honest.','type input[data-newtopic="21"] | Vector spaces','tap [data-addtopic="21"]','look button ~ Vector spaces']]},
+ {id:'exams-paste',title:'Paste a datesheet',steps:[
+  ['Got a whole datesheet? Open this and save yourself the typing.','tap [data-sheet]'],
+  ['Paste it with one exam on each line, and check what was read.','pick #f05-paste | PHY110 Mid Term 28 Jan 2027 10:00\nCSE205 Mid Term 30 Jan 2027 14:00'],
+  ['Add them all together.','tap dialog button ~ Add 2','look button[data-edit] ~ Jan 30']]},
+ {id:'exams-why',title:'Are you ready',steps:[
+  ['Not sure you have enough time? Tap the line under the exam.','tap [data-why="21"]'],
+  ['It sets the work left against your free time, so you can see early if you are cutting it close.','look button ~ Close']]}
+])
+
+Study.demos.add('attendance','Attendance',[
+ {id:'attendance-today',title:'Mark today',steps:[
+  ['Missed one? Tap Absent on that class first.','tap [data-set="absent"]'],
+  ['Then confirm the rest as present, all in one tap.','tap [data-do="confirm"]'],
+  ['Your percentage and the classes you can miss update at once, so you always know where you stand.','look [data-expand="1"]']]},
+ {id:'attendance-skip',title:'Skip a day',steps:[
+  ['Thinking of missing classes? Open this before you decide.','tap [data-do="plan"]'],
+  ['See what it costs you before anything is saved.','look dialog [data-pick]'],
+  ['Save it if you are sure. You can still undo it.','tap dialog button ~ Save plan','look [data-do="undo"]']]},
+ {id:'attendance-sync',title:'Match the portal',steps:[
+  ['Numbers differ from the portal? Open sync.','tap [data-do="syncall"]'],
+  ['Type what the portal shows, and see the change before saving.','type input[name=present][data-sy="2"] | 17','type input[name=held][data-sy="2"] | 22'],
+  ['Save, and your count now matches.','tap dialog button ~ Save sync','look [data-expand="2"]']]},
+ {id:'attendance-goal',title:'Set your goal',steps:[
+  ['Some courses matter more to you. Tap one to open it.','tap [data-expand="2"]'],
+  ['Each goal shows how many classes you could still miss. Pick the one you want to hold on to.','tap [data-goal="2|85"]','look [data-goal="2|85"]']]},
+ {id:'attendance-past',title:'Catch up days',steps:[
+  ['Forgot to mark a day? It waits here for you, so nothing gets lost.','tap button[data-day="2027-01-12"] ~ unmarked'],
+  ['Your timetable has filled it in, so one tap confirms it and your count is right again.','tap [data-do="confirm"]','look [data-do="undo"]']]}
+])
+
+Study.demos.add('marks','Marks',[
+ {id:'marks-score',title:'Enter a mark',steps:[
+  ['Type a mark as soon as you get it, while you still remember it.','type input[data-score="comp:222"] | 16','key Enter'],
+  ['The plan shows how much less you now need in the end term, so you can plan your effort.','look button[data-do="why"][data-id="22"]']]},
+ {id:'marks-aim',title:'Aim for a grade',steps:[
+  ['Raise the aim to see what a better grade would take from you.','tap [data-do="aim:up"][data-id="23"]'],
+  ['The end term mark you need changes with it, so you know the target before you start studying.','tap #toastContainer .toast button:not(.toast-action)','look button[data-do="why"][data-id="23"]']]},
+ {id:'marks-why',title:'See the sum',steps:[
+  ['Wondering where a number on your plan comes from? Tap Why next to it.','tap [data-do="why"][data-id="22"]'],
+  ['Here is the working, one line at a time, so you can trust it and check it yourself.','look button ~ Change rules']]},
+ {id:'marks-goal',title:'Set a goal',steps:[
+  ['Type the TGPA you want this term.','type input[data-goalvalue] | 8','key Enter'],
+  ['Each course gets an aim that works towards it.','look button[data-do="why"][data-id="22"]'],
+  ['Save the plan to compare it with another one later.','tap [data-do="savePlan"]','tap dialog button ~ Save plan','look summary ~ Saved plans']]},
+ {id:'marks-paste',title:'Paste portal marks',steps:[
+  ['Skip the typing. Your portal marks can be pasted here.','tap [data-do="paste"]'],
+  ['Every mark it read is listed for you to check.','pick textarea[data-i="text"] | CSE205 : Data Structures\nMid Term\nMarks Obtained : 16 / 20\nWeighted Marks : 16 / 20\nMTH174 : Engineering Maths\nMid Term\nMarks Obtained : 12 / 20\nWeighted Marks : 12 / 20'],
+  ['Apply, and the plan works out what is left to get.','tap dialog button ~ Apply','look button[data-do="why"][data-id="22"]']]}
+])
+
+Study.demos.add('srs','Flashcards',[
+ {id:'srs-review',title:'Review due cards',steps:[
+  ['Start your review. Only the cards due today show up.','tap [data-review]'],
+  ['Answer in your head first, then check.','tap [data-flip]'],
+  ['Rate how it felt. Each button shows when the card comes back.','look [data-rate="3"]','tap [data-rate="3"]']]},
+ {id:'srs-add',title:'Make a card',steps:[
+  ['Write a question and its answer.','type textarea[name=front] | What does FIFO mean?','type textarea[name=back] | First in, first out'],
+  ['Add it, and it joins the cards to review.','tap [data-add]','look [data-review]']]},
+ {id:'srs-paste',title:'Paste many cards',steps:[
+  ['Already have notes? Add many cards at once.','tap [data-paste]'],
+  ['Put one card on each line, with a dash before the answer.','pick textarea[name=list] | Root of a tree - The top node\nLeaf node - A node with no children'],
+  ['Add them, and your review grows.','tap dialog button ~ Add','look [data-review]']]},
+ {id:'srs-deck',title:'Study one subject',steps:[
+  ['Open a deck to see its cards. You can search and fix any of them here.','tap [data-deck="CSE205"]','look input[name=search]'],
+  ['Review just this subject when its exam is close and you have no time for the rest.','tap [data-deckrun="CSE205"]','look dialog [data-flip]']]}
+])
+
+Study.demos.add('analytics','Analytics',[
+ {id:'analytics-catchup',title:'Catch up fast',steps:[
+  ['The top line says how far behind you are, and in which subject.','look .f09-sentence'],
+  ['One tap puts a catch-up block into a free slot, so you need not plan it.','tap [data-f09="accept"]'],
+  ['Changed your mind? Undo takes the block out again.','look .toast-action']]},
+ {id:'analytics-why',title:'Why behind',steps:[
+  ['Tap a subject’s gap to see how it was worked out.','tap [data-f09="formula"][data-id="s-phy110"]'],
+  ['Your weekly target and daily goals decide what should be done by now.','look .f09-pop'],
+  ['So the number is never a mystery, and you can fix whichever part feels wrong.','wait 1800']]},
+ {id:'analytics-day',title:'Check one day',steps:[
+  ['Each bar is one day. Tap Monday to see what you did then.','tap [data-chart="week"][data-id="2027-01-11"]'],
+  ['The list below now shows only that day’s sessions.','look .f09-session'],
+  ['Switch to Sessions to count how often you sat down each day.','tap [data-measure="sessions"]','look [data-measure="sessions"]']]},
+ {id:'analytics-report',title:'Weekly report',steps:[
+  ['Report turns your week into something you can save or send.','tap [data-f09="export"]'],
+  ['Preview lets you read it first.','tap [data-export="preview"]'],
+  ['Copy it, print it or save a file, whichever you need.','look [data-export="copy"]']]},
+ {id:'analytics-hours',title:'Your best hours',steps:[
+  ['Habits shows when you really study. Tap a tall bar to check that hour.','tap [data-chart="hours"][data-id="18"]'],
+  ['Put your hardest subject near the hours that already work for you.','look [data-chart="hours"][data-id="18"]'],
+  ['The more you time or log, the truer this picture gets.','wait 1500']]}
+])
+
+Study.demos.add('logs','Logs',[
+ {id:'logs-add',title:'Log missed time',steps:[
+  ['Studied without the timer? Add it here so your week stays honest.','tap [data-act="log"]'],
+  ['Pick how long and which subject, then save.','tap [data-min="45"]','pick select[name=subject] | MTH174','tap button ~ Save'],
+  ['Your week total at the top now counts it.','look .fx-head']]},
+ {id:'logs-correct',title:'Fix a session',steps:[
+  ['Wrong length on a session? Open it and correct it.','tap [data-act="correct"][data-sid="s3"]'],
+  ['Change the minutes and save. Your totals and charts follow.','type input[name=minutes] | 30','tap button ~ Save correction'],
+  ['The session now shows the right time.','look [data-act="correct"][data-sid="s3"]']]},
+ {id:'logs-note',title:'Notes and search',steps:[
+  ['Jot down a doubt before you forget it.','type textarea[name=f10note] | Revise heap deletion','tap [data-save="note"]'],
+  ['Later, search finds it along with your sessions and reviews.','type input[name=query] | heap'],
+  ['Only the matching note is left.','look [data-edit] ~ heap deletion']]},
+ {id:'logs-daily',title:'Daily review',steps:[
+  ['Two short lines at night help tomorrow start easier.','tap [data-act="daily"]'],
+  ['Write what worked and what to change, then save.','type #reviewWentWell | Started before lunch','type #reviewToImprove | Phone in another room','tap button ~ Save review'],
+  ['All your reviews are kept under this filter.','tap [data-kind="reviews"]','look [data-kind="reviews"]']]},
+ {id:'logs-weekly',title:'Weekly review',steps:[
+  ['The weekly review suggests next week’s targets from how this one went.','look [data-act="accept"][data-key="target:s-cse205:2027-01-18"]'],
+  ['Accept one if it feels right.','tap [data-act="accept"][data-key="target:s-cse205:2027-01-18"]'],
+  ['Then name one thing to focus on and save.','type textarea[name=focus] | Physics before Friday','wait 1200','tap [data-save="week"]','look [data-save="week"] ~ Save changes']]}
+])
+
+Study.demos.add('settings','Settings',[
+ {id:'settings-subject',title:'Add a subject',steps:[
+  ['Add each subject once and the whole app knows it.','type [data-add="code"] | INT108','type [data-add="hours"] | 3'],
+  ['The hours are your weekly target, so Analytics can tell when you fall behind.','tap [data-act="add"]'],
+  ['You can edit the code or hours right here any time.','look [aria-label="INT108 hours a week"]']]},
+ {id:'settings-look',title:'Make it yours',steps:[
+  ['Pick an accent colour you like looking at.','tap [data-accent="purple"]'],
+  ['Dark is easier on your eyes late at night.','tap [data-seg-theme="dark"]'],
+  ['Compact fits more on a small screen.','tap [data-seg-viewmode="compact"]','look [data-seg-viewmode="compact"]']]},
+ {id:'settings-alerts',title:'Fewer alerts',steps:[
+  ['Jump straight to Reminders from the row at the top.','tap [data-go="alerts"]'],
+  ['One alert for each study block means your phone buzzes less.','tap [data-seg-blockalerts="one"]','look [data-row="blockAlerts"]'],
+  ['Choose how many minutes early you want the warning.','type #f11-reminderBefore | 10','look #f11-reminderBefore']]},
+ {id:'settings-sections',title:'Tidy the sections',steps:[
+  ['Move the sections you use most to the front.','tap [aria-label="Move Tasks up"]','look [aria-label="Move Tasks down"]'],
+  ['Switch off one you never use, so the menu stays short. You can bring it back here.','tap .f11-toggleLine ~ Exams','look .f11-toggleLine ~ Exams']]},
+ {id:'settings-backup',title:'Back up data',steps:[
+  ['Your data lives on this device, so keep a copy somewhere safe.','type [data-k="search"] | backup'],
+  ['The search takes you to the backup rows.','look [data-row="download"]'],
+  ['This button saves everything in one file. Do it every couple of weeks.','look [data-act="download"]']]}
+])
 </script></body></html>

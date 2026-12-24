@@ -89,7 +89,8 @@ if ('serviceWorker' in navigator) {
 <script src="budget-core.js?v=20260926a"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet" media="print" onload="this.onload=null;this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet"></noscript>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 
@@ -696,7 +697,7 @@ html,body {
         <div class="card-clip"><div class="wm">S</div><div class="card-shine"></div></div>
         <div class="c-inner">
           <div class="c-head"><div class="c-icon">📚</div><div class="c-badge">Academics</div></div>
-          <div class="c-title">Study Tracker</div>
+          <div class="c-title">Tidy</div>
 <div class="c-bar">
   <div class="c-fill"></div>
   <span class="c-pct">0% SYNCHRONIZED</span>
@@ -1437,7 +1438,7 @@ if(zCard) {
   document.body.appendChild(el);
 
   var META = {
-    'Study-Schedule-Pro.html':  { icon: '📚', name: 'Study Tracker',           accent: '#4f8ef7' },
+    'Study-Schedule-Pro.html':  { icon: '📚', name: 'Tidy',                    accent: '#4f8ef7' },
     'Procrastination-Hub.html': { icon: '⚡', name: 'Procrastination Tracker', accent: '#00d9f5' },
     'zen-garden-tracker.html':  { icon: '🌿', name: 'Zen Garden',              accent: '#4ade80' },
     'rituals-tracker.html':     { icon: '🧴', name: 'Rituals',                 accent: '#e3a79a' },
