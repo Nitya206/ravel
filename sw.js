@@ -24,7 +24,7 @@
  * Google Fonts (see CDN_ALLOW).
  */
 
-const VERSION = 'th-2026-10-07h';   // bump to ship a new worker; the cache itself survives
+const VERSION = 'study-backlog-2026-12-23';   // bump to ship a new worker; the cache itself survives
 const CACHE   = 'trackers-hub';      // stable on purpose — see above
 // Must match the ?v= on the pages' <script> tags, so precached copies are the
 // exact URLs the pages ask for (a different query string is a different entry).
@@ -75,9 +75,9 @@ self.addEventListener('install', (event) => {
         PAGES.map((u) => fetch(new Request(u, { cache: 'reload' })).then((res) => {
           if (res && res.ok && !res.redirected) return cache.put(u, res);
         })).concat(
-          // Everything else only if missing — versioned files never change at a URL.
+          // Refresh the shared navigation script even on previously installed hubs.
           CORE.filter((u) => PAGES.indexOf(u) === -1).map((u) =>
-            cache.match(u).then((hit) => hit || cache.add(u)))
+            /(hub-nav|push-client|sync-engine)\.js/.test(u) ? cache.add(new Request(u,{cache:'reload'})) : cache.match(u).then((hit) => hit || cache.add(u)))
         )
       ))
       .then(() => self.skipWaiting())

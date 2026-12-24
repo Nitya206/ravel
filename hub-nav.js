@@ -133,7 +133,7 @@
      MANIFEST_VERSION: bump this number whenever manifests change so stale
      localStorage caches are automatically cleared on next visit.
   ───────────────────────────────────────── */
-  const MANIFEST_VERSION = 11; // bump to rebuild cached search indices
+  const MANIFEST_VERSION = 12; // bump to rebuild cached search indices
 
   const APP_NAV_MANIFEST = {
     proc: [
@@ -164,17 +164,17 @@
     study: [
       // v8 tabs (primary navigation)
       { label: '🏠 Today',          navFunc: 'v8GoTo', navArg: 'today',  kind: 'section' },
-      { label: '📋 Plan (Schedule + Todos)', navFunc: 'v8GoTo', navArg: 'plan',   kind: 'section' },
-      { label: '🧠 Review (SRS + Stats)',    navFunc: 'v8GoTo', navArg: 'review', kind: 'section' },
-      { label: '⋯ More (Attendance + Settings)', navFunc: 'v8GoTo', navArg: 'more', kind: 'section' },
+      { label: '📋 Plan (Schedule, Tasks, Timer, Exams, Attendance, Marks)', navFunc: 'v8GoTo', navArg: 'plan',   kind: 'section' },
+      { label: '🧠 Review (Flashcards, Analytics, Logs)',    navFunc: 'v8GoTo', navArg: 'review', kind: 'section' },
+      { label: '⋯ Settings tab', navFunc: 'v8GoTo', navArg: 'more', kind: 'section' },
       // Direct jump to sub-sections (skips the parent tab)
       { label: '📅 Schedule',    navFunc: 'v8GoToSub', navArg: 'plan~schedule',   kind: 'sub' },
-      { label: '✅ Todos',       navFunc: 'v8GoToSub', navArg: 'plan~todos',      kind: 'sub' },
+      { label: '✅ Tasks',       navFunc: 'v8GoToSub', navArg: 'plan~todos',      kind: 'sub' },
       { label: '⏱️ Timer',       navFunc: 'v8GoToSub', navArg: 'plan~timer',      kind: 'sub' },
       { label: '🎯 Exams',       navFunc: 'v8GoToSub', navArg: 'plan~exams',      kind: 'sub' },
       { label: '📋 Attendance',  navFunc: 'v8GoToSub', navArg: 'plan~attendance', kind: 'sub' },
       { label: '🎓 Marks',       navFunc: 'v8GoToSub', navArg: 'plan~marks',      kind: 'sub' },
-      { label: '🃏 SRS',         navFunc: 'v8GoToSub', navArg: 'review~srs',      kind: 'sub' },
+      { label: '🃏 Flashcards',  navFunc: 'v8GoToSub', navArg: 'review~srs',      kind: 'sub' },
       { label: '📊 Analytics',   navFunc: 'v8GoToSub', navArg: 'review~analytics',kind: 'sub' },
       { label: '📜 Logs',        navFunc: 'v8GoToSub', navArg: 'review~logs',     kind: 'sub' },
       { label: '⚙️ Settings',    navFunc: 'v8GoToSub', navArg: 'more~settings',   kind: 'sub' },
@@ -398,6 +398,8 @@
   }
   #hn-sw-popup::-webkit-scrollbar { display: none; }
   #hn-sw-popup.hn-open{opacity:1;transform:translateY(0) scale(1);pointer-events:all;}
+  /* Closed: out of the Tab order once the fade ends (inert does this too where supported). */
+  #hn-sw-popup:not(.hn-open){visibility:hidden;transition:opacity .18s ease,transform .22s cubic-bezier(.34,1.56,.64,1),visibility 0s linear .22s;}
 
   /* ── PROC BOTTOM-NAV INJECTED ITEMS ── */
   .hn-bn-sep{
@@ -473,6 +475,7 @@
     transition:opacity .18s ease;
   }
   #hn-search-overlay.hn-open{opacity:1;pointer-events:all;}
+  #hn-search-overlay:not(.hn-open){visibility:hidden;transition:opacity .18s ease,visibility 0s linear .18s;}
 
   #hn-search-box{
     width:100%;max-width:640px;
@@ -652,10 +655,27 @@
 
   // Move popup to body so it works from any trigger position
   document.body.appendChild(swPopup);
+  // Closed popup links stay out of the Tab order and the accessibility tree.
+  swPopup.inert = true;
 
-  let swOpen = false;
+  swPopup.setAttribute('role', 'dialog');
+  swPopup.setAttribute('aria-label', 'Switch app');
+
+  let swOpen = false, swTrigger = null;
+  function closeSwitcher(refocus) {
+    if (!swOpen) return;
+    swOpen = false;
+    swPopup.classList.remove('hn-open');
+    swPopup.inert = true;
+    if (swTrigger) swTrigger.setAttribute('aria-expanded', 'false');
+    if (refocus && swTrigger && swTrigger.isConnected) swTrigger.focus({ preventScroll: true });
+  }
   function toggleSwitcher(e) {
     if (e && e.stopPropagation) e.stopPropagation();
+    if (swOpen) { closeSwitcher(true); return; }
+    const asked = e && (e.currentTarget || (e.target && e.target.closest && e.target.closest('button,a,[role=button],.hn-pill')));
+    swTrigger = asked instanceof HTMLElement ? asked : null;
+    if (swTrigger) { swTrigger.setAttribute('aria-expanded', 'true'); swTrigger.setAttribute('aria-haspopup', 'dialog'); }
     swOpen = !swOpen;
     if (swOpen) {
       const isMobile = window.innerWidth <= 1023;
@@ -698,10 +718,18 @@
       }
     }
     swPopup.classList.toggle('hn-open', swOpen);
+    swPopup.inert = !swOpen;
+    const first = swPopup.querySelector('a');
+    if (first) setTimeout(() => { if (swOpen) first.focus({ preventScroll: true }); }, 40);
   }
-  document.addEventListener('click', () => {
-    swOpen = false;
-    swPopup.classList.remove('hn-open');
+  document.addEventListener('click', () => closeSwitcher(false));
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !swOpen) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    closeSwitcher(true);
+  }, true);
+  swPopup.addEventListener('focusout', (e) => {
+    if (swOpen && e.relatedTarget instanceof Node && !swPopup.contains(e.relatedTarget) && e.relatedTarget !== swTrigger) closeSwitcher(false);
   });
   swPopup.addEventListener('click', (e) => e.stopPropagation());
 
@@ -741,6 +769,7 @@
     </div>
   `;
   document.body.appendChild(overlay);
+  overlay.inert = true;
 
   const sInput = overlay.querySelector('#hn-s-input');
   const sResults = overlay.querySelector('#hn-s-results');
@@ -915,18 +944,24 @@
     wireResultClicks();
   }
 
+  let searchOpener;
   function openSearch() {
+    if (!overlay.classList.contains('hn-open')) searchOpener = document.activeElement;
     allSections = loadAllIndices();
     focusIdx = -1;
     drillApp = null;
     sInput.value = '';
     overlay.classList.add('hn-open');
-    setTimeout(() => sInput.focus(), 40);
+    overlay.inert = false;
+    setTimeout(() => { if (overlay.classList.contains('hn-open')) sInput.focus(); }, 40);
     renderResults('');
   }
 
   function closeSearch() {
     overlay.classList.remove('hn-open');
+    if (searchOpener?.isConnected && searchOpener.getClientRects().length) searchOpener.focus({preventScroll:true});
+    else if(overlay.contains(document.activeElement))sInput.blur();
+    overlay.inert = true;
     focusIdx = -1;
     drillApp = null;
   }
@@ -1018,7 +1053,9 @@
       items.forEach((el, i) => el.classList.toggle('hn-focused', i === focusIdx));
       items[focusIdx]?.scrollIntoView({ block: 'nearest' });
     } else if (e.key === 'Enter') {
-      const f = items[focusIdx];
+      // Closing gives focus back to the button behind, which must not take this press.
+      e.preventDefault();
+      const f = items[Math.max(focusIdx, 0)];
       if (f) {
         if (f.dataset.drillApp) { drillApp = f.dataset.drillApp; focusIdx = -1; renderResults(''); }
         else if (f.dataset.back !== undefined) { drillApp = null; focusIdx = -1; renderResults(''); }
@@ -1031,9 +1068,20 @@
   });
 
   overlay.addEventListener('click', (e) => { if (e.target === overlay) closeSearch(); });
+  // The search field is the only stop, so Tab stays in it while the search is open.
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-label', 'Search all trackers');
+  overlay.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const stops = [...overlay.querySelectorAll('input,button,a[href],[tabindex="0"]')].filter((x) => x.getClientRects().length);
+    const at = stops.indexOf(document.activeElement);
+    e.preventDefault();
+    (stops[(at + (e.shiftKey ? -1 : 1) + stops.length) % stops.length] || sInput).focus();
+  });
 
   document.addEventListener('keydown', (e) => {
-    if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); openSearch(); }
+    if ((e.metaKey || e.ctrlKey) && e.key === 'k' && !e.defaultPrevented) { e.preventDefault(); openSearch(); }
     if (e.key === 'Escape' && overlay.classList.contains('hn-open')) closeSearch();
   });
 
@@ -1186,6 +1234,11 @@ return btn;
     }, 200);
   };
   window.__hub_add_deadline__ = function() {
+    if (typeof window.v7AddDeadline === 'function') {
+      if (typeof window.v8GoToSub === 'function') window.v8GoToSub('review~analytics');
+      setTimeout(window.v7AddDeadline, 300);
+      return;
+    }
     if (typeof window.v8GoTo === 'function') window.v8GoTo('review');
     setTimeout(() => {
       const el = document.getElementById('deadlineLabel');
