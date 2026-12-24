@@ -12836,7 +12836,7 @@ window.phubTypeLabel = function (t) {
       item.arcs.forEach(function(arc, i) {
         var opt = document.createElement('option')
         opt.value = i
-        opt.textContent = arc.name + '  (' + phubArcSummary(item, arc) + ')'
+        opt.textContent = item.hideArcRange ? arc.name : arc.name + '  (' + phubArcSummary(item, arc) + ')'
         if (i === activeIdx) opt.selected = true
         sel.appendChild(opt)
       })
