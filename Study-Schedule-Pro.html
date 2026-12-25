@@ -41541,14 +41541,14 @@ function view(l,now=Date.now()){
  if(l.state==='running')advance(copy,now)
  const s=tail(copy),p=s.p,x=copy.plan[p],full=limit(copy,p),used=spent(copy,p,now),ended=copy.state==='ended',done=fault&&fault.id===l.id?counted(copy,fault.at):counted(copy,now)
  const open=!x.sec,over=ended?(now-s.end)/1000:0
- const parts=[],sum=copy.plan.reduce((n,y,i)=>n+(i<p?spent(copy,i,now):i===p?Math.max(full,used):limit(copy,i)),0),whole=Math.max(1,sum+over)
+ const parts=[],sum=copy.plan.reduce((n,y,i)=>n+(i<p?spent(copy,i,now):i===p?Math.max(full,used):limit(copy,i)),0),late=over>=60?over:0,whole=Math.max(1,sum+late)
  let at=0
  copy.plan.forEach((y,i)=>{
   if(i>p)return
   if(y.done){parts.push([y.step,at/whole,y.done/whole]);at+=y.done}
   for(const g of copy.segments)if(g.p===i&&g.step!=='pause'){const n=length(g,now);parts.push([g.step,at/whole,n/whole]);at+=n}
  })
- if(over>=60)parts.push(['over',at/whole,over/whole])
+ if(late)parts.push(['over',at/whole,late/whole])
  const ticks=[];let edge=0
  copy.plan.forEach((y,i)=>{edge+=i<p?spent(copy,i,now):i===p?Math.max(full,used):limit(copy,i);if(i<copy.plan.length-1)ticks.push(edge/whole)})
  const status=ended?(open?'Check in':'Complete'):copy.state==='paused'?'Paused':NAMES[s.step]
@@ -54976,11 +54976,27 @@ function reminderState(){
  return{p,on,text,short:{granted:on.length?'On while the app is open':'Allowed, but every reminder is off',denied:'Blocked in the browser',default:'Not allowed yet',none:'Not supported here'}[p]}
 }
 let reminderBox=/** @type {any} */(null)
+
+// What this device gets while the app is closed. Null until the device has answered.
+let closed=/** @type {string[]|null} */(null)
+async function readClosed(){
+ const push=W.TrackersPush;if(!push?.status)return
+ const s=await push.status().catch(()=>null)
+ closed=location.protocol==='file:'?['This copy is opened from a file, so it cannot get these. Use Ravel on the web or as an app.','Details']
+  :!s?['This device could not be checked.','Set up']
+  :s.ios&&!s.standalone?['On iPhone and iPad, add Ravel to the Home Screen first.','Set up']
+  :!s.syncedAccount?['Sign in to get reminders here while Ravel is closed.','Set up']
+  :s.enabled&&push.prefs().enabled?['This device is set up. Reminders arrive here even when Ravel is closed.','Change']
+  :['Not set up on this device yet.','Set up']
+ drawReminders()
+}
+window.addEventListener('trackers-sync',()=>{if(reminderBox?.isConnected)readClosed()})
+
 function drawReminders(){
  if(!reminderBox?.isConnected)return
  const r=reminderState(),b=(act,label,cls='')=>'<button type="button" class="fx-btn'+cls+'" data-do="'+act+'">'+label+'</button>',held=reminderBox.contains(document.activeElement)&&(/** @type {any} */(document.activeElement).dataset.do||'choose')
  const html='<h3>While the app is open</h3><div class="f12-state" role="status">'+r.text.map(t=>'<p>'+esc(t)+'</p>').join('')+'</div><div class="fx-actions">'+(r.p==='default'?b('allow','Allow',' primary'):'')+(r.p==='granted'&&r.on.length?b('test','Send test'):'')+b('choose','Reminders in Settings',r.p==='granted'&&!r.on.length?' primary':'')+'</div>'+
-  (W.TrackersPush?.openSettings?'<h3>When the app is closed</h3><p>This needs a paired device.</p><div class="fx-actions">'+b('push','Set up')+'</div>':'')
+  (W.TrackersPush?.openSettings?'<h3>When the app is closed</h3><p>'+esc(closed?closed[0]:'Checking this device…')+'</p><div class="fx-actions">'+b('push',closed?closed[1]:'Set up')+'</div>':'')
  if(reminderBox.dataset.html===html)return
  reminderBox.dataset.html=html;reminderBox.innerHTML=html
  // A button that goes away hands its focus to the next useful one.
@@ -54988,7 +55004,7 @@ function drawReminders(){
 }
 function reminders(anchor){
  ui.popover(anchor,(el,done)=>{
-  el.classList.add('f12-reminders');reminderBox=el;drawReminders()
+  el.classList.add('f12-reminders');reminderBox=el;drawReminders();readClosed()
   el.addEventListener('click',e=>{
    // Older code closes this panel on any click that reaches the page.
    e.stopPropagation()
@@ -55000,7 +55016,7 @@ function reminders(anchor){
   })
  },{label:'Reminders'})
 }
-// The bell used to ask for a paired device first. Local reminders need none.
+// The bell opens this panel first. Reminders while the app is open need no account.
 document.addEventListener('click',e=>{
  const bell=e.target instanceof Element&&e.target.closest('.tpush-navbell');if(!bell)return
  e.preventDefault();e.stopPropagation();reminders(bell)
