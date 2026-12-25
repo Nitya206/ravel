@@ -24,7 +24,7 @@
  * Google Fonts (see CDN_ALLOW).
  */
 
-const VERSION = 'tidy-2026-12-25q';   // bump to ship a new worker; the cache itself survives
+const VERSION = 'tidy-2026-12-25r';   // bump to ship a new worker; the cache itself survives
 const CACHE   = 'trackers-hub';      // stable on purpose — see above
 // Must match the ?v= on the pages' <script> tags, so precached copies are the
 // exact URLs the pages ask for (a different query string is a different entry).
@@ -210,6 +210,15 @@ self.addEventListener('message', (event) => {
    tabs never receive push, no matter what permission was granted.
 ══════════════════════════════════════════════════════════════════════════ */
 
+// The system names only Ravel, so the title says which app inside it speaks.
+// The morning message and any message for several apps keep their plain title.
+const APP_OF = { 'Study-Schedule-Pro.html': 'Study', 'Procrastination-Hub.html': 'Breaks', 'zen-garden-tracker.html': 'Habits', 'rituals-tracker.html': 'Care', 'Shopping-List.html': 'Money' };
+const titleOf = (d) => {
+  if (d.tag === 'test') return 'Test notification';
+  const app = d.tag === 'morning' ? '' : APP_OF[String(d.url || '').split(/[?#]/)[0].split('/').pop()];
+  return (app ? app + ' · ' : '') + (d.title || 'Ravel');
+};
+
 self.addEventListener('push', (event) => {
   let d = {};
   try { d = event.data ? event.data.json() : {}; }
@@ -219,7 +228,7 @@ self.addEventListener('push', (event) => {
   const test = d.tag === 'test';
 
   event.waitUntil(
-    self.registration.showNotification((!test && d.title) || 'Ravel', {
+    self.registration.showNotification(titleOf(d), {
       body: d.body || '',
       icon: './icons/icon-192.png',
       badge: './icons/icon-192.png',

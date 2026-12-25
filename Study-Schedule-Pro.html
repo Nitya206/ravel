@@ -27308,7 +27308,7 @@ function renderTodos() {}
                 return;
             }
 
-            new Notification('Test Notification', {
+            new Notification('Study · Test notification', {
                 body: 'Notifications are working.',
                 icon: '🎯',
                 badge: '📚',
@@ -27363,7 +27363,7 @@ function renderTodos() {}
             
             // Browser notification
             if ('Notification' in window && Notification.permission === 'granted') {
-                new Notification(title, {
+                new Notification('Study · '+title, {
                     body: body,
                     icon: '🎯',
                     badge: '📚',
@@ -30276,7 +30276,7 @@ function renderTodos() {}
             if (reminderTime > now) {
                 setTimeout(() => {
                     if (Notification.permission === 'granted') {
-                        new Notification('Todo Reminder', {
+                        new Notification('Study · Task reminder', {
                             body: `"${todo.task}" is due in ${hoursBeforeDue} hours!`,
                             icon: '📋'
                         });
@@ -41385,7 +41385,7 @@ function signal(l,moved){
  if(!fresh)return
  try{playTimerSound()}catch{}
  hapticFeedback('success')
- if('Notification'in window&&Notification.permission==='granted')try{new Notification(text,{body:quick(l)?'Ready when you are':plainTitle(l),tag:l.id})}catch{}
+ if('Notification'in window&&Notification.permission==='granted')try{new Notification((/^Study\b/.test(text)?'':'Study · ')+text,{body:quick(l)?'Ready when you are':plainTitle(l),tag:l.id})}catch{}
  if(!onScreen()){if(moved.to)showToast(text,'info')}
  else if(moved.to||!quick(l))sayStep(moved.to?stepWords(l.plan[tail(l).p]):text)
 }
@@ -48953,7 +48953,7 @@ function remind(){
  try{saveTodosState()}catch(error){console.warn('[Study] reminder not noted',error)}
  const text=due.length===1?'Reminder. '+titleOf(due[0])+(due[0].dueDate?' is due '+ui.due(due[0].dueDate):''):plural(due.length,'reminder')+'. '+due.map(titleOf).join(', ')
  showToast(text,'warning',{label:'Open',fn:()=>S.open({kind:'task',id:due[0].id})})
- if('Notification'in window&&Notification.permission==='granted')try{new Notification('Ravel Study',{body:text})}catch{}
+ if('Notification'in window&&Notification.permission==='granted')try{new Notification('Study · Reminder',{body:text})}catch{}
 }
 
 // ---------- Start ----------
