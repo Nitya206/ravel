@@ -275,6 +275,7 @@
       save((v) => { v.shut[app.id] = Date.now(); });
       place();
       if (hello) dispatchEvent(new Event('hub-demos-seen'));
+      if (hello && sample) window.parent.postMessage({ hubDemo: { toured: true } }, '*');
       if (opener && opener.isConnected && opener.focus) opener.focus({ preventScroll: true });
     };
     const draw = () => {
@@ -284,7 +285,7 @@
       stage.classList.toggle('trying', state === 'try');
       // The words show inside the copy. This line is for messages, and for screen readers.
       say.classList.toggle('hd-unseen', !['try', 'fail'].includes(state));
-      const skip = hello && button('Skip', close), ask = hello && app.next && button(app.next, close, true), more = at < list.length - 1 && button('Next: ' + list[at + 1].title, () => start(at + 1), !ask), end = ask || (!more && button('Done', close, true));
+      const skip = hello && button('Skip', close), ask = hello && app.next && button(sample ? 'Look around' : app.next, close, true), more = at < list.length - 1 && button('Next: ' + list[at + 1].title, () => start(at + 1), !ask), end = ask || (!more && button('Done', close, true));
       const rows = {
         load: [skip], play: [skip, button('Pause', () => { state = 'held'; send({ held: true }); draw(); })], held: [skip, button('Play', () => { state = 'play'; send({ held: false }); draw(); }, true)],
         step: [skip, button('Next step', () => { state = 'play'; send({ next: true }); draw(); }, true)],
@@ -356,15 +357,25 @@
   let isNew = false, keyed = false;
   addEventListener('keydown', () => { keyed = true; }, true);
   addEventListener('pointerdown', () => { keyed = false; }, true);
-  function welcome() {
+  // The page stays covered until the tour is up, so a new person never sees the app flash by first.
+  const cover = (on) => document.documentElement.classList.toggle('hd-first', on);
+  const linked = () => !!(localStorage.getItem('__sync_google_v1') || localStorage.getItem('__sync_cred_v1') || /[?&]code=/.test(location.search));
+  // The installed app starts other apps out of sight. Their tour waits until they are shown.
+  const shown = () => { try { return !(window.frameElement && window.frameElement.inert); } catch (_) { return true; } };
+  function welcome() { if (!shown()) { requestAnimationFrame(welcome); return; } greet(); cover(false); }
+  function greet() {
+    if (sample && sample.tour) { open(undefined, true); return; }
     if (box || read().shut[app.id] || !isNew) return;
+    // The tour already played in the sample.
+    if (api.toured) { save((v) => { v.shut[app.id] = Date.now(); }); place(); dispatchEvent(new Event('hub-demos-seen')); return; }
     if (document.hidden || document.querySelector('dialog[open]')) { setTimeout(() => requestAnimationFrame(welcome), 1200); return; }
     const sync = window.__TRACKERS_SYNC__ && window.__TRACKERS_SYNC__.status().status;
-    if (['init', 'connecting', 'online'].includes(sync)) { dispatchEvent(new Event('hub-demos-seen')); return; }
+    if (['connecting', 'online'].includes(sync) || linked()) { api.passed = true; dispatchEvent(new Event('hub-demos-seen')); return; }
     open(undefined, true);
   }
 
   const CSS = `
+    .hd-first{background:#07090f}.hd-first body{visibility:hidden}
     .hd-try{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin:0 0 18px;padding:8px 8px 8px 16px;border:1px solid color-mix(in srgb,var(--hd) 34%,transparent);border-radius:16px;background:color-mix(in srgb,var(--hd) 9%,transparent);text-align:left}
     .hd-try p{margin:0;color:#e8edf5;font-size:14px;line-height:1.4;letter-spacing:0;text-transform:none}
     .hd-try button{min-height:44px;padding:0 16px;border:0;border-radius:11px;background:var(--hd);color:#0c1220;font:600 14px/1.2 system-ui,sans-serif;font-family:inherit;cursor:pointer}
@@ -449,7 +460,7 @@
     get name() { return (!inside || sample) && app ? app.name : ''; },
     list: () => app.list,
     // True while a new person still has the first demo ahead of them.
-    waiting: () => !!app && !inside && isNew && !read().shut[app.id],
+    waiting: () => !api.passed && !!app && !inside && isNew && !read().shut[app.id],
     sample: () => app.data(),
     state: () => null,
     lastFail: '',
@@ -462,12 +473,14 @@
       document.head.append(css);
         // Asked before the other apps load behind this one and save their first settings.
       isNew = app.fresh();
+      const link = !inside && !!app.next && /^#sample$/.test(location.hash);
+      if (link || (sample ? sample.tour : isNew && !read().shut[app.id] && !linked())) { cover(true); setTimeout(() => { if (shown()) cover(false); }, 6000); }
       const go = () => {
         place();
         let due = false;
         // Some apps draw their page again after each change, so the button is put back.
         new MutationObserver(() => { if (due || box) return; due = true; requestAnimationFrame(() => { due = false; place(); }); }).observe(document.body, { childList: true, subtree: true });
-        setTimeout(() => requestAnimationFrame(welcome), app.next ? 500 : 1500);
+        requestAnimationFrame(welcome);
       };
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
     },
@@ -871,7 +884,8 @@ function demoData(){
 
   // The bar takes the colour of the app's logo.
   const COLOR = { [STUDY]: '#45d09e', 'Procrastination-Hub.html': '#35c6ef', 'zen-garden-tracker.html': '#c1a0fb', 'rituals-tracker.html': '#fc947e', 'Shopping-List.html': '#fabb41' };
-  D.trial = async (from, back) => {
+  // With tour, the Hub's tour plays first.
+  D.trial = async (from, back, tour) => {
     const alone = typeof from === 'string' && !!from;
     if (document.querySelector('.hd-trial')) return;
     const el = document.createElement('dialog'), opener = document.activeElement;
@@ -893,7 +907,7 @@ function demoData(){
       const text = await D.pageText(file, true);
       if (mine !== run || !el.isConnected) return;
       if (!text) { word.textContent = 'This app did not open. Close and try again.'; return; }
-      const seed = JSON.stringify({ now: Date.now(), data: Object.fromEntries(kept), trial: true, file, hash, hide: '#hub-signin,#hub-sample,.tsync-hubdot,.tsync-navdot,.tpush-navbell,[data-tsync-baked],[data-tpush-baked]' });
+      const seed = JSON.stringify({ now: Date.now(), data: Object.fromEntries(kept), trial: true, tour: !!tour && file === HUB, file, hash, hide: '#hub-signin,#hub-sample,.tsync-hubdot,.tsync-navdot,.tpush-navbell,[data-tsync-baked],[data-tpush-baked]' });
       f = document.createElement('iframe');
       f.setAttribute('sandbox', 'allow-scripts allow-forms');
       f.title = 'App with sample data';
@@ -913,6 +927,7 @@ function demoData(){
       if (!m) return;
       if (m.ready) { clearTimeout(timer); stage.classList.add('ready'); f.focus({ preventScroll: true }); }
       if (m.page) { const from = f; D.pageText(at, !!m.page.menu).then((text) => { if (from === f) from.contentWindow.postMessage({ samplePage: { text } }, '*'); }); }
+      if (m.toured) { tour = false; D.toured = true; }
       if (m.set) { if (m.set[1] === null) kept.delete(m.set[0]); else kept.set(m.set[0], m.set[1]); }
       if (m.go) {
         const [path, hash] = m.go.replace(/^\.\//, '').split('#'), file = path.split('?')[0];
@@ -998,7 +1013,7 @@ function demoData(){
       return;
     }
     history.replaceState(history.state, '', location.pathname + location.search);
-    if (!file) { D.trial(); return; }
+    if (!file) { D.trial('', null, !stored().shut?.hub); return; }
     if (rest().includes(file.split('#')[0])) { D.trial(file); return; }
     if (files().includes(file.split('#')[0])) { keep(rest()); openApp(file); }
   };

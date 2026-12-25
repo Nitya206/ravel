@@ -60,7 +60,9 @@ if(window!==window.top&&window.name.startsWith('tidy-demo:'))(()=>{
 function preferredMode(){try{const kept=JSON.parse(localStorage.getItem('settings_v4')||'{}').themeMode;return localStorage.getItem('theme')||(kept==='light'?kept:'dark')}catch{return 'dark'}}
 function syncMode(){const mode=preferredMode();document.documentElement.dataset.mode=mode==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):mode}
 syncMode()
-</script><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+// A new person goes straight into the tour. The page stays covered until it is up, and src/demos.js takes the cover off.
+try{const demos=JSON.parse(localStorage.getItem('study_demos_v1')||'{}');if(!/demo:/.test(window.name)&&!demos.hello&&!demos.shut?.app&&!['todosState_v4','scheduleState_v4','__sync_google_v1','__sync_cred_v1'].some(k=>localStorage.getItem(k))){document.documentElement.classList.add('demo-first');setTimeout(()=>{if(!window.frameElement?.inert)document.documentElement.classList.remove('demo-first')},6000)}}catch{}
+</script><style>.demo-first body{visibility:hidden}</style><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
     
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="description" content="Ravel Study, a study planner that keeps your day in order">
@@ -55398,17 +55400,27 @@ function place(){
  aim(d,'app')
 }
 // A new person has no data and no paired device. The tour opens for them once.
-const LINKED=['init','connecting','online']
+const LINKED=['connecting','online']
 function welcome(){
  const v=read()
  if(box||v.hello||v.shut.app||document.querySelector('dialog[open]')||document.body.dataset.activeSub!=='today')return
  if(!document.querySelector('#v8Today .fresh')||!document.querySelector('.f01-setup'))return
- if(LINKED.includes(/** @type {any} */(window).__TRACKERS_SYNC__?.status().status))return
+ if(localStorage.getItem('__sync_google_v1')||localStorage.getItem('__sync_cred_v1')||/[?&]code=/.test(location.search)||LINKED.includes(/** @type {any} */(window).__TRACKERS_SYNC__?.status().status))return
  save(x=>{x.hello=Date.now()});S.home?.refresh();D.open('app',undefined,true)
 }
 if(!quiet){
  // A page that is hidden draws no frames, so the tour waits until the page is on screen.
- addEventListener('load',()=>setTimeout(()=>requestAnimationFrame(welcome),1200))
+ // The page stays covered until the tour is up. The head script puts the cover on for a new person.
+ // The installed app starts Study out of sight, and the tour waits until it is shown.
+ let last=Infinity
+ const soon=()=>{
+  if(window.frameElement?.inert){last=performance.now()+1200;requestAnimationFrame(soon);return}
+  welcome()
+  if(!box&&!read().hello&&!read().shut.app&&performance.now()<last)requestAnimationFrame(soon)
+  else document.documentElement.classList.remove('demo-first')
+ }
+ addEventListener('load',()=>{last=performance.now()+1200})
+ requestAnimationFrame(soon)
  document.addEventListener('click',e=>{const b=e.target instanceof Element&&e.target.closest('[data-demos]');if(b instanceof HTMLElement)D.open(b.dataset.demos)})
  document.addEventListener('studyview',place)
  // Sections redraw their title, so the button is put back in the same frame.
