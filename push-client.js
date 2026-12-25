@@ -187,6 +187,50 @@
     try { return navigator.serviceWorker ? await navigator.serviceWorker.getRegistration() : null; } catch (_) { return null; }
   }
 
+  function placeName(ua) {
+    ua = ua || '';
+    var kind = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Macintosh/.test(ua) ? 'Mac'
+      : /Windows/.test(ua) ? 'Windows' : /CrOS/.test(ua) ? 'Chromebook' : /Linux/.test(ua) ? 'Linux' : 'Another device';
+    var browser = /Edg/.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /Chrome|CriOS/.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : '';
+    return kind + (browser && !/^iP/.test(kind) ? ', ' + browser : '');
+  }
+
+  // Lists every place that gets this account's notifications. Each installed copy and browser is one place.
+  async function drawPlaces(box) {
+    var c = client(), uid = userId();
+    if (!box || !c || !uid) return;
+    var got = await c.from('push_subscriptions').select('user_id,endpoint,p256dh,auth,device,user_agent,created_at').eq('user_id', uid);
+    var own = await mySubscription(), here = own && own.endpoint, rows = got.data || [];
+    if (got.error) { warn('could not list the devices', got.error); rows = []; }
+    box.hidden = !rows.length; box.textContent = '';
+    if (!rows.length) return;
+    box.innerHTML = '<div class="tpush-row"><div><b>Where they go</b><small>Each app or browser you turned them on in. An old install can stay here until you remove it.</small></div></div>';
+    rows.sort(function (a, b) { return (b.endpoint === here) - (a.endpoint === here) || String(b.created_at || '').localeCompare(String(a.created_at || '')); });
+    rows.forEach(function (row) {
+      var mine = row.endpoint === here, name = placeName(row.user_agent), el = document.createElement('div');
+      var when = row.created_at ? 'Added ' + new Date(row.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+      el.className = 'tpush-row'; el.innerHTML = '<div><span></span><small role="status"></small></div>';
+      var note = el.querySelector('small'); el.querySelector('span').textContent = name;
+      note.textContent = [mine ? 'This device' : '', when].filter(Boolean).join(' · ');
+      if (!mine) {
+        var b = document.createElement('button'), gone = false, before = note.textContent;
+        var label = function () { b.textContent = gone ? 'Undo' : 'Remove'; b.setAttribute('aria-label', (gone ? 'Undo removing ' : 'Remove ') + name + (when ? ', ' + when.toLowerCase() : '')); };
+        b.type = 'button'; b.className = 'tpush-btn tpush-small'; label();
+        b.onclick = async function () {
+          b.disabled = true;
+          try {
+            var t = c.from('push_subscriptions'), out = gone ? await t.upsert(row, { onConflict: 'user_id,endpoint' }) : await t.delete().eq('user_id', uid).eq('endpoint', row.endpoint);
+            if (out.error) throw out.error;
+            gone = !gone; label(); note.textContent = gone ? 'Removed. It comes back if you open Ravel there.' : before;
+          } catch (e) { warn('could not change a device', e); note.textContent = 'That did not work. Check your connection and try again.'; }
+          b.disabled = false; b.focus();
+        };
+        el.appendChild(b);
+      }
+      box.appendChild(el);
+    });
+  }
+
   /** The subscription this device holds and may show, or null. */
   async function mySubscription() {
     if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return null;
@@ -728,6 +772,7 @@ font-family:inherit;margin-top:8px}\
 .tpush-offer{position:fixed;z-index:9000;right:16px;bottom:calc(24px + env(safe-area-inset-bottom,0px));width:min(360px,calc(100vw - 32px));padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.45)}\
 .tpush-pair{display:flex;gap:8px;margin-top:4px}.tpush-pair .tpush-btn{margin:0}\
 @media(max-width:899px){.tpush-offer{bottom:calc(100px + env(safe-area-inset-bottom,0px))}}\
+.tpush-btn.tpush-small{flex:none;width:auto;min-height:44px;margin:0;padding:0 14px}\
 .tpush-msg{font-size:12px;line-height:1.6;margin-top:12px;padding:10px;border-radius:9px;display:none}\
 .tpush-msg.show{display:block}\
 .tpush-msg.ok{background:rgba(74,222,128,.1);color:#4ade80}\
@@ -793,6 +838,7 @@ border-radius:7px;color:#fff;padding:5px 7px;font-size:12px;font-family:inherit;
           '<div class="tpush-row"><div><b>Enabled on this device</b>' +
           '<small>Each device is turned on separately</small></div>' +
           toggle('enabled', 'Enabled on this device') + '</div>' +
+          '<div class="tpush-places" hidden></div>' +
           TOGGLES.map(function (t) {
             return '<div class="tpush-row"><div>' + t[1] + '<small>' + t[2] + '</small></div>' +
                    toggle(t[0], t[1]) + '</div>';
@@ -809,6 +855,8 @@ border-radius:7px;color:#fff;padding:5px 7px;font-size:12px;font-family:inherit;
       '</div>';
 
     document.body.appendChild(el);
+    var places = function () { return drawPlaces(el.querySelector('.tpush-places')).catch(function (e) { warn('could not list the devices', e); }); };
+    places();
     var msg = el.querySelector('#tpush-msg'), signIn = el.querySelector('#tpush-signin');
     if (signIn) signIn.onclick = function () { el.querySelector('#tpush-close').click(); window.TrackersSync.signIn(); };
     function say(kind, text) { msg.className = 'tpush-msg show ' + kind; msg.innerHTML = text; }
@@ -827,6 +875,7 @@ border-radius:7px;color:#fff;padding:5px 7px;font-size:12px;font-family:inherit;
           try {
             if (on) { say('ok', 'Asking for permission…'); await enable(); say('ok', 'Notifications are on.'); }
             else    { await disable(); localStorage.setItem(OFF_KEY, '1'); say('ok', 'Notifications are off.'); }
+            places();
           } catch (err) { say('bad', err.message); return; }
         } else {
           api.setPrefs(JSON.parse('{"' + k + '":' + on + '}'));
@@ -862,8 +911,7 @@ border-radius:7px;color:#fff;padding:5px 7px;font-size:12px;font-family:inherit;
             : mark(d.tables === 'ok')           + ' Database tables' + (d.tables === 'missing' ? ' — run supabase-push-schema.sql (step 1)' : ''),
           !d.synced ? needsSync('push-dispatch function')
             : mark(d.functionDeployed === 'ok') + ' push-dispatch function' + (d.functionDeployed === 'missing' ? ' — deploy it (step 3)' : ''),
-          mark(d.subscribed)                + ' This device subscribed' +
-            (d.devicesRegistered != null ? ' (' + d.devicesRegistered + ' on account)' : '')
+          mark(d.subscribed)                + ' This device subscribed'
         ];
         var bad = lines.filter(function (l) { return l.indexOf('❌') === 0; });
         say(bad.length ? 'bad' : 'ok', lines.join('<br>'));
@@ -874,7 +922,7 @@ border-radius:7px;color:#fff;padding:5px 7px;font-size:12px;font-family:inherit;
     var tb = el.querySelector('#tpush-test');
     if (tb) tb.onclick = async function () {
       tb.disabled = true; say('ok', 'Sending…');
-      try { var r = await test(); var here = await mySubscription(); say(here ? 'ok' : 'bad', 'Sent to ' + r.sent + ' device' + (r.sent === 1 ? '' : 's') + '. ' + (here ? 'It should appear in a second.' : 'This device is not one of them. Turn on "Enabled on this device" above first.')); }
+      try { var r = await test(); var here = await mySubscription(); say(here ? 'ok' : 'bad', here ? 'Sent. It should appear ' + (r.sent > 1 ? 'here and on your other devices ' : '') + 'in a second.' : 'Sent, but not to this device. Turn on "Enabled on this device" above first.'); }
       catch (err) { say('bad', err.message); }
       tb.disabled = false;
     };
