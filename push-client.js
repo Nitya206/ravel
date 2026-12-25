@@ -164,7 +164,7 @@
   // Turns off this device only. The account's reminders stop once no device is left to get them.
   async function disable() {
     try {
-      var reg = navigator.serviceWorker ? await navigator.serviceWorker.getRegistration() : null;
+      var reg = await registration();
       var sub = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;
       var c = client(), uid = userId();
       if (sub) {
@@ -182,10 +182,15 @@
     log('disabled');
   }
 
+  // A page opened from a file has no service worker, and asking for one throws.
+  async function registration() {
+    try { return navigator.serviceWorker ? await navigator.serviceWorker.getRegistration() : null; } catch (_) { return null; }
+  }
+
   /** The subscription this device holds and may show, or null. */
   async function mySubscription() {
     if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return null;
-    var reg = navigator.serviceWorker ? await navigator.serviceWorker.getRegistration() : null;
+    var reg = await registration();
     return reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;
   }
   // Sets this device up by itself once the account uses notifications. The system wants one tap
@@ -616,7 +621,7 @@
       standalone: isStandalone(), synced: !!userId(), vapid: !!VAPID
     };
 
-    var reg = navigator.serviceWorker ? await navigator.serviceWorker.getRegistration() : null;
+    var reg = await registration();
     out.serviceWorker = !!reg;
     var sub = reg ? await reg.pushManager.getSubscription() : null;
     out.subscribed = !!sub;
@@ -658,7 +663,7 @@
     isStandalone: isStandalone, isIOS: isIOS,
     permission: function () { return (typeof Notification !== 'undefined') ? Notification.permission : 'unsupported'; },
     status: async function () {
-      var reg = navigator.serviceWorker ? await navigator.serviceWorker.getRegistration() : null;
+      var reg = await registration();
       var sub = reg ? await reg.pushManager.getSubscription() : null;
       return {
         enabled: !!(await mySubscription()),
@@ -759,7 +764,9 @@ border-radius:7px;color:#fff;padding:5px 7px;font-size:12px;font-family:inherit;
     document.querySelectorAll('.tpush-offer').forEach(function (x) { x.remove(); });
 
     var blocked = '';
-    if (st.ios && !st.standalone) {
+    if (location.protocol === 'file:') {
+      blocked = 'Notifications only work in the installed app or on the website, not in a copy opened from a file.';
+    } else if (st.ios && !st.standalone) {
       blocked = 'On iPhone, notifications only work once this site is on your Home Screen. Tap Share → <b>Add to Home Screen</b>, open it from there, then come back.';
     } else if (!st.vapidConfigured) {
       blocked = 'vapidPublicKey is missing from sync-config.js.';
