@@ -28,7 +28,7 @@
 
   var CFG        = window.TRACKERS_SYNC_CONFIG || {};
   var VAPID      = CFG.vapidPublicKey || '';
-  var PREFS_KEY  = 'push_prefs_v1';     // device-local: permission is per device
+  var PREFS_KEY  = 'push_prefs_v1';     // shared by the account. Whether this device is on comes from its own subscription.
   var PLAN_DAYS   = 7;   // dated one-offs (exams) — safe to book well ahead
   // Recurring daily reminders get a SHORT horizon on purpose. The plan is
   // rebuilt every time you open any tracker, so a long horizon just means
@@ -37,6 +37,9 @@
   var RECUR_DAYS  = 3;
 
   /* ── preferences (never synced — each device opts in separately) ──────── */
+  // Set when someone turns this device off, so it stays off. The prefix keeps it out of sync.
+  var OFF_KEY    = '__sync_push_off';
+
   var DEFAULTS = {
     enabled:        false,
     digest:         true,   // one morning message
@@ -122,19 +125,20 @@
     var perm = await Notification.requestPermission();
     if (perm !== 'granted') throw new Error('Notification permission was ' + perm + '.');
 
-    var reg = await navigator.serviceWorker.ready;
-    var sub = await reg.pushManager.getSubscription();
-    if (!sub) {
-      sub = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlB64ToUint8Array(VAPID)
-      });
-    }
-    await saveSubscription(sub);
+    await subscribe();
+    try { localStorage.removeItem(OFF_KEY); } catch (_) {}
     setPrefs({ enabled: true });
     log('enabled');
     await plan();                       // schedule immediately, don't wait for a reload
     return true;
+  }
+
+  async function subscribe() {
+    var reg = await navigator.serviceWorker.ready;
+    await saveSubscription(await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlB64ToUint8Array(VAPID)
+    }));
   }
 
   async function saveSubscription(sub) {
@@ -157,24 +161,63 @@
     }
   }
 
+  // Turns off this device only. The account's reminders stop once no device is left to get them.
   async function disable() {
-    setPrefs({ enabled: false });
     try {
-      var reg = await navigator.serviceWorker.ready;
-      var sub = await reg.pushManager.getSubscription();
+      var reg = navigator.serviceWorker ? await navigator.serviceWorker.getRegistration() : null;
+      var sub = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;
+      var c = client(), uid = userId();
       if (sub) {
-        if (client() && userId()) {
-          await client().from('push_subscriptions')
-            .delete().eq('user_id', userId()).eq('endpoint', sub.endpoint);
-        }
+        if (c && uid) await c.from('push_subscriptions').delete().eq('user_id', uid).eq('endpoint', sub.endpoint);
         await sub.unsubscribe();
       }
-      // Drop anything still queued for this account.
-      if (client() && userId()) {
-        await client().from('scheduled_pushes').delete().eq('user_id', userId()).is('sent_at', null);
+      if (c && uid) {
+        var left = await c.from('push_subscriptions').select('endpoint').eq('user_id', uid);
+        if (!left.error && !(left.data || []).length) {
+          setPrefs({ enabled: false });
+          await c.from('scheduled_pushes').delete().eq('user_id', uid).is('sent_at', null);
+        }
       }
     } catch (e) { warn('disable failed', e); }
     log('disabled');
+  }
+
+  /** The subscription this device holds and may show, or null. */
+  async function mySubscription() {
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return null;
+    var reg = navigator.serviceWorker ? await navigator.serviceWorker.getRegistration() : null;
+    return reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;
+  }
+  // Sets this device up by itself once the account uses notifications. The system wants one tap
+  // before it allows any, so a device that was never asked gets a small card with that button.
+  var settled = false;
+  async function setUpHere() {
+    if (settled || !client() || !userId() || !VAPID || !innerWidth) return;
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || typeof Notification === 'undefined') return;
+    if ((isIOS() && !isStandalone()) || localStorage.getItem(OFF_KEY)) return;
+    try {
+      if (await mySubscription()) { settled = true; return await saveSubscription(await mySubscription()); }
+      if (!prefs().enabled) return;
+      if (Notification.permission === 'granted') { settled = true; await subscribe(); schedulePlan(); }
+      else if (Notification.permission === 'default') { settled = true; offer(); }
+    } catch (e) { settled = false; warn('could not set this device up', e); }
+  }
+  function offer() {
+    if (document.querySelector('.tpush-offer,.tpush-sheet')) return;
+    style();
+    var el = document.createElement('section');
+    el.className = 'tpush-card tpush-offer';
+    el.setAttribute('aria-labelledby', 'tpush-offer-title');
+    el.innerHTML = '<p class="tpush-h" id="tpush-offer-title">Get notifications here too?</p>' +
+      '<p class="tpush-sub" role="status">They are on for your account, but not on this device yet.</p>' +
+      '<div class="tpush-pair"><button type="button" class="tpush-btn" data-no>Not here</button><button type="button" class="tpush-btn primary" data-yes>Turn on</button></div>';
+    var note = el.querySelector('.tpush-sub');
+    el.querySelector('[data-no]').onclick = function () { try { localStorage.setItem(OFF_KEY, '1'); } catch (_) {} el.remove(); };
+    el.querySelector('[data-yes]').onclick = async function () {
+      try { await enable(); note.textContent = 'Done. Notifications are on for this device.'; el.querySelector('.tpush-pair').remove(); setTimeout(function () { el.remove(); }, 2500); }
+      catch (e) { note.textContent = Notification.permission === 'denied' ? 'They are blocked for this app. Allow them in your device settings.' : e.message; }
+    };
+    document.body.appendChild(el);
   }
 
   /** Fires a notification immediately, to prove the pipeline works. */
@@ -545,7 +588,7 @@
   }
   window.addEventListener('trackers-sync', function (e) {
     var t = e.detail && e.detail.type;
-    if (t === 'push' || t === 'remote' || t === 'pull') schedulePlan();
+    if (t === 'push' || t === 'remote' || t === 'pull') { schedulePlan(); setUpHere(); }
   });
 
   navigator.serviceWorker && navigator.serviceWorker.addEventListener('message', function (e) {
@@ -558,7 +601,7 @@
   var waited = 0;
   var boot = setInterval(function () {
     waited += 1000;
-    if (userId() && prefs().enabled) { clearInterval(boot); schedulePlan(); }
+    if (userId()) { clearInterval(boot); setUpHere(); if (prefs().enabled) schedulePlan(); }
     else if (waited > 30000) clearInterval(boot);
   }, 1000);
 
@@ -618,7 +661,7 @@
       var reg = navigator.serviceWorker ? await navigator.serviceWorker.getRegistration() : null;
       var sub = reg ? await reg.pushManager.getSubscription() : null;
       return {
-        enabled: prefs().enabled,
+        enabled: !!(await mySubscription()),
         permission: api.permission(),
         subscribed: !!sub,
         standalone: isStandalone(),
@@ -652,24 +695,34 @@ transition:opacity .2s,transform .2s}\
 @media(min-width:769px){.tpush-bell{bottom:46px;left:14px}}\
 .tpush-sheet{position:fixed;inset:0;z-index:2147483646;background:rgba(6,8,15,.86);\
 -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);display:flex;align-items:center;\
-justify-content:center;padding:20px;font-family:"Space Grotesk","DM Sans",system-ui,sans-serif}\
-.tpush-card{width:100%;max-width:420px;background:#12141c;border:1px solid rgba(255,255,255,.1);\
-border-radius:18px;padding:22px;color:#e8eef8;max-height:86vh;overflow-y:auto}\
-.tpush-h{font-size:16px;font-weight:600;margin:0 0 4px}\
+justify-content:center;box-sizing:border-box;\
+padding:calc(56px + env(safe-area-inset-top,0px)) 20px calc(56px + env(safe-area-inset-bottom,0px));font-family:"Space Grotesk","DM Sans",system-ui,sans-serif}\
+.tpush-card{box-sizing:border-box;width:100%;max-width:420px;background:#12141c;border:1px solid rgba(255,255,255,.1);\
+border-radius:18px;padding:0;color:#e8eef8;max-height:100%;display:flex;flex-direction:column;overflow:hidden}\
+.tpush-top{flex:none;display:flex;align-items:center;gap:12px;padding:12px 10px 6px 22px}\
+.tpush-x{appearance:none;flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:12px;background:none;color:inherit;cursor:pointer}\
+.tpush-x:hover{background:rgba(128,140,160,.18)}\
+.tpush-x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}\
+.tpush-in{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 22px 22px}\
+.tpush-h{flex:1;font-size:16px;font-weight:600;margin:0}\
 .tpush-sub{font-size:13px;color:rgba(232,238,248,.66);line-height:1.6;margin-bottom:16px}\
 .tpush-row{display:flex;align-items:center;justify-content:space-between;gap:12px;\
 padding:10px 0;border-top:1px solid rgba(255,255,255,.06);font-size:13px}\
 .tpush-row small{display:block;color:rgba(232,238,248,.66);font-size:12px;margin-top:2px}\
-.tpush-sw{width:38px;height:22px;border-radius:100px;background:rgba(255,255,255,.12);\
-position:relative;flex-shrink:0;cursor:pointer;transition:background .2s;border:none}\
-.tpush-sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;\
-border-radius:50%;background:#fff;transition:transform .2s}\
-.tpush-sw[data-on="1"]{background:#4ade80}\
+.tpush-sw{appearance:none;box-sizing:border-box;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;\
+margin:-8px -3px!important;padding:0!important;position:relative;flex-shrink:0;cursor:pointer;border:0!important;background:none!important;box-shadow:none!important}\
+.tpush-sw::before,.tpush-sw::after{content:"";position:absolute;transition:background .2s,transform .2s}\
+.tpush-sw::before{inset:11px 3px;border-radius:11px;background:rgba(255,255,255,.12)}\
+.tpush-sw::after{top:14px;left:6px;width:16px;height:16px;border-radius:50%;background:#fff}\
+.tpush-sw[data-on="1"]::before{background:#4ade80}\
 .tpush-sw[data-on="1"]::after{transform:translateX(16px)}\
 .tpush-btn{width:100%;padding:11px;border-radius:10px;border:1px solid rgba(255,255,255,.13);\
 background:rgba(255,255,255,.05);color:#e8eef8;font-size:13px;font-weight:500;cursor:pointer;\
 font-family:inherit;margin-top:8px}\
 .tpush-btn.primary{background:#4f8ef7;border-color:#4f8ef7;color:#fff}\
+.tpush-offer{position:fixed;z-index:9000;right:16px;bottom:calc(24px + env(safe-area-inset-bottom,0px));width:min(360px,calc(100vw - 32px));padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.45)}\
+.tpush-pair{display:flex;gap:8px;margin-top:4px}.tpush-pair .tpush-btn{margin:0}\
+@media(max-width:899px){.tpush-offer{bottom:calc(100px + env(safe-area-inset-bottom,0px))}}\
 .tpush-msg{font-size:12px;line-height:1.6;margin-top:12px;padding:10px;border-radius:9px;display:none}\
 .tpush-msg.show{display:block}\
 .tpush-msg.ok{background:rgba(74,222,128,.1);color:#4ade80}\
@@ -699,9 +752,11 @@ border-radius:7px;color:#fff;padding:5px 7px;font-size:12px;font-family:inherit;
   async function sheet() {
     style();
     var st = await api.status();
-    var p  = prefs();
+    // The switch shows this device, because the saved setting follows the account.
+    var p  = Object.assign(prefs(), { enabled: !!st.enabled });
     var el = document.createElement('div');
     el.className = 'tpush-sheet';
+    document.querySelectorAll('.tpush-offer').forEach(function (x) { x.remove(); });
 
     var blocked = '';
     if (st.ios && !st.standalone) {
@@ -714,9 +769,15 @@ border-radius:7px;color:#fff;padding:5px 7px;font-size:12px;font-family:inherit;
       blocked = 'Notifications are blocked for this site in your browser settings. You will need to allow them there first.';
     }
 
+    function toggle(k, name) {
+      return '<button type="button" class="tpush-sw" role="switch" aria-checked="' + !!p[k] + '" aria-label="' + name + '" data-k="' + k + '" data-on="' + (p[k] ? 1 : 0) + '"></button>';
+    }
+
     el.innerHTML =
       '<div class="tpush-card">' +
-        '<p class="tpush-h">Notifications</p>' +
+        '<div class="tpush-top"><p class="tpush-h">Notifications</p>' +
+        '<button type="button" class="tpush-x" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div>' +
+        '<div class="tpush-in">' +
         '<p class="tpush-sub">' +
           (blocked ? blocked
                    : 'Delivered even when the app is closed. Choose what is worth interrupting you for.') +
@@ -724,10 +785,10 @@ border-radius:7px;color:#fff;padding:5px 7px;font-size:12px;font-family:inherit;
         (blocked ? '' :
           '<div class="tpush-row"><div><b>Enabled on this device</b>' +
           '<small>Each device is turned on separately</small></div>' +
-          '<button class="tpush-sw" data-k="enabled" data-on="' + (p.enabled ? 1 : 0) + '"></button></div>' +
+          toggle('enabled', 'Enabled on this device') + '</div>' +
           TOGGLES.map(function (t) {
             return '<div class="tpush-row"><div>' + t[1] + '<small>' + t[2] + '</small></div>' +
-                   '<button class="tpush-sw" data-k="' + t[0] + '" data-on="' + (p[t[0]] ? 1 : 0) + '"></button></div>';
+                   toggle(t[0], t[1]) + '</div>';
           }).join('') +
           '<div class="tpush-row"><div>Times<small>Digest hour · zen hour · money check-in hour</small></div><div>' +
           '<input class="tpush-num" id="tpush-dh" type="number" min="0" max="23" value="' + p.digestHour + '"> ' +
@@ -737,7 +798,7 @@ border-radius:7px;color:#fff;padding:5px 7px;font-size:12px;font-family:inherit;
           '<button class="tpush-btn" id="tpush-check">Check setup</button>') +
         (!st.syncedAccount && /^Sign in/.test(blocked) && window.TrackersSync && window.TrackersSync.signIn ? '<button class="tpush-btn primary" id="tpush-signin">Sign in</button>' : '') +
         '<button class="tpush-btn" id="tpush-close">Close</button>' +
-        '<div class="tpush-msg" id="tpush-msg"></div>' +
+        '<div class="tpush-msg" id="tpush-msg"></div></div>' +
       '</div>';
 
     document.body.appendChild(el);
@@ -745,8 +806,12 @@ border-radius:7px;color:#fff;padding:5px 7px;font-size:12px;font-family:inherit;
     if (signIn) signIn.onclick = function () { el.querySelector('#tpush-close').click(); window.TrackersSync.signIn(); };
     function say(kind, text) { msg.className = 'tpush-msg show ' + kind; msg.innerHTML = text; }
 
-    el.addEventListener('click', function (e) { if (e.target === el) el.remove(); });
-    el.querySelector('#tpush-close').onclick = function () { el.remove(); };
+    function shut() { document.removeEventListener('keydown', esc, true); el.remove(); }
+    function esc(e) { if (!el.isConnected) shut(); else if (e.key === 'Escape') { e.stopPropagation(); shut(); } }
+    document.addEventListener('keydown', esc, true);
+    el.querySelector('#tpush-close').onclick = el.querySelector('.tpush-x').onclick = shut;
+    // A tap on the empty space around the window closes it.
+    el.addEventListener('click', function (e) { if (e.target === el) shut(); });
 
     el.querySelectorAll('.tpush-sw').forEach(function (sw) {
       sw.onclick = async function () {
@@ -754,12 +819,12 @@ border-radius:7px;color:#fff;padding:5px 7px;font-size:12px;font-family:inherit;
         if (k === 'enabled') {
           try {
             if (on) { say('ok', 'Asking for permission…'); await enable(); say('ok', 'Notifications are on.'); }
-            else    { await disable(); say('ok', 'Notifications are off.'); }
+            else    { await disable(); localStorage.setItem(OFF_KEY, '1'); say('ok', 'Notifications are off.'); }
           } catch (err) { say('bad', err.message); return; }
         } else {
           api.setPrefs(JSON.parse('{"' + k + '":' + on + '}'));
         }
-        sw.dataset.on = on ? '1' : '0';
+        sw.dataset.on = on ? '1' : '0'; sw.setAttribute('aria-checked', String(on));
       };
     });
 
@@ -802,7 +867,7 @@ border-radius:7px;color:#fff;padding:5px 7px;font-size:12px;font-family:inherit;
     var tb = el.querySelector('#tpush-test');
     if (tb) tb.onclick = async function () {
       tb.disabled = true; say('ok', 'Sending…');
-      try { var r = await test(); say('ok', 'Sent to ' + r.sent + ' device' + (r.sent === 1 ? '' : 's') + '. It should appear in a second.'); }
+      try { var r = await test(); var here = await mySubscription(); say(here ? 'ok' : 'bad', 'Sent to ' + r.sent + ' device' + (r.sent === 1 ? '' : 's') + '. ' + (here ? 'It should appear in a second.' : 'This device is not one of them. Turn on "Enabled on this device" above first.')); }
       catch (err) { say('bad', err.message); }
       tb.disabled = false;
     };

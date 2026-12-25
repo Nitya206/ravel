@@ -1269,7 +1269,7 @@
   }
 
   async function kickedOut() {
-    try { if (window.TrackersPush && window.TrackersPush.prefs().enabled) await window.TrackersPush.disable(); } catch (_) {}
+    try { if (window.TrackersPush) await window.TrackersPush.disable(); } catch (_) {}
     await api.unpair();
     state.kicked = false;
     document.querySelectorAll('.tsync-overlay').forEach(function (el) { el.remove(); });
@@ -1485,7 +1485,8 @@
   ══════════════════════════════════════════════════════════════════ */
   var STYLE = '\
 .tsync-overlay{position:fixed;inset:0;z-index:2147483646;background:rgba(6,8,15,.86);\
--webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);display:flex;align-items:center;justify-content:center;padding:24px;\
+-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);display:flex;align-items:center;justify-content:center;box-sizing:border-box;\
+padding:max(24px,env(safe-area-inset-top,0px)) 24px max(24px,env(safe-area-inset-bottom,0px));\
 font-family:"Space Grotesk","DM Sans",system-ui,sans-serif}\
 .tsync-card{box-sizing:border-box;width:100%;max-width:440px;max-height:100%;overflow-y:auto;background:#12141c;border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:26px 26px 22px;\
 box-shadow:0 30px 90px rgba(0,0,0,.6);color:#e8eef8}\
@@ -1647,7 +1648,7 @@ margin-left:8px;cursor:pointer;padding:3px;order:1}\
           root.remove();
           // Notifications are tied to this same account (see push-client.js) — clear that
           // subscription first, while still signed in, so nothing is left half-configured.
-          try { if (window.TrackersPush && window.TrackersPush.prefs().enabled) await window.TrackersPush.disable(); } catch (_) {}
+          try { if (window.TrackersPush) await window.TrackersPush.disable(); } catch (_) {}
           await api.unpair();
         });
       },

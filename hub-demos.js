@@ -92,7 +92,11 @@
     bubble.setAttribute('aria-hidden', 'true');
     if (bubble.showPopover) bubble.popover = 'manual';
     const hush = () => bubble.classList.remove('on');
+    let said = null;
+    // The copy changes size when the buttons under it do, so the bubble finds its place again.
+    addEventListener('resize', () => { if (said && bubble.classList.contains('on')) speak(...said); });
     const speak = (text, el) => {
+      said = [text, el];
       if (bubble.showPopover) { if (!bubble.isConnected) document.body.append(bubble); if (bubble.matches(':popover-open')) bubble.hidePopover(); bubble.showPopover(); } else (el && el.closest('dialog[open]') || document.body).append(bubble);
       bubble.textContent = text;
       const w = bubble.offsetWidth, h = bubble.offsetHeight, box = el && el.isConnected && el.getBoundingClientRect(), r = box && box.bottom > 0 && box.top < innerHeight && box, keep = (v, max) => Math.max(12, Math.min(v, max));
@@ -327,6 +331,8 @@
     el.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
     $('.hd-close').onclick = close;
     el.addEventListener('click', (e) => { const b = e.target.closest('[data-demo]'); if (b) start(+b.dataset.demo); });
+    // A tap beside the window closes it.
+    el.addEventListener('click', (e) => { const r = el.getBoundingClientRect(); if (e.target === el && e.detail && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) close(); });
     api.state = () => box && { at, state, say: say.textContent };
     document.body.append(el);
     el.showModal();
@@ -423,7 +429,8 @@
     .hd-for-proc.hd-sheet,.hd-for-proc .hd-stage{border-radius:10px}
     .hd-for-proc.hd-sheet button,.hd-for-proc .hd-say{font-size:13px}
     @media(min-width:820px){.hd-tabs{flex-wrap:wrap}}
-    @media(max-width:560px){.hd-sheet{width:100vw;height:94%;margin:auto 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;gap:9px}.hd-do button{flex:1 1 auto}.hd-do .main{flex-basis:100%}.hd-do{min-height:96px;align-content:end}.hd-do:has(.main:only-child){align-content:end}}
+    @media(max-width:560px){.hd-sheet{--edge:calc(28px + env(safe-area-inset-top,0px));--foot:calc(16px + env(safe-area-inset-bottom,0px));width:calc(100vw - 24px);height:calc(100% - var(--edge) - var(--foot));margin:var(--edge) auto var(--foot);padding:14px 16px;border-radius:22px;gap:9px}.hd-do button{flex:1 1 auto;padding-inline:9px}.hd-do .main{flex-basis:100%}.hd-do{min-height:96px;align-content:end}.hd-do:has(.main:only-child){align-content:end}}
+    @media(max-width:560px) and (max-height:620px){.hd-sheet{--edge:calc(14px + env(safe-area-inset-top,0px));--foot:calc(12px + env(safe-area-inset-bottom,0px))}}
     /* The D is the same size in every app, 8px after the name and level with the middle of its small letters. */
     .logo-text .hd-d{--hd-y:1.9px;margin:-14px -4px}
     .brand h1+.hd-d,.app-brand .hd-d{margin:-10px -2px -10px -16px}

@@ -24,7 +24,7 @@
  * Google Fonts (see CDN_ALLOW).
  */
 
-const VERSION = 'tidy-2026-12-25m';   // bump to ship a new worker; the cache itself survives
+const VERSION = 'tidy-2026-12-25n';   // bump to ship a new worker; the cache itself survives
 const CACHE   = 'trackers-hub';      // stable on purpose — see above
 // Must match the ?v= on the pages' <script> tags, so precached copies are the
 // exact URLs the pages ask for (a different query string is a different entry).
@@ -215,15 +215,18 @@ self.addEventListener('push', (event) => {
   try { d = event.data ? event.data.json() : {}; }
   catch (_) { d = { title: 'Ravel', body: event.data ? event.data.text() : '' }; }
 
+  // Each test alerts again. Without this a second test quietly replaces the first.
+  const test = d.tag === 'test';
+
   event.waitUntil(
-    self.registration.showNotification(d.title || 'Ravel', {
+    self.registration.showNotification((!test && d.title) || 'Ravel', {
       body: d.body || '',
       icon: './icons/icon-192.png',
       badge: './icons/icon-192.png',
       // A stable tag means a newer notification of the same kind REPLACES the
       // old one instead of stacking — so re-planning can't pile up duplicates.
       tag: d.tag || 'trackers',
-      renotify: !!d.renotify,
+      renotify: test || !!d.renotify,
       data: { url: d.url || './index.html' },
       requireInteraction: false,
     })

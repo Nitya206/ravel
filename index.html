@@ -621,7 +621,7 @@ button,[role=button],.card { cursor:pointer; }
   display:flex;align-items:center;gap:8px;
   animation:up .9s .55s var(--snap) both;
 }
-.fd { width:8px;height:8px;border-radius:50%;transition:transform .3s var(--spring); }
+.fd { flex-shrink:0;width:8px;height:8px;border-radius:50%;transition:transform .3s var(--spring); }
 .fd:hover{transform:scale(1.7);}
 .fd.study{background:var(--study);box-shadow:0 0 10px var(--study);}
 .fd.proc {background:var(--proc); box-shadow:0 0 10px var(--proc);}
