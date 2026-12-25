@@ -84,13 +84,22 @@ async function deliver(userId: string, payload: Record<string, unknown>) {
   return { sent, removed };
 }
 
+// Supabase can hand this function a newer service key than the one the timer holds.
+// Only a real service key may list users, so Supabase itself decides.
+async function isServiceKey(key: string) {
+  if (key === SERVICE_ROLE_KEY) return true;
+  try { if (JSON.parse(atob(key.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).role !== 'service_role') return false; } catch { return false; }
+  const { error } = await createClient(SUPABASE_URL, key, { auth: { persistSession: false, autoRefreshToken: false } }).auth.admin.listUsers({ page: 1, perPage: 1 });
+  return !error;
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return json({ ok: true });
 
   const auth = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
   if (!auth) return json({ error: 'missing Authorization' }, 401);
 
-  const isCron = auth === SERVICE_ROLE_KEY;
+  const isCron = await isServiceKey(auth);
 
   // A user token restricts everything below to that one user.
   let userId: string | null = null;
