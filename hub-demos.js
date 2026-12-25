@@ -347,7 +347,8 @@
     if (old) old.remove();
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'hd-d' + (read().shut[app.id] ? ' used' : ''); b.style.setProperty('--hd', app.color);
-    b.innerHTML = '<i aria-hidden="true">D</i>';
+    // The D is drawn, because phones and laptops place a letter at different heights.
+    b.innerHTML = '<i aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M7.2 6.4h2.2a3.6 3.6 0 0 1 0 7.2H7.2z"/></svg></i>';
     b.title = 'See how ' + app.name + ' works';
     b.setAttribute('aria-label', 'Demos: how ' + app.name + ' works');
     b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); open(); };
@@ -383,7 +384,8 @@
     .hd-try.seen button{padding:0 4px;background:none;color:inherit;font-weight:500;text-decoration:underline;text-underline-offset:3px}
     .hd-try button:focus-visible{outline:2px solid #fff;outline-offset:2px}
     .hd-d{flex:none;display:inline-grid;place-items:center;width:44px;height:44px;margin:-10px -2px;transform:translateY(var(--hd-y,0));padding:0;border:0;background:none;cursor:pointer;vertical-align:middle;-webkit-text-fill-color:currentColor}
-    .hd-d i{display:grid;place-items:center;box-sizing:border-box;width:20px;height:20px;border:1px solid rgba(255,255,255,.35);border-radius:50%;color:#e8edf5;font:600 10.5px/1 system-ui,sans-serif;letter-spacing:0}
+    .hd-d i{display:grid;place-items:center;box-sizing:border-box;width:20px;height:20px;border:1px solid rgba(255,255,255,.35);border-radius:50%;color:#e8edf5;line-height:0}
+    .hd-d svg{display:block;width:20px;height:20px;margin:-1px;fill:none;stroke:currentColor;stroke-width:1.5}
     .hd-d.used:not(:hover,:focus-visible) i{opacity:.75}
     .hd-d:hover i{border-color:var(--hd);color:var(--hd)}
     .hd-d:focus-visible{outline:2px solid var(--hd);outline-offset:-4px;border-radius:50%}

@@ -20249,7 +20249,8 @@ body :is(.tsync-card,.tpush-card){padding:16px 20px!important}
 
 @layer vision {
 .st-demo-d{display:grid!important;place-items:center;justify-self:start;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;margin:-6px 0 -6px -7px!important;transform:translateY(1px);padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--muted)!important;cursor:pointer}
-.st-demo-d i{display:block!important;width:20px!important;height:20px!important;margin:0!important;padding:0!important;text-align:center;box-sizing:border-box;border:1px solid var(--line);border-radius:50%;font:600 calc(10.5px*var(--fs,1))/calc(18px*var(--fs,1)) InterPro,system-ui,sans-serif;transition:color var(--settle),border-color var(--settle)}
+.st-demo-d i{position:relative;display:block!important;width:20px!important;height:20px!important;margin:0!important;padding:0!important;box-sizing:border-box;border:1px solid var(--line);border-radius:50%;transition:color var(--settle),border-color var(--settle)}
+.st-demo-d svg{position:absolute;inset:-1px;display:block!important;width:20px!important;height:20px!important;margin:0!important;fill:none!important;stroke:currentColor!important;stroke-width:1.5!important}
 .st-demo-d.used:not(:hover,:focus-visible) i{opacity:.75}
 .st-demo-d:hover i,.st-demo-d:focus-visible i{color:var(--ink);border-color:var(--muted)}
 #mast .st-brand{display:flex;align-items:center;justify-self:start;flex:none}
@@ -55385,7 +55386,7 @@ D.place=place
 D.guided=()=>!quiet&&!!read().hello
 function place(){
  if(quiet||!sections.app)return
- const make=()=>{const d=document.createElement('button');d.type='button';d.className='st-demo-d';d.innerHTML='<i aria-hidden="true">D</i>';return d}
+ const make=()=>{const d=document.createElement('button');d.type='button';d.className='st-demo-d';d.innerHTML='<i aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M7.2 6.4h2.2a3.6 3.6 0 0 1 0 7.2H7.2z"/></svg></i>';return d}
  const aim=(d,to)=>{const how='how '+(to==='app'?'Study':sections[to].name)+' works';d.dataset.demos=to;d.classList.toggle('used',!!read().shut[to]);d.setAttribute('aria-label','Demo: '+how);d.title='See '+how}
  const brand=document.querySelector('#mast .brand')
  let d=/** @type {HTMLButtonElement|null} */(document.querySelector('#mast .st-demo-d'))
