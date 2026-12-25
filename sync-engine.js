@@ -65,6 +65,8 @@
   var CFG = window.TRACKERS_SYNC_CONFIG || {};
   var SUPABASE_URL = (CFG.supabaseUrl || '').replace(/\/+$/, '');
   var SUPABASE_KEY = CFG.supabaseAnonKey || '';
+  var SITE         = CFG.site || 'https://myravel.vercel.app/';
+  var FROM_FILE    = location.protocol === 'file:';
   var TABLE        = CFG.table || 'sync_kv';
   var DEBOUNCE_MS  = CFG.debounceMs != null ? CFG.debounceMs : 600;
   var SDK_URL      = CFG.sdkUrl || 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
@@ -793,18 +795,45 @@
 
   // On a connected device this adds Google to the account it already uses, so
   // no data moves. Otherwise it signs in, and a new person gets an account.
+  // Google can't return to a copy opened from a file, so there it gets its own
+  // tab, ends on the website, and this page watches the account for the change.
   async function startGoogle() {
-    var link = !!(state.client && state.userId), client = state.client || await loadClient();
+    var link = !!(state.client && state.userId), tab = FROM_FILE ? window.open('', 'ravel-google') : null;
+    if (FROM_FILE && !tab) throw new Error('tab blocked');
+    try { return await askGoogle(link, tab); }
+    catch (e) { if (tab) tab.close(); throw e; }
+  }
+  async function askGoogle(link, tab) {
+    var client = state.client || await loadClient();
     var ask = { provider: 'google', options: {
-      redirectTo: new URL('signin.html', location.href).href, skipBrowserRedirect: true, queryParams: { prompt: 'select_account' }
+      redirectTo: new URL('signin.html', FROM_FILE ? SITE : location.href).href, skipBrowserRedirect: true, queryParams: { prompt: 'select_account' }
     } };
     var res = link ? await client.auth.linkIdentity(ask) : await client.auth.signInWithOAuth(ask);
     if (res.error) throw res.error;
+    if (tab) { tab.location.href = res.data.url; return waitForGoogle(); }
     // Google refuses to open inside a frame, so the whole page goes there.
     var page = window;
     try { if (window.top.location.origin === location.origin) page = window.top; } catch (_) {}
     rawSet(RETURN_KEY, JSON.stringify({ back: page.location.pathname, link: link }));
     page.location.assign(res.data.url);
+  }
+
+  // The saved session can be older than the account, so this asks the server.
+  async function checkGoogle() {
+    var client = state.client;
+    if (!client || !state.userId || state.google) return state.google;
+    try {
+      var got = await client.auth.getUser();
+      if (client === state.client && got.data.user && hasGoogle(got.data.user)) state.google = true;
+    } catch (_) {}
+    return state.google;
+  }
+  async function waitForGoogle() {
+    for (var end = Date.now() + 300000; Date.now() < end;) {
+      if (await checkGoogle()) return true;
+      await new Promise(function (r) { setTimeout(r, 3000); });
+    }
+    return false;
   }
 
   // Shows that Google is on its way. The page stays put until Google answers.
@@ -823,6 +852,7 @@
 
   function googleTrouble(e) {
     var m = (e && e.message) || '';
+    if (m === 'tab blocked') return 'Your browser blocked the new tab. Allow pop-ups here and try again.';
     return /manual linking/i.test(m) ? 'Connecting Google is not switched on for this site yet.' : 'Could not reach Google sign-in. Check your connection and try again.';
   }
 
@@ -895,6 +925,7 @@
       subscribeRealtime();
       setStatus('online');
       state.booted = true;
+      checkGoogle();
     } catch (e) {
       warn('connect failed', e);
       // A stored session that turned out bad (e.g. revoked) must not be
@@ -1421,10 +1452,10 @@
     var opener = document.activeElement;
     overlay(
       '<div class="tsync-title">Sign up or sign in</div>' +
-      '<div class="tsync-body">New here? This makes your account. Been here before? It brings your data back.</div>' +
+      '<div class="tsync-body">' + (FROM_FILE ? 'This copy opens from a file, and Google can only sign you in on a website. Your data here stays as it is.' : 'New here? This makes your account. Been here before? It brings your data back.') + '</div>' +
       '<div class="tsync-err" id="tsync-err"></div>' +
       '<div class="tsync-btns">' +
-        '<button class="tsync-btn tsync-primary" id="tsync-google">Continue with Google</button>' +
+        '<button class="tsync-btn tsync-primary" id="tsync-google">' + (FROM_FILE ? 'Open the website' : 'Continue with Google') + '</button>' +
         '<button class="tsync-btn" id="tsync-skip">Not now, stay offline</button>' +
       '</div>' +
       '<div class="tsync-note">Your data stays on this device either way. Signing in keeps your other devices in step. <a href="privacy.html" target="_top" style="color:inherit">Privacy</a></div>',
@@ -1434,6 +1465,7 @@
         // Fetched while the window is read, so the click has less to wait for.
         googleReady(); if (SUPABASE_URL) import(/* webpackIgnore: true */ SDK_URL).catch(function () {});
         googleBtn.addEventListener('click', async function () {
+          if (FROM_FILE) { window.open(SITE, '_blank', 'noopener'); return; }
           googleBusy(googleBtn, true); err.textContent = '';
           try {
             if (!(await googleReady())) { err.textContent = 'Sign-in can\'t be reached. Check your internet and try again.'; googleBusy(googleBtn, false); return; }
@@ -1581,11 +1613,19 @@ margin-left:8px;cursor:pointer;padding:3px;order:1}\
       function (root) {
         var linkBtn = root.querySelector('#tsync-link');
         // Google is the way back in, so an account without it says so first.
-        var needGoogle = state.google ? '' : '<br><br><b>Connect Google to this account first.</b> Without it you can\'t sign back in.';
-        if (state.userId && !state.google) googleReady().then(function (on) { linkBtn.hidden = !on; });
+        var signBack = function () {
+          return !state.google ? '<br><br><b>Connect Google to this account first.</b> Without it you can\'t sign back in.' : '';
+        }, needGoogle = signBack();
+        if (state.userId && !state.google) Promise.all([googleReady(), checkGoogle()]).then(function (r) { linkBtn.hidden = !r[0] || r[1]; needGoogle = signBack(); });
         linkBtn.addEventListener('click', async function () {
           googleBusy(linkBtn, true);
-          try { await startGoogle(); }
+          if (FROM_FILE) linkBtn.lastChild.textContent = 'Finish in the new tab, then come back';
+          try {
+            var done = await startGoogle();
+            if (!FROM_FILE) return;
+            googleBusy(linkBtn, false);
+            if (done) { linkBtn.disabled = true; linkBtn.textContent = 'Google is connected'; needGoogle = signBack(); }
+          }
           catch (e) { warn('connecting Google failed', e); googleBusy(linkBtn, false); linkBtn.textContent = googleTrouble(e); }
         });
         root.querySelector('#tsync-now').addEventListener('click', function () { root.remove(); api.forceSync(); });
@@ -1603,7 +1643,7 @@ margin-left:8px;cursor:pointer;padding:3px;order:1}\
           }
         });
         root.querySelector('#tsync-logout').addEventListener('click', async function () {
-          if (!(await sure('Log out of this device?', 'Your data stays here. Syncing and notifications stop until you sign in again.' + needGoogle, 'Log out'))) return;
+          if (!(await sure('Log out of this device?', 'Your data stays here. Syncing and notifications stop until you sign in again.' + (FROM_FILE ? '<br><br><b>This copy opens from a file, so you can\'t sign back in here.</b> You can sign in on the website.' : needGoogle), 'Log out'))) return;
           root.remove();
           // Notifications are tied to this same account (see push-client.js) — clear that
           // subscription first, while still signed in, so nothing is left half-configured.

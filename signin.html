@@ -43,6 +43,10 @@ function stop(title, text) {
   $('back').hidden = false;
 }
 
+// A copy opened from a file sends Google here in a tab with this name.
+const elsewhere = window.name === 'ravel-google' || !trip.back;
+if (window.name === 'ravel-google') window.name = '';
+
 const code = say('code'), trouble = say('error_code') || say('error');
 if (trouble === 'identity_already_exists') {
   stop('This Google account is already in use', 'It has its own sync account here, so it could not be connected to this one. Your data has not changed. Choose another Google account.');
@@ -52,6 +56,9 @@ if (trouble === 'identity_already_exists') {
   stop('New accounts are closed', 'This site is not taking new sync accounts right now. The apps still work on this device.');
 } else if (trouble || !code) {
   stop('Sign-in did not finish', 'Nothing has changed. Go back and try again.');
+} else if (elsewhere) {
+  stop('Google is done', 'Close this tab and go back to the Ravel window you started from. It updates by itself.');
+  $('back').textContent = 'Open Ravel here instead';
 } else {
   try {
     const { createClient } = await import(CFG.sdkUrl || 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm');
