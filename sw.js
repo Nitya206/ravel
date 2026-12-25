@@ -24,11 +24,13 @@
  * Google Fonts (see CDN_ALLOW).
  */
 
-const VERSION = 'tidy-2026-12-25f';   // bump to ship a new worker; the cache itself survives
+const VERSION = 'tidy-2026-12-25h';   // bump to ship a new worker; the cache itself survives
 const CACHE   = 'trackers-hub';      // stable on purpose — see above
 // Must match the ?v= on the pages' <script> tags, so precached copies are the
 // exact URLs the pages ask for (a different query string is a different entry).
 const ASSET_V = '20260926a';
+const OWN_V = { 'zen-rules.js': '20261225a' };   // scripts with a ?v= of their own
+const version = (f) => OWN_V[f] || ASSET_V;
 const VERSIONED = ['hub-demos.js', 'sync-config.js', 'sync-engine.js', 'push-client.js', 'hub-nav.js', 'day-parts.js', 'zen-rules.js', 'budget-core.js'];
 
 // Split deliberately: install takes only the light shell, so the first visit
@@ -43,7 +45,7 @@ const CORE = [
   './app.webmanifest',
   './icons/icon-192.png',
   './icons/apple-touch-icon.png'
-].concat(VERSIONED.map((f) => './' + f + '?v=' + ASSET_V));
+].concat(VERSIONED.map((f) => './' + f + '?v=' + version(f)));
 
 // ~2.8MB. Fetched in the background after activation, one at a time.
 const WARM = [
@@ -114,7 +116,7 @@ self.addEventListener('activate', (event) => {
       const u = new URL(req.url);
       if (u.origin !== self.location.origin) continue;
       const file = u.pathname.split('/').pop();
-      if (VERSIONED.indexOf(file) !== -1 && u.searchParams.get('v') !== ASSET_V) await cache.delete(req);
+      if (VERSIONED.indexOf(file) !== -1 && u.searchParams.get('v') !== version(file)) await cache.delete(req);
     }
 
     await self.clients.claim();

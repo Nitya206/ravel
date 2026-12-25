@@ -2,7 +2,7 @@
 
 **Untangle your day.** Five connected apps for a student's whole day: classes, breaks, habits, daily care and money.
 
-**[Open Ravel](https://myravel.vercel.app)** · **[Try it with sample data](https://myravel.vercel.app/#sample)** (free, no sign-up)
+**[Open Ravel](https://myravel.vercel.app)** · **[Try it with sample data](https://myravel.vercel.app/sample)** (free, no sign-up)
 
 ## Why
 

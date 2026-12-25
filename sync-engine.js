@@ -807,6 +807,20 @@
     page.location.assign(res.data.url);
   }
 
+  // Shows that Google is on its way. The page stays put until Google answers.
+  function googleBusy(btn, on) {
+    if (on) btn._label = btn._label || btn.textContent;
+    btn.disabled = on;
+    btn.setAttribute('aria-busy', String(on));
+    btn.innerHTML = on ? '<span class="tsync-spin" aria-hidden="true"></span><span role="status">Opening Google…</span>' : '';
+    if (!on) btn.textContent = btn._label;
+  }
+
+  // The browser can bring this page back as it was left, so the button is ready again.
+  window.addEventListener('pageshow', function (e) {
+    if (e.persisted) document.querySelectorAll('.tsync-btn[aria-busy=true]').forEach(function (b) { googleBusy(b, false); });
+  });
+
   function googleTrouble(e) {
     var m = (e && e.message) || '';
     return /manual linking/i.test(m) ? 'Connecting Google is not switched on for this site yet.' : 'Could not reach Google sign-in. Check your connection and try again.';
@@ -876,13 +890,8 @@
       }
 
       if (!rawGet(PAIRED_KEY)) markPaired();
-      // Notes about another account's copies say nothing about this one.
-      var last = rawGet(USER_KEY);
-      state.otherAccount = !!last && last !== state.userId;
-      if (state.otherAccount && rawGet(META_KEY)) { rawDel(META_KEY); meta = {}; await bases.clear(); }
       await initialSync();
       if (state.kicked || !state.client) return;
-      rawSet(USER_KEY, state.userId);
       subscribeRealtime();
       setStatus('online');
       state.booted = true;
@@ -1006,8 +1015,58 @@
   }
 
   /* ── Initial reconcile ───────────────────────────────────────────── */
+  // Every open app runs this file, and they share one copy of the data. The first
+  // meeting with an account goes one app at a time, so one answer counts for all.
+  function oneApp(fn) {
+    if (navigator.locks && window.isSecureContext && location.origin !== 'null') return navigator.locks.request('trackers-sync-first', fn);
+    return fn();
+  }
+
+  // False for an app kept ready behind the one on screen, and for a tab in the back.
+  function onScreen() {
+    try { if (window.frameElement && window.frameElement.inert) return false; } catch (_) {}
+    return document.visibilityState === 'visible';
+  }
+
+  function until(test) {
+    return new Promise(function (resolve) {
+      var timer = setInterval(function () { if (test()) { clearInterval(timer); resolve(); } }, 250);
+    });
+  }
+
+  // Gives LATER when the person moves to another app first. That app then asks.
+  var LATER = {};
+  function whileShown(question) {
+    if (!onScreen()) return LATER;
+    var over = false;
+    return Promise.race([
+      question().then(function (v) { over = true; return v; }),
+      until(function () { return over || !onScreen(); }).then(function () {
+        if (!over) document.querySelectorAll('.tsync-overlay').forEach(function (el) { el.remove(); });
+        return LATER;
+      })
+    ]);
+  }
+
+  function signedOut() { return !rawGet(GOOGLE_KEY) && !getStoredCode(); }
+
   async function initialSync() {
-    var mode;
+    while (await oneApp(meetAccount) === LATER) {
+      await until(function () { return onScreen() || rawGet(META_KEY) || signedOut(); });
+    }
+    if (state.kicked || !state.client) return;
+    if (Object.keys(state.dirty).length) await push();
+    scheduleRerender();
+  }
+
+  async function meetAccount() {
+    // Another app was told to keep this device apart.
+    if (signedOut()) { state.client = null; state.userId = null; setStatus('unpaired', 'Signed out'); return; }
+
+    // Notes about another account's copies say nothing about this one.
+    var mode, last = rawGet(USER_KEY), otherAccount = !!last && last !== state.userId;
+    if (otherAccount && rawGet(META_KEY)) { rawDel(META_KEY); meta = {}; await bases.clear(); }
+
     // A browser that lost its data starts over. Old copies must not make the
     // missing keys look like deletions.
     if (!rawGet(META_KEY)) {
@@ -1017,8 +1076,13 @@
       // Starter data the app created on this very load isn't "your data on
       // this device" — a fresh phone meeting a full cloud should just download.
       var hasLocal = here.some(function (k) { return !state.bootCreated[k]; });
-      if (hasLocal && state.otherAccount && !(await askOtherAccount())) { await api.unpair(); return; }
-      mode = hasLocal && remote.length ? await askReconcile(here.length, remote.length) : 'merge';
+      if (hasLocal && otherAccount) {
+        var add = await whileShown(askOtherAccount);
+        if (add === LATER) return LATER;
+        if (!add) { await api.unpair(); return; }
+      }
+      mode = hasLocal && remote.length ? await whileShown(askReconcile) : 'merge';
+      if (mode === LATER) return LATER;
     }
 
     await locked(async function () {
@@ -1046,9 +1110,7 @@
       finishReconcile();
       emit('pull', { count: done.count });
     });
-    if (state.kicked) return;
-    if (Object.keys(state.dirty).length) await push();
-    scheduleRerender();
+    if (!state.kicked) rawSet(USER_KEY, state.userId);
   }
 
   // From here on every write is a real edit, and uploads may flow.
@@ -1189,9 +1251,15 @@
         '<button class="tsync-btn" id="tsync-kick-ok">OK</button>' +
       '</div>',
       function (root) {
-        root.querySelector('#tsync-kick-pair').addEventListener('click', function () { root.remove(); promptPairing(); });
-        root.querySelector('#tsync-kick-ok').addEventListener('click', function () { root.remove(); });
-      }
+        // Every open app shows this, and closing it in one closes it in all.
+        var others = window.BroadcastChannel ? new BroadcastChannel('trackers-sync-notice') : null;
+        function done() { root.remove(); if (others) { others.postMessage('closed'); others.close(); } }
+        if (others) others.onmessage = function () { root.remove(); others.close(); };
+        root.done = done;
+        root.querySelector('#tsync-kick-pair').addEventListener('click', function () { done(); promptPairing(); });
+        root.querySelector('#tsync-kick-ok').addEventListener('click', done);
+      },
+      function (root) { root.done(); }
     );
   }
 
@@ -1248,35 +1316,82 @@
   /* ══════════════════════════════════════════════════════════════════
      8 · PAIRING + RECONCILE UI
   ══════════════════════════════════════════════════════════════════ */
-  function overlay(html, onMount) {
-    var el = document.createElement('div');
+  var LOGO = '<img class="tsync-logo" src="icons/icon-192.png" alt="" onerror="this.remove()">';
+
+  // Tab stays inside the window. Escape closes it when leave says how.
+  function overlay(html, onMount, leave) {
+    var el = document.createElement('div'), opener = document.activeElement;
     el.className = 'tsync-overlay';
-    el.innerHTML =
-      '<div class="tsync-card">' + html + '</div>';
+    el.innerHTML = '<div class="tsync-card">' + LOGO + html + '</div>';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-label', el.querySelector('.tsync-title').textContent);
     (document.body || document.documentElement).appendChild(el);
+    el.addEventListener('keydown', function (e) {
+      e.stopPropagation();
+      if (e.key === 'Escape' && leave) { e.preventDefault(); leave(el); if (opener && opener.isConnected) opener.focus(); return; }
+      if (e.key !== 'Tab') return;
+      var stops = [].slice.call(el.querySelectorAll('button')).filter(function (x) { return x.offsetParent && !x.disabled; });
+      e.preventDefault();
+      if (stops.length) stops[(stops.indexOf(document.activeElement) + (e.shiftKey ? -1 : 1) + stops.length) % stops.length].focus();
+    });
     if (onMount) onMount(el);
+    setTimeout(function () {
+      var first = el.querySelector('.tsync-primary') || el.querySelector('button');
+      if (el.isConnected && !el.contains(document.activeElement) && first) first.focus();
+    }, 60);
     return el;
   }
 
-  function askReconcile(localCount, remoteCount) {
+  function close(el) { el.remove(); }
+
+  // Asks once more before something that is hard to take back.
+  function sure(title, body, yes) {
     return new Promise(function (resolve) {
-      var done = false;
-      function finish(v) { if (done) return; done = true; try { el.remove(); } catch (_) {} resolve(v); }
-      var el = overlay(
-        '<div class="tsync-title">This device already has data</div>' +
-        '<div class="tsync-body">' +
-          'This device has <b>' + localCount + '</b> saved item' + (localCount === 1 ? '' : 's') +
-          ', and the cloud has <b>' + remoteCount + '</b>. Choose once — the answer is remembered.' +
-        '</div>' +
+      overlay(
+        '<div class="tsync-title">' + title + '</div>' +
+        '<div class="tsync-body">' + body + '</div>' +
+        '<div class="tsync-btns tsync-pair">' +
+          '<button class="tsync-btn" data-sure="">Go back</button>' +
+          '<button class="tsync-btn tsync-danger" data-sure="1">' + yes + '</button>' +
+        '</div>',
+        function (root) {
+          root.querySelectorAll('[data-sure]').forEach(function (b) {
+            b.addEventListener('click', function () { root.remove(); resolve(!!b.dataset.sure); });
+          });
+        },
+        function (root) { root.remove(); resolve(false); }
+      );
+    });
+  }
+
+  function choice(value, title, text, extra) {
+    return '<button class="tsync-btn tsync-choice ' + (extra || '') + '" data-a="' + value + '"><b>' + title + '</b><span>' + text + '</span></button>';
+  }
+
+  function askReconcile() {
+    return new Promise(function (resolve) {
+      var REPLACE = {
+        upload: ['Replace what is in your account?', 'Everything saved in your account is replaced with what is on this device. Your other devices change too.'],
+        download: ['Replace what is on this device?', 'Everything Ravel saved on this device is replaced with what is in your account.']
+      };
+      overlay(
+        '<div class="tsync-title">You have data in two places</div>' +
+        '<div class="tsync-body">Some is on this device and some is in your account. What should Ravel keep? You only choose once.</div>' +
         '<div class="tsync-btns">' +
-          '<button class="tsync-btn tsync-primary" data-a="merge">Merge — keep the items of both</button>' +
-          '<button class="tsync-btn" data-a="upload">Use this device — overwrite the cloud</button>' +
-          '<button class="tsync-btn" data-a="download">Use the cloud — overwrite this device</button>' +
+          choice('merge', 'Keep both', 'Puts them together. Nothing is deleted.', 'tsync-primary') +
+          '<div class="tsync-or">or keep only one</div>' +
+          choice('upload', 'Only this device', 'Replaces what is in your account') +
+          choice('download', 'Only my account', 'Replaces what is on this device') +
         '</div>' +
-        '<div class="tsync-note">Merge is safest. It never deletes an item. Where the same item differs, the cloud copy is kept.</div>',
+        '<div class="tsync-note">If the same thing is different in both, Keep both uses the one in your account.</div>',
         function (root) {
           root.querySelectorAll('[data-a]').forEach(function (b) {
-            b.addEventListener('click', function () { finish(b.dataset.a); });
+            b.addEventListener('click', async function () {
+              var side = b.dataset.a, ask = REPLACE[side];
+              if (ask && !(await sure(ask[0], ask[1], 'Replace'))) { b.focus(); return; }
+              root.remove(); resolve(side);
+            });
           });
         }
       );
@@ -1287,12 +1402,11 @@
     return new Promise(function (resolve) {
       overlay(
         '<div class="tsync-title">This is a different account</div>' +
-        '<div class="tsync-body">The data on this device was synced with another account. Adding it copies it into the account you just signed in to.</div>' +
+        '<div class="tsync-body">The data on this device belongs to another account.</div>' +
         '<div class="tsync-btns">' +
-          '<button class="tsync-btn tsync-primary" data-a="">Stop, keep them apart</button>' +
-          '<button class="tsync-btn" data-a="add">Add this data to my account</button>' +
-        '</div>' +
-        '<div class="tsync-note">Stopping signs you out. Nothing on this device changes.</div>',
+          choice('', 'Keep them apart', 'Signs you out. Nothing on this device changes.', 'tsync-primary') +
+          choice('add', 'Add it to my account', 'Copies this data into the new account') +
+        '</div>',
         function (root) {
           root.querySelectorAll('[data-a]').forEach(function (b) {
             b.addEventListener('click', function () { root.remove(); resolve(!!b.dataset.a); });
@@ -1304,6 +1418,7 @@
 
   function promptPairing() {
     if (document.querySelector('.tsync-overlay')) return;
+    var opener = document.activeElement;
     overlay(
       '<div class="tsync-title">Sign up or sign in</div>' +
       '<div class="tsync-body">New here? This makes your account. Been here before? It brings your data back.</div>' +
@@ -1316,33 +1431,20 @@
       function (root) {
         var err = root.querySelector('#tsync-err');
         var googleBtn = root.querySelector('#tsync-google');
+        // Fetched while the window is read, so the click has less to wait for.
+        googleReady(); if (SUPABASE_URL) import(/* webpackIgnore: true */ SDK_URL).catch(function () {});
         googleBtn.addEventListener('click', async function () {
-          googleBtn.disabled = true; err.textContent = '';
+          googleBusy(googleBtn, true); err.textContent = '';
           try {
-            if (!(await googleReady())) { err.textContent = 'Sign-in can\'t be reached. Check your internet and try again.'; googleBtn.disabled = false; return; }
+            if (!(await googleReady())) { err.textContent = 'Sign-in can\'t be reached. Check your internet and try again.'; googleBusy(googleBtn, false); return; }
             await startGoogle();
           }
-          catch (e) { warn('Google sign-in failed', e); googleBtn.disabled = false; err.textContent = googleTrouble(e); }
+          catch (e) { warn('Google sign-in failed', e); googleBusy(googleBtn, false); err.textContent = googleTrouble(e); }
         });
-        setTimeout(function () { if (!root.contains(document.activeElement)) googleBtn.focus(); }, 60);
-        root.querySelector('#tsync-skip').addEventListener('click', leave);
-        // Tab stays inside while the page behind is covered, and Escape means not now.
-        var opener = document.activeElement;
-        function leave() { root.remove(); if (opener && opener.isConnected) opener.focus(); }
-        root.setAttribute('role', 'dialog');
-        root.setAttribute('aria-modal', 'true');
-        root.setAttribute('aria-label', 'Sign up or sign in');
+        root.querySelector('#tsync-skip').addEventListener('click', function () { root.remove(); if (opener && opener.isConnected) opener.focus(); });
         err.setAttribute('role', 'alert');
-        root.addEventListener('keydown', function (e) {
-          e.stopPropagation();
-          if (e.key === 'Escape') { e.preventDefault(); leave(); return; }
-          if (e.key !== 'Tab') return;
-          var stops = [].slice.call(root.querySelectorAll('button')).filter(function (x) { return x.offsetParent && !x.disabled; });
-          var at = stops.indexOf(document.activeElement);
-          e.preventDefault();
-          stops[(at + (e.shiftKey ? -1 : 1) + stops.length) % stops.length].focus();
-        });
-      }
+      },
+      close
     );
   }
 
@@ -1353,17 +1455,18 @@
 .tsync-overlay{position:fixed;inset:0;z-index:2147483646;background:rgba(6,8,15,.86);\
 -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);display:flex;align-items:center;justify-content:center;padding:24px;\
 font-family:"Space Grotesk","DM Sans",system-ui,sans-serif}\
-.tsync-card{width:100%;max-width:460px;background:#12141c;border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:26px 26px 22px;\
+.tsync-card{box-sizing:border-box;width:100%;max-width:440px;max-height:100%;overflow-y:auto;background:#12141c;border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:26px 26px 22px;\
 box-shadow:0 30px 90px rgba(0,0,0,.6);color:#e8eef8}\
-.tsync-title{font-size:17px;font-weight:600;margin-bottom:8px}\
-.tsync-body{font-size:13px;line-height:1.6;color:rgba(232,238,248,.62);margin-bottom:16px}\
+.tsync-logo{display:block;width:44px;height:44px;border-radius:12px;margin-bottom:16px}\
+.tsync-title{font-size:20px;line-height:1.25;font-weight:600;margin-bottom:8px}\
+.tsync-body{font-size:14px;line-height:1.6;color:rgba(232,238,248,.62);margin-bottom:16px}\
 .tsync-body b{color:#e8eef8}\
 .tsync-input{width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:10px;\
 padding:11px 13px;color:#fff;font-size:13px;font-family:ui-monospace,"JetBrains Mono",monospace;outline:none;margin-bottom:6px}\
 .tsync-input:focus{border-color:#4f8ef7}\
 .tsync-err{color:#ff6b8a;font-size:11.5px;min-height:16px;margin-bottom:8px}\
 .tsync-card [hidden]{display:none!important}\
-.tsync-or{margin:12px 0;text-align:center;font-size:12px;color:rgba(232,238,248,.62)}\
+.tsync-or{margin:6px 0 2px;text-align:center;font-size:12px;color:rgba(232,238,248,.62)}\
 .tsync-btns{display:flex;flex-direction:column;gap:8px}\
 .tsync-btn{width:100%;padding:11px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.13);\
 background:rgba(255,255,255,.04);color:#e8eef8;font-size:13px;font-weight:500;cursor:pointer;\
@@ -1371,6 +1474,15 @@ font-family:inherit;transition:background .15s,border-color .15s;text-align:cent
 .tsync-btn:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.25)}\
 .tsync-primary{background:#4f8ef7;border-color:#4f8ef7;color:#fff}\
 .tsync-primary:hover{background:#3d7ce8;border-color:#3d7ce8}\
+.tsync-btn[aria-busy=true]{display:flex;align-items:center;justify-content:center;gap:10px;cursor:progress}\
+.tsync-spin{width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:tsync-turn .8s linear infinite}\
+@keyframes tsync-turn{to{transform:rotate(1turn)}}\
+@media(prefers-reduced-motion:reduce){.tsync-spin{animation-duration:3s}}\
+.tsync-choice{display:flex;flex-direction:column;gap:2px;padding:13px 16px;text-align:left}\
+.tsync-choice b{font-size:15px;font-weight:600}\
+.tsync-choice span{font-weight:400;font-size:13px;line-height:1.4;opacity:.78}\
+.tsync-pair{flex-direction:row}\
+.tsync-pair .tsync-btn{flex:1;min-width:0}\
 .tsync-danger{color:#ff6b8a;border-color:rgba(255,107,138,.3);background:rgba(255,107,138,.06)}\
 .tsync-danger:hover{background:rgba(255,107,138,.12);border-color:rgba(255,107,138,.5)}\
 .tsync-note{font-size:12px;color:rgba(232,238,248,.66);line-height:1.55;margin-top:14px}\
@@ -1452,7 +1564,7 @@ margin-left:8px;cursor:pointer;padding:3px;order:1}\
     var when = state.lastPushAt || state.lastPullAt;
     var whenText = when ? new Date(when).toLocaleString(undefined, { hour: 'numeric', minute: '2-digit', month: 'short', day: 'numeric' }) : null;
     overlay(
-      '<div class="tsync-title">Sync status</div>' +
+      '<div class="tsync-title">Sync</div>' +
       '<div class="tsync-body"><b>' + (LABEL[state.status] || state.status) + '</b>' + (q ? ' · ' + q + ' pending' : '') +
         (state.google ? ' · Google' : '') +
         (whenText ? '<br>Last synced ' + whenText : '') +
@@ -1462,43 +1574,44 @@ margin-left:8px;cursor:pointer;padding:3px;order:1}\
         '<button class="tsync-btn tsync-primary" id="tsync-now">Sync now</button>' +
         '<button class="tsync-btn" id="tsync-link" hidden>Connect Google to this account</button>' +
         '<button class="tsync-btn" id="tsync-logout-others">Log out other devices</button>' +
-        '<button class="tsync-btn tsync-danger" id="tsync-logout">Log out — stop syncing this device</button>' +
+        '<button class="tsync-btn tsync-danger" id="tsync-logout">Log out of this device</button>' +
         '<button class="tsync-btn" id="tsync-close">Close</button>' +
       '</div>' +
-      '<div class="tsync-note">Logging out keeps everything already on this device — it just stops sending or receiving updates, and turns off push notifications here too (they\'re delivered through this same account). Signing in again turns both back on. "Log out other devices" leaves this one signed in and syncing, but every other device on this account will need to sign in again.</div>',
+      '<div class="tsync-note">Logging out keeps your data on this device. Syncing and notifications stop here until you sign in again.</div>',
       function (root) {
         var linkBtn = root.querySelector('#tsync-link');
         // Google is the way back in, so an account without it says so first.
-        var needGoogle = state.google ? '' : '\n\nThis account isn\'t connected to Google yet. Press "Connect Google to this account" first, or you won\'t be able to sign back in to it.';
+        var needGoogle = state.google ? '' : '<br><br><b>Connect Google to this account first.</b> Without it you can\'t sign back in.';
         if (state.userId && !state.google) googleReady().then(function (on) { linkBtn.hidden = !on; });
         linkBtn.addEventListener('click', async function () {
-          linkBtn.disabled = true;
+          googleBusy(linkBtn, true);
           try { await startGoogle(); }
-          catch (e) { warn('connecting Google failed', e); linkBtn.disabled = false; linkBtn.textContent = googleTrouble(e); }
+          catch (e) { warn('connecting Google failed', e); googleBusy(linkBtn, false); linkBtn.textContent = googleTrouble(e); }
         });
         root.querySelector('#tsync-now').addEventListener('click', function () { root.remove(); api.forceSync(); });
         root.querySelector('#tsync-close').addEventListener('click', function () { root.remove(); });
         root.querySelector('#tsync-logout-others').addEventListener('click', async function () {
-          if (!confirm('Log out every other device on this account?\n\nThis device stays signed in and syncing. Every other device that\'s open right now is logged out immediately. Closed ones are logged out the next time they open. Each will need to sign in again.' + needGoogle)) return;
-          var btn = this, original = btn.textContent;
+          if (!(await sure('Log out your other devices?', 'This device stays signed in. The others stop syncing until you sign in on them again.' + needGoogle, 'Log out others'))) return;
+          var btn = this;
           btn.disabled = true; btn.textContent = 'Logging out other devices…';
           try {
             var instant = await api.signOutOthers();
-            btn.textContent = instant ? 'Done — other devices logged out' : 'Done — others drop off within an hour';
+            btn.textContent = instant ? 'Done, other devices are logged out' : 'Done, the others log out within an hour';
           } catch (e) {
-            btn.disabled = false; btn.textContent = original;
-            alert('Could not log out other devices: ' + ((e && e.message) || e));
+            warn('logging out other devices failed', e);
+            btn.disabled = false; btn.textContent = 'Could not log them out. Try again';
           }
         });
         root.querySelector('#tsync-logout').addEventListener('click', async function () {
-          if (!confirm('Log out this device from sync?\n\nYour data stays right here. It stops syncing, and turns off push notifications on this device too, since they\'re delivered through the same account. Sign in again any time to turn both back on.' + needGoogle)) return;
+          if (!(await sure('Log out of this device?', 'Your data stays here. Syncing and notifications stop until you sign in again.' + needGoogle, 'Log out'))) return;
           root.remove();
           // Notifications are tied to this same account (see push-client.js) — clear that
           // subscription first, while still signed in, so nothing is left half-configured.
           try { if (window.TrackersPush && window.TrackersPush.prefs().enabled) await window.TrackersPush.disable(); } catch (_) {}
           await api.unpair();
         });
-      }
+      },
+      close
     );
   }
 

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ravel with sample data</title>
+<meta name="description" content="Know what to study, which classes you can miss, the marks you need to pass and what you can still spend today.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ravel">
+<meta property="og:title" content="Try Ravel with sample data">
+<meta property="og:description" content="Know what to study, which classes you can miss and the marks you need to pass. Try it with sample data, no sign-up.">
+<meta property="og:image" content="https://myravel.vercel.app/icons/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#060810">
+<style>
+html{background:#060810;color:#e8eef8;font:16px/1.5 system-ui,sans-serif}
+body{min-height:100vh;margin:0;display:grid;place-content:center;justify-items:center;gap:16px}
+i{width:28px;height:28px;border-radius:50%;border:3px solid rgba(143,180,255,.25);border-top-color:#8fb4ff;animation:t .8s linear infinite}
+a{color:#8fb4ff}
+@keyframes t{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){i{animation-duration:3s}}
+</style>
+</head>
+<body>
+<i aria-hidden="true"></i>
+<div role="status">Opening the sample</div>
+<noscript><a href="/">Open Ravel</a></noscript>
+<script>
+// A short address for the sample, for posts and messages.
+(function () {
+  var root = location.pathname.replace(/sample(\/(index\.html)?)?$/, ''), gone = false;
+  function go() { if (!gone) { gone = true; location.replace(root + 'app.html#sample'); } }
+  if (!navigator.serviceWorker || !navigator.serviceWorker.controller) return go();
+
+  // A returning visitor may have an older Ravel stored, so the new one is fetched first.
+  setTimeout(go, 6000);
+  navigator.serviceWorker.getRegistration(root).then(function (reg) {
+    if (!reg) return go();
+    return reg.update().then(function () {
+      var fresh = reg.installing || reg.waiting;
+      if (!fresh) return go();
+      if (fresh.state === 'activated') return go();
+      fresh.addEventListener('statechange', function () { if (fresh.state === 'activated') go(); });
+    });
+  }).catch(go);
+})();
+</script>
+</body>
+</html>
