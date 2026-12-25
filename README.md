@@ -32,13 +32,11 @@ You choose which apps you see. You also set how long you study before a break, a
 - **Installable** on iPhone, Android and desktop as a web app.
 - **Plain HTML, CSS and JavaScript**, hosted on Vercel.
 
-## Run it yourself
+## For developers
 
-```bash
-npx serve .
-```
+You don't need to install anything to use Ravel, just [open the site](https://myravel.vercel.app).
 
-Then open the address it prints. Sync and reminders need your own Supabase project.
+If you want to run your own copy of the code, download it, run `npx serve .` in the folder and open the address it shows. Sync and reminders need your own Supabase project.
 
 ## About
 
