@@ -18896,7 +18896,7 @@ button.f03-grip:is(:hover,:focus-visible){opacity:1}
  .f03-check{margin:8px!important}
  .f03-side{gap:0}
  .f03-side .fx-btn{padding:0 10px!important;min-height:44px!important}
- .f03-row:not(.f03-lead) .f03-reason:nth-child(n+2){display:none!important}
+ .f03-row:not(.f03-lead) .f03-reason~.f03-reason{display:none!important}
  /* Phone rows: the title and its facts sit beside Play and More, and the reasons line takes the whole width under them. */
  .f03-row:not(.f03-lead):not(.open){display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;column-gap:10px;row-gap:0;align-items:start}
  .f03-row:not(.f03-lead):not(.open)>.grow{display:contents}
@@ -36439,6 +36439,7 @@ S.today={
  get:today,
  pick:key=>setToday('Picked for today',t=>{const r=key&&refOf(key);t.pick=r?{kind:r.kind,id:r.ref}:null},{toast:false}),
  notNow:key=>setToday('Hidden for today',t=>{t.notNow=[...t.notNow.filter(x=>x.id!==key),refOf(key)];if(t.pick&&t.pick.kind+':'+t.pick.id===key)t.pick=null}),
+ bringBack:key=>setToday('Back for today',t=>{t.notNow=t.notNow.filter(x=>x.id!==key)}),
  pin:(key,index=0)=>setToday('Order changed for today',t=>{t.pins=t.pins.filter(x=>x.id!==key);t.pins.splice(index,0,refOf(key))}),
  unpin:key=>setToday('Order restored',t=>{t.pins=t.pins.filter(x=>x.id!==key)})
 }
@@ -47383,9 +47384,9 @@ const categoriesOf=(kind,now)=>{const list=CATEGORY_SETS[kind]||CATEGORIES;retur
 const LISTS=[['study','Study'],['other','Other'],['shopping','Money'],['all','All']]
 const MONEY='Money is filled by the Money app. Add and change its items there.'
 const STATUS=[['open','Open','Everything still to do'],['today','Today','The due date is today'],['overdue','Overdue','Due before today, or at a set time today that has passed'],['urgent','Urgent','High priority, or due today or earlier'],['undated','No date','Open without a due date'],
- ['stale','Open over a week','Added more than a week ago'],['notdone','Not done','Marked not done'],['done','Finished','Ticked off'],['all','All tasks','Open, not done and finished']]
+ ['stale','Open over a week','Added more than a week ago'],['notdone','Not done','Tasks you marked not done. The ones set to Not today come back to Open tomorrow'],['done','Finished','Ticked off'],['all','All tasks','Open, not done and finished']]
 const meaning=id=>STATUS.find(x=>x[0]===id)?.[2]||''
-const SORTS=[['rank','Best next'],['due','Due date'],['priority','Priority'],['subject','Subject'],['newest','Newest'],['mine','Your order']]
+const SORTS=[['due','Due date'],['rank','Best next'],['priority','Priority'],['subject','Subject'],['newest','Newest'],['mine','Your order']]
 const wide=matchMedia('(min-width:820px)')
 const cap=s=>s?s[0].toUpperCase()+s.slice(1):''
 /** @param {string} id */
@@ -47405,7 +47406,7 @@ const did=(list,word)=>list.length===1?quoted(list[0])+' '+word:list.length+' ta
 
 // ---------- Preferences ----------
 
-const prefs=()=>{const p=S.read(PREFS,{});return{sort:'rank',views:[],hintSeen:false,...p,last:{...p.last},weights:{...S.taskWeights,...p.weights},switches:{ranking:true,estimates:true,overdue:true,...p.switches}}}
+const prefs=()=>{const p=S.read(PREFS,{});return{sort:'due',views:[],hintSeen:false,...p,last:{...p.last},weights:{...S.taskWeights,...p.weights},switches:{ranking:true,estimates:true,overdue:true,...p.switches}}}
 const savePrefs=fn=>{const p=structuredClone(S.read(PREFS,{}));fn(p);S.write(PREFS,p)}
 const setPrefs=(label,fn,options)=>{const r=S.undo.run(label,()=>savePrefs(fn),options);paint();return r}
 // The hint matters less than the row, so a full browser only keeps it for the next visit.
@@ -47575,10 +47576,12 @@ const settle=fresh=>{
 }
 const drifted=(shown,fresh)=>['next','later'].some(g=>{const f=fresh.filter(r=>r.group===g);return shown.filter(r=>r.group===g).some((r,i)=>r!==f[i])})
 const reorder=()=>{frozen=null}
-const byDue=(a,b)=>(dueStamp(a)||'9').localeCompare(dueStamp(b)||'9')
+// Within a day, an exact time and the start of a part of the day share one order. Tasks without either come last.
+const dayMin=t=>t.dueTime?+t.dueTime.slice(0,2)*60+ +t.dueTime.slice(3,5):(t.dueWindow&&window.DayParts?.get(t.dueWindow)?.from)??1440
+const byDue=(a,b)=>(a.dueDate||'9').localeCompare(b.dueDate||'9')||(a.dueDate?dayMin(a)-dayMin(b):0)
 const level=t=>({High:0,Medium:1,Low:2})[normalizedTaskPriority(t.priority)]
 const SORTERS={
- due:byDue,priority:(a,b)=>level(a)-level(b)||byDue(a,b),
+ due:(a,b)=>byDue(a,b)||level(a)-level(b),priority:(a,b)=>level(a)-level(b)||byDue(a,b),
  subject:(a,b)=>String(a.subject).localeCompare(String(b.subject))||byDue(a,b),
  newest:(a,b)=>(born(b)||0)-(born(a)||0),mine:()=>0
 }
@@ -47592,12 +47595,16 @@ let openId=null,bannerAll=false,holding=false,sheet=null,progressOpen=false,show
 const moves={}
 // Only the due date puts a task under Today. A ritual keeps its own day, which can run past midnight.
 window.todoInToday=(t,today)=>t.ritual?t.ritual.date===ritDayOf(t):t.dueDate===today
+// A task set to Not today waits under Not done and comes back to Open tomorrow.
+let awayAt='',awaySet=new Set()
+const away=t=>{const at=S.version()+'|'+localDate();if(awayAt!==at){awayAt=at;awaySet=new Set(S.today.get().notNow.map(x=>x.id))}return awaySet.has('task:'+t.id)}
+const here=t=>live(t)&&!away(t)
 const statusTest={
- open:live,today:t=>live(t)&&todoInToday(t,localDate()),overdue:late,urgent,undated:t=>live(t)&&!t.dueDate,stale,
- notdone:t=>!!t.notDone&&!t.completed&&!t.archived,done:t=>!!t.completed&&!t.archived,all:t=>!t.archived
+ open:here,today:t=>here(t)&&todoInToday(t,localDate()),overdue:t=>late(t)&&!away(t),urgent:t=>urgent(t)&&!away(t),undated:t=>here(t)&&!t.dueDate,stale:t=>stale(t)&&!away(t),
+ notdone:t=>isOpen(t)&&(!!t.notDone||away(t)),done:t=>!!t.completed&&!t.archived,all:t=>!t.archived
 }
 const matches=(t,v=view)=>{
- if(v.list!=='all'&&listOf(t)!==v.list||!(statusTest[v.status]||live)(t))return false
+ if(v.list!=='all'&&listOf(t)!==v.list||!(statusTest[v.status]||here)(t))return false
  if(v.subjectId&&(subjectId(t)||'s-other')!==v.subjectId)return false
  if(v.priority&&normalizedTaskPriority(t.priority)!==v.priority)return false
  return hasWords(t,v.q)
@@ -48099,14 +48106,15 @@ function rowHtml(t,r,lead){
  if(n)meta.push('<span>'+steps(t).filter(s=>s.completed).length+' of '+plural(n,'step')+'</span>')
  else if(+t.progress)meta.push('<span>'+Math.round(t.progress)+'%</span>')
  if(plan)meta.push(K.badge('Planned '+(plan[0].date===localDate()?P.clock(plan[0].start):dayText(plan[0].date)),'good'))
- const tags=[t.isFocusTodo&&K.badge('Main focus','good'),t.pinned&&K.badge('Pinned'),r?.placed&&'<span class="f03-wait">'+K.badge('Placed by you')+(bulkMode?'':btn('unplace','Reset',{kind:'quiet',attrs:{'aria-label':'Reset the place of '+title}}))+'</span>',r?.notToday&&K.badge('Not today'),t.notDone&&!done&&K.badge('Not done','warn'),waitChip(t)].filter(Boolean).join('')
+ const tags=[t.isFocusTodo&&K.badge('Main focus','good'),t.pinned&&K.badge('Pinned'),r?.placed&&'<span class="f03-wait">'+K.badge('Placed by you')+(bulkMode?'':btn('unplace','Reset',{kind:'quiet',attrs:{'aria-label':'Reset the place of '+title}}))+'</span>',!done&&away(t)&&K.badge('Not today'),t.notDone&&!done&&K.badge('Not done','warn'),waitChip(t)].filter(Boolean).join('')
+ const why=r&&!bulkMode?reasonHtml(r,inline&&!lock):'',choice=bulkMode||done?'':away(t)?btn('dotoday','Do today',{attrs:{'aria-label':'Do today. '+title}}):r?.group==='next'?btn('nottoday','Not today',{attrs:{'aria-label':'Not today. '+title}}):''
  const movable=inline&&!bulkMode&&!done&&(sortNow()==='rank'?r?.group==='next':sortNow()==='mine')
  const check=bulkMode?'<span class="f03-check pick'+(chosen?' on':'')+'" aria-hidden="true">'+(chosen?K.icon('check'):'')+'</span>':
   '<button type="button" class="f03-check'+(done?' on':'')+'" data-act="tick" aria-label="'+(done?'Reopen ':'Finish ')+esc(title)+'">'+K.icon('check')+'</button>'
  return'<li class="fx-row f03-row'+(lead?' f03-lead':'')+(open?' open':'')+(done?' done':'')+(chosen?' chosen':'')+'" tabindex="0" data-id="'+esc(t.id)+'" data-ref="task:'+esc(t.id)+'"'+(bulkMode?' role="option" aria-selected="'+chosen+'"':wide.matches?' aria-expanded="'+open+'"':'')+' aria-label="'+esc(title)+'">'+
   (movable?'<button type="button" class="f03-grip" data-handle aria-label="Move '+esc(title)+'. Drag, or press Alt and an arrow key">'+K.icon('equal')+'</button>':wide.matches&&!lead?'<i class="f03-grip" aria-hidden="true"></i>':'')+check+
   '<div class="grow">'+(lock||!inline?'<span class="title">'+esc(title)+'</span>':'<button type="button" class="title f03-title" data-edit="task:'+esc(t.id)+':title">'+esc(title)+'</button>')+
-  '<div class="fx-meta">'+meta.join('')+'</div>'+(tags?'<div class="f03-tags">'+tags+'</div>':'')+(r&&!bulkMode&&reasonsOf(r,inline&&!lock).length?'<div class="f03-reasons">'+reasonHtml(r,inline&&!lock)+'</div>':'')+'</div>'+
+  '<div class="fx-meta">'+meta.join('')+'</div>'+(tags?'<div class="f03-tags">'+tags+'</div>':'')+(choice||why?'<div class="f03-reasons">'+choice+why+'</div>':'')+'</div>'+
   (bulkMode?'':'<div class="f03-side">'+(done||lock?'':'<span class="f03-play">'+btn('play',lead?(on?nowRunning.paused?'Resume':'Pause':'Start'):'',{iconName:on&&!nowRunning.paused?'timer':'play',kind:lead?'primary':'quiet',attrs:{'aria-label':(on?nowRunning.paused?'Resume ':'Pause ':'Start ')+title}})+
    (inline?btn('timers','',{iconName:'chevron-down',kind:'quiet',attrs:{'aria-label':'Timer choices for '+title}}):'')+'</span>')+
    '<button type="button" class="fx-btn quiet small only f03-more-btn" data-more="task:'+esc(t.id)+'" aria-label="More actions for '+esc(title)+'">'+K.icon('ellipsis')+'</button></div>')+
@@ -48184,7 +48192,7 @@ function roomText(){
  return!d.gapMin?'no open time left today':d.freeMin>=d.gapMin?span(d.gapMin)+' free':S.targets.isRest(today)?'rest day, '+open:d.freeMin?span(d.freeMin)+' left of the '+limit+', '+open:limit+' already planned, '+open
 }
 function paintHead(fresh){
- const due=t=>late(t)||statusTest.today(t),all=todos.filter(due),n=all.length,past=all.filter(late).length,here=view.list==='all'?n:all.filter(t=>listOf(t)===view.list).length,scope=here===n?'':' in all lists'
+ const due=t=>statusTest.overdue(t)||statusTest.today(t),all=todos.filter(due),n=all.length,past=all.filter(late).length,here=view.list==='all'?n:all.filter(t=>listOf(t)===view.list).length,scope=here===n?'':' in all lists'
  const work=fresh.filter(r=>due(r.task)).reduce((n,r)=>n+P.left(r.task),0),room=roomText()
  put(part('head'),K.head('Tasks',{sub:n?plural(n,'task')+' due by tonight'+scope+(past?past===n?', all overdue':', '+past+' overdue':'')+'. '+span(work)+' of work, '+room:'Nothing is due today. '+cap(room),
   actionsHtml:K.button('Fit today',{iconName:'calendar-check',attrs:{'data-act':'fit'}})+'<button type="button" class="fx-btn quiet f03-tools" data-act="tools" aria-haspopup="menu"><span>Tools</span>'+K.icon('chevron-down')+'</button>'}))
@@ -48201,7 +48209,7 @@ setInterval(()=>{if(!visible()||!nowRunning)return;const n=host.querySelector('[
 let proposed={key:'',by:{}}
 const overdueList=()=>{
  const today=localDate(),off=new Set(S.links.all().filter(l=>l.off&&(!l.until||l.until>=today)).map(l=>l.key))
- return todos.filter(t=>late(t)&&!hub(t)&&!off.has('overdue:'+t.id)).sort(byDue)
+ return todos.filter(t=>statusTest.overdue(t)&&!hub(t)&&!off.has('overdue:'+t.id)).sort(byDue)
 }
 // A task with a set time that has passed would still be overdue today.
 const firstMove=t=>timePassed(t)?add(localDate(),1):localDate()
@@ -48231,13 +48239,13 @@ const explain=html=>html.replace(/data-status="(\w+)"/g,(all,id)=>all+' title="'
 function paintBar(p,rank,fresh){
  const count=v=>todos.filter(t=>matches(t,{...view,...v})).length,open={status:'open',subjectId:'',priority:'',q:''}
  const lists=LISTS.map(([id,label])=>({id,label,count:todos.filter(t=>matches(t,{...open,list:id})).length})).filter(x=>x.id!=='shopping'||x.count||view.list==='shopping')
- const quick=['open','today','overdue','urgent'],sort='Sort: '+SORTS.find(x=>x[0]===sortNow())[1]
+ const quick=['open','today','overdue','urgent',count({status:'notdone'})&&'notdone'],sort='Sort: '+SORTS.find(x=>x[0]===sortNow())[1]
  const active=[view.status!=='open',view.subjectId,view.priority].filter(Boolean).length
  const search='<input class="fx-input f03-search" id="f03Search" type="search" aria-label="Search tasks" placeholder="Search tasks" value="'+esc(view.q)+'">'
  const views=p.views.map(v=>'<button type="button" class="fx-btn small" data-act="useview" data-view="'+esc(v.id)+'" aria-pressed="'+(JSON.stringify({...view,...v.filters})===JSON.stringify(view))+'">'+esc(v.name)+'</button>').join('')
  put(part('bar'),wide.matches?
   '<div class="f03-bar">'+K.seg('list',lists,view.list,'List')+search+btn('select',bulkMode?'Cancel select':'Select',{iconName:'list-checks',attrs:{'aria-pressed':String(bulkMode)}})+'</div>'+
-  '<div class="f03-bar">'+explain(K.seg('status',STATUS.filter(x=>quick.includes(x[0])||x[0]===view.status).map(([id,label])=>({id,label,count:id==='overdue'||id==='today'?count({status:id}):null})),view.status,'Status'))+
+  '<div class="f03-bar">'+explain(K.seg('status',STATUS.filter(x=>quick.includes(x[0])||x[0]===view.status).map(([id,label])=>({id,label,count:['overdue','today','notdone'].includes(id)?count({status:id}):null})),view.status,'Status'))+
   btn('statusmenu','More status',{kind:'quiet'})+btn('subjectmenu',subjectName(),{iconName:'book-open',kind:view.subjectId?'f03-set':'quiet'})+btn('prioritymenu',view.priority?view.priority+' priority':'Any priority',{kind:view.priority?'f03-set':'quiet'})+btn('sort',sort,{kind:'quiet'})+views+btn('views','Views',{kind:'quiet'})+(filtered()?btn('clear','Clear filters',{kind:'quiet'}):'')+'</div>':
   '<div class="f03-bar">'+search+btn('filters',active?'Filter ('+active+')':'Filter')+btn('select',bulkMode?'Cancel':'Select')+'</div>'+(views?'<div class="f03-bar" data-scroll="views">'+views+'</div>':''))
  mirror()
@@ -48269,9 +48277,14 @@ function archiveNote(){
  const n=view.q?inArchive(view.q).length:0
  return n?'<p class="f03-fold fx-note">'+plural(n,'archived task')+(n===1?' matches ':' match ')+btn('archfind','Open archive',{iconName:'archive'})+'</p>':''
 }
+// The phone has no status tabs, so the list itself leads to the tasks left for later.
+function leftNote(){
+ const n=view.status==='open'&&!wide.matches?todos.filter(t=>matches(t,{...view,status:'notdone'})).length:0
+ return n?'<div class="f03-fold">'+btn('shownotdone','Not done ('+n+')',{iconName:'chevron-right'})+'</div>':''
+}
 function paintList(p,rank,fresh,list){
  const hint=!p.hintSeen&&todos.some(isOpen)?'<p class="f03-first">Tap a row to open it. Tap ✓ to finish it. '+btn('hint','Got it',{kind:'quiet'})+'</p>':''
- const fold=folded(list),inFold=new Set(fold),after=doneFold(fold)+archiveNote(),money=view.list==='shopping'?'<p class="fx-note f03-money">'+esc(MONEY)+'</p>':''
+ const fold=folded(list),inFold=new Set(fold),after=leftNote()+doneFold(fold)+archiveNote(),money=view.list==='shopping'?'<p class="fx-note f03-money">'+esc(MONEY)+'</p>':''
  list=list.filter(t=>!inFold.has(t))
  if(!list.length){
   const html=filtered()?fold.length&&view.status==='all'?'':K.empty(emptyText(),(view.q&&(view.list!=='all'||view.subjectId||view.priority||!fold.length)&&todos.some(t=>matches(t,{list:'all',status:'all',subjectId:'',priority:'',q:view.q}))?K.button('Search all lists',{kind:'primary',attrs:{'data-act':'everywhere'}}):'')+K.button('Clear filters',{attrs:{'data-act':'clear'}}),'search'):
@@ -48285,10 +48298,11 @@ function paintList(p,rank,fresh,list){
   return put(part('list'),hint+money+(about?'<p class="fx-note f03-about">'+esc(about)+'</p>':'')+
    group('Do next',"",next,'next',r=>rowHtml(r.task,r,r===lead&&!bulkMode),(moved?btn('update','Update order',{iconName:'zap'}):'')+btn('why','Why this order',{kind:'quiet'}))+
    group('Waiting','Another task comes first',g('waiting'),'waiting',r=>rowHtml(r.task,r))+
-   group('Later','No date soon',g('later'),'later',r=>rowHtml(r.task,r))+
+   group('Later','No date soon',g('later').filter(r=>!r.notToday),'later',r=>rowHtml(r.task,r))+
+   group('Not today','Back in Open tomorrow',g('later').filter(r=>r.notToday),'later',r=>rowHtml(r.task,r))+
    group('Decided','Finished or marked not done',rest,'flat',t=>rowHtml(t,null)).replace('data-rows','data-static')+after)
  }
- const sort=SORTERS[sortNow()]||byDue,sorted=v.list.filter(t=>!inFold.has(t)).map((t,i)=>({t,i})).sort((a,b)=>+!!a.t.completed-+!!b.t.completed||(sortNow()==='mine'?+!!b.t.pinned-+!!a.t.pinned:0)||(view.status==='done'?byFinish(a.t,b.t):0)||sort(a.t,b.t)||a.i-b.i).map(x=>x.t)
+ const sort=SORTERS[sortNow()]||byDue,sorted=v.list.filter(t=>!inFold.has(t)).map((t,i)=>({t,i})).sort((a,b)=>+!!a.t.completed-+!!b.t.completed||(['mine','due'].includes(sortNow())?+!!b.t.pinned-+!!a.t.pinned:0)||(view.status==='done'?byFinish(a.t,b.t):0)||sort(a.t,b.t)||a.i-b.i).map(x=>x.t)
  put(part('list'),hint+money+group(STATUS.find(x=>x[0]===view.status)[1],(about?about+'. ':'')+(view.status==='done'?'Latest first':'Sorted by '+SORTS.find(x=>x[0]===sortNow())[1].toLowerCase()),sorted,'flat',t=>rowHtml(t,v.by.get(t.id)))+after)
 }
 function paintBulk(){
@@ -48307,7 +48321,7 @@ function paintFoot(){
 function reveal(id){
  const t=find(id);if(!t)return gone()
  if(t.archived){showArchiveSheet({id});return}
- if(!matches(t))Object.assign(view,{list:listOf(t),status:t.completed?'done':t.notDone?'notdone':'open',subjectId:'',priority:'',q:''})
+ if(!matches(t))Object.assign(view,{list:listOf(t),status:t.completed?'done':statusTest.notdone(t)?'notdone':'open',subjectId:'',priority:'',q:''})
  if(t.completed)showDone=true
  for(const k of Object.keys(shown))shown[k]=Math.max(shown[k],todos.length)
  openRow(id)
@@ -48464,7 +48478,12 @@ function whySheet(id){
 // The row moves down the page, so focus stays at its old place in the list.
 function notToday(id){
  const row=visible()&&rowOf(id),at=row?[...host.querySelectorAll('.f03-row')].indexOf(row):-1
- reorder();S.undo.run(quoted(find(id))+' hidden for today',()=>S.today.notNow('task:'+id));paint()
+ reorder();const label=quoted(find(id))+' hidden for today';S.undo.run(label,()=>S.today.notNow('task:'+id),{message:label+'. It is under Not done until tomorrow'});paint()
+ if(at>=0)land(at)
+}
+function doToday(id){
+ const row=visible()&&rowOf(id),at=row?[...host.querySelectorAll('.f03-row')].indexOf(row):-1
+ reorder();S.undo.run(quoted(find(id))+' is back for today',()=>S.today.bringBack('task:'+id));paint()
  if(at>=0)land(at)
 }
 const unplace=id=>{reorder();edit(id,n=>n+' is back in the suggested order',t=>{delete t.rankPin})}
@@ -48790,6 +48809,7 @@ const acts={
  place:(_,id)=>placeSheet(id),unplan:el=>P.removeBlock({date:el.dataset.date,id:el.dataset.block}),
  duplicate:(_,id)=>duplicate(id),focus:(_,id)=>setFocus(id),archive:(_,id)=>archive([find(id)]),delete:(_,id)=>remove(new Set([find(id)?.id])),
  fit:()=>fitSheet(),tools:el=>ui.menu(el,[{label:'Templates',run:templatesSheet},{label:'Archived tasks',run:()=>showArchiveSheet()},{label:'Order and weights',run:()=>whySheet()},{label:'Quick timer',detail:'15 to 90 minutes without a task',run:()=>ui.menu(host.querySelector('[data-act="tools"]'),[15,25,45,60,90].map(n=>({label:n+' minutes',run:()=>startPresetTimer(n)})),'Quick timer')}],'Tools'),
+ nottoday:(_,id)=>notToday(id),dotoday:(_,id)=>doToday(id),shownotdone:()=>setView({status:'notdone'}),
  bannerall:()=>{bannerAll=true;paint()},bannerless:()=>{bannerAll=false;paint()},moveall:()=>moveDates(overdueList()),
  move:(_,id)=>moveDates([find(id)]),drop:(_,id)=>archive([find(id)]),
  keep:(_,id)=>{S.undo.run(quoted(find(id))+' kept as it is until tomorrow',()=>S.links.dismiss('overdue:'+id,{until:localDate()}));paint()},
@@ -48838,7 +48858,7 @@ host.addEventListener('keydown',e=>{const el=/** @type {any} */(e.target);if(e.k
 S.actions.register('task',t=>{
  const lock=hub(t),id=t.id,rank=visible()&&(sortNow()==='mine'||sortNow()==='rank'&&rows().some(r=>r.task===t&&r.group==='next'))
  return[{label:'Open',detail:'See and change every detail',run:()=>reveal(id)},{label:t.completed?'Reopen':'Mark done',run:()=>finish(id)},!t.completed&&!lock&&{label:'Place in free time',run:()=>placeSheet(id)},
-  !t.completed&&{label:'Not today',run:()=>notToday(id)},!t.completed&&{label:t.notDone?'Clear not done':'Mark not done',run:()=>markNotDone(id)},
+  !t.completed&&(away(t)?{label:'Do today',run:()=>doToday(id)}:{label:'Not today',run:()=>notToday(id)}),!t.completed&&{label:t.notDone?'Clear not done':'Mark not done',run:()=>markNotDone(id)},
   !t.completed&&{label:t.pinned?'Unpin':'Pin to top',run:()=>pin(id)},!t.completed&&{label:t.isFocusTodo?'Remove main focus':'Make main focus',run:()=>setFocus(id)},
   rank&&!t.completed&&{label:'Move up',run:()=>nudge(id,-1)},rank&&!t.completed&&{label:'Move down',run:()=>nudge(id,1)},rank&&!t.completed&&{label:'Move to top',run:()=>nudge(id,'top')},
   {label:'Duplicate',run:()=>duplicate(id)},{label:t.archived?'Restore':'Archive',run:()=>archive([t],!t.archived)},{label:'Delete',danger:true,run:()=>remove(new Set([id]))}]
