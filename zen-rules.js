@@ -5,7 +5,7 @@
  * Zen Garden itself, so all three always agree on today's numbers.
  *
  * Three independent sources feed the same reward/penalty system, each worked out
- * from its own streak record — Zen/No PMO (zen_garden_data) and Sleep ≤7h
+ * from its own streak record — Zen (zen_garden_data) and Sleep ≤7h
  * (zen_sleep_data) use identical rules:
  *
  *   Following it (tended days in a row, counting today):
@@ -58,8 +58,12 @@
     try { var d = JSON.parse(localStorage.getItem(ZEN_KEY)); if (d && d.days) return d; } catch (_) {}
     return null;
   }
+  // Choosing the sleep hours alone starts no streak and no penalty. The first logged day does.
   function sleep() {
-    try { var d = JSON.parse(localStorage.getItem(SLEEP_KEY)); if (d && d.days) return d; } catch (_) {}
+    try {
+      var d = JSON.parse(localStorage.getItem(SLEEP_KEY));
+      if (d && d.days && (Object.keys(d.days).length || Object.keys(d.skipped || {}).length)) return d;
+    } catch (_) {}
     return null;
   }
 
@@ -144,8 +148,8 @@
     if (t) {
       return { src: 'zen', kind: 'reward', tier: t, days: s,
         freeDelta: t === 7 ? 60 : 30, nextDelta: t === 7 ? 60 : 0,
-        label: t === 7 ? '🌿 ' + s + '-day Zen streak — +1h free time and +1h on your first earned break'
-                       : '🌿 ' + s + '-day Zen streak — +30 min free time' };
+        label: t === 7 ? '🌿 ' + s + '-day habit streak — +1h free time and +1h on your first earned break'
+                       : '🌿 ' + s + '-day habit streak — +30 min free time' };
     }
     var floor = d.startDate && d.startDate > r.since ? d.startDate : r.since;
     var m = missRun(d, key, floor);
@@ -153,8 +157,8 @@
     if (t) {
       return { src: 'zen', kind: 'penalty', tier: t, days: m,
         freeDelta: t === 7 ? -60 : -30, nextDelta: t === 7 ? -60 : 0,
-        label: t === 7 ? '🥀 ' + m + ' days without Zen — free time cut to 0 and your first earned break cut by 1h'
-                       : '🥀 ' + m + ' days without Zen — free time cut by 30 min' };
+        label: t === 7 ? '🥀 ' + m + ' days without your habit — 1h less free time and your first earned break cut by 1h'
+                       : '🥀 ' + m + ' days without your habit — free time cut by 30 min' };
     }
     return null;
   }
@@ -174,7 +178,7 @@
     if (t) {
       return { src: 'sleep', kind: 'penalty', tier: t, days: m,
         freeDelta: t === 7 ? -60 : -30, nextDelta: t === 7 ? -60 : 0,
-        label: t === 7 ? '😵 ' + m + ' days oversleeping — free time cut to 0 and your first earned break cut by 1h'
+        label: t === 7 ? '😵 ' + m + ' days oversleeping — 1h less free time and your first earned break cut by 1h'
                        : '😵 ' + m + ' days oversleeping — free time cut by 30 min' };
     }
     return null;
@@ -190,7 +194,7 @@
     return { src: 'rituals', kind: v, tier: 7, days: 7, pct: t.pct, done: t.done, counted: t.counted,
       freeDelta: sign * REWARD7.free, nextDelta: sign * REWARD7.next,
       label: v === 'reward' ? '🧴 Rituals last week ' + t.pct + '% (' + t.done + '/' + t.counted + ') — +1h free time and +1h on your first earned break'
-                            : '🥀 Rituals last week ' + t.pct + '% (' + t.done + '/' + t.counted + ') — free time cut to 0 and your first earned break cut by 1h' };
+                            : '🥀 Rituals last week ' + t.pct + '% (' + t.done + '/' + t.counted + ') — 1h less free time and your first earned break cut by 1h' };
   }
   function total(p) { return p.freeDelta + p.nextDelta; }
 
@@ -256,7 +260,7 @@
   }
 
   /** For the panels in the Zen Garden and Rituals: where you stand and what's next.
-   *  Top-level fields stay Zen/No PMO, exactly as before — `sleep` carries the
+   *  Top-level fields stay Zen, exactly as before — `sleep` carries the
    *  same shape for the Sleep ≤7h streak. */
   function status() {
     var key = today(), r = rules();
@@ -281,7 +285,50 @@
              verdict: v, counts: counts, daysLeft: daysLeft, sinceMonday: r.since };
   }
 
+  /* ── Break times the person sets: study hours for a break, break length, free time a day ──
+     phub_gate_v1 = { set, study, brk, free, next: { from, ...changes that wait for tomorrow } }.
+     The daily bonus follows them. It needs 2 more hours of study and gives twice the break. */
+  var GATE_KEY = 'phub_gate_v1', GATE = { study: 2.5, brk: 60, free: 60 };
+  // Breaks opened after 3.5 hours before this date. Anyone with older data keeps that until they change it.
+  var GATE_SINCE = '2026-12-25', oldHand = false;
+  function wasHere() {
+    if (oldHand) return true;
+    var read = function (k) { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (_) { return {}; } };
+    var old = function (d) { return typeof d === 'string' && d < GATE_SINCE; };
+    var lib = read('phub_library');
+    return oldHand = old(read(RULES_KEY).since) || Object.keys(read(ZEN_KEY).days || {}).some(old) ||
+      (Array.isArray(lib) && lib.some(function (x) { return x && old(x.addedDate); }));
+  }
+  function gateSaved() {
+    var g = {};
+    try { g = JSON.parse(localStorage.getItem(GATE_KEY)) || {}; } catch (_) {}
+    var ok = function (o, k, lo, hi) { return o && typeof o[k] === 'number' && o[k] >= lo && o[k] <= hi; };
+    var out = { set: g.set || null, next: {} };
+    [['study', 0.5, 12], ['brk', 5, 240], ['free', 0, 240]].forEach(function (f) {
+      var due = g.next && g.next.from <= today(), k = f[0];
+      out[k] = due && ok(g.next, k, f[1], f[2]) ? g.next[k] : ok(g, k, f[1], f[2]) ? g[k] : k === 'study' && wasHere() ? 3.5 : GATE[k];
+      if (!due && ok(g.next, k, f[1], f[2])) out.next[k] = g.next[k];
+    });
+    return out;
+  }
+  function gate() {
+    var g = gateSaved();
+    return { study: g.study, brk: g.brk, free: g.free, bonus: g.study + 2, bonusBrk: g.brk * 2, next: g.next };
+  }
+  // A stricter change starts now. An easier one waits for tomorrow, except on the first day of setting it up.
+  function setGate(key, value) {
+    var before = localStorage.getItem(GATE_KEY), g = gateSaved(), day = today();
+    var easier = key === 'study' ? value < g.study : value > g.brk && key === 'brk' || value > g.free && key === 'free';
+    if (!g.set) g.set = day;
+    delete g.next[key];
+    if (easier && g.set !== day) g.next[key] = value; else g[key] = value;
+    if (Object.keys(g.next).length) g.next.from = add(day, 1); else delete g.next;
+    localStorage.setItem(GATE_KEY, JSON.stringify(g));
+    return { waits: easier && g.set !== day, undo: function () { if (before === null) localStorage.removeItem(GATE_KEY); else localStorage.setItem(GATE_KEY, before); } };
+  }
+
   window.ZenRules = {
+    gate: gate, setGate: setGate, gateAsk: function () { return !gateSaved().set && !wasHere(); },
     adjustments: adjustments, status: status, freeCap: freeCap, firstBreakCap: firstBreakCap,
     enabled: enabled, setEnabled: setEnabled, tier: tier, ritualWeek: ritualWeek
   };

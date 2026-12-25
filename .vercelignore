@@ -6,3 +6,4 @@ supabase-schema.sql
 supabase-push-schema.sql
 # local env files hold tokens — never serve them
 .env*
+supabase-limits.sql

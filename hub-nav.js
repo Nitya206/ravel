@@ -14,8 +14,8 @@
     {
       id: 'hub',
       file: 'index.html',
-      label: 'Trackers Hub',
-      short: 'HUB',
+      label: 'Ravel',
+      short: 'RAVEL',
       icon: '⬡',
       color: '#e2e8f0',
       rgb: '226,232,240',
@@ -23,47 +23,47 @@
     {
       id: 'study',
       file: 'Study-Schedule-Pro.html',
-      label: 'Tidy',
+      label: 'Study',
       short: 'STUDY',
       icon: '📚',
-      color: '#4f8ef7',
-      rgb: '79,142,247',
+      color: '#45d09e',
+      rgb: '69,208,158',
     },
     {
       id: 'proc',
       file: 'Procrastination-Hub.html',
-      label: 'Procrastination Tracker',
-      short: 'PROC',
+      label: 'Breaks',
+      short: 'BREAKS',
       icon: '⚡',
-      color: '#00d9f5',
-      rgb: '0,217,245',
+      color: '#35c6ef',
+      rgb: '53,198,239',
     },
     {
       id: 'zen',
       file: 'zen-garden-tracker.html',
-      label: 'Zen Garden',
-      short: 'ZEN',
+      label: 'Habits',
+      short: 'HABITS',
       icon: '🌿',
-      color: '#4ade80',
-      rgb: '74,222,128',
+      color: '#c1a0fb',
+      rgb: '193,160,251',
     },
     {
       id: 'rituals',
       file: 'rituals-tracker.html',
-      label: 'Rituals',
+      label: 'Care',
       short: 'CARE',
       icon: '🧴',
-      color: '#e3a79a',
-      rgb: '227,167,154',
+      color: '#fc947e',
+      rgb: '252,148,126',
     },
     {
       id: 'shopping',
       file: 'Shopping-List.html',
-      label: 'Budget',
-      short: 'BUDGET',
+      label: 'Money',
+      short: 'MONEY',
       icon: '💰',
-      color: '#f2b84b',
-      rgb: '242,184,75',
+      color: '#fabb41',
+      rgb: '250,187,65',
     },
   ];
 
@@ -74,17 +74,86 @@
   ───────────────────────────────────────── */
   const inShell = window.parent !== window && /^hub-app/.test(window.name);
   const toShell = (message) => window.parent.postMessage(message, '*');
+  // An app that still shows its sample opens in the Hub's practice copy. hub-demos.js keeps the list.
+  function sampled(href) {
+    if (window.hubGo) return '';
+    try {
+      const list = JSON.parse(localStorage.getItem('study_demos_v1')).sample;
+      return Array.isArray(list) && list.includes(fileOf(href)) ? href.replace(/^\.\//, '') : '';
+    } catch (_) { return ''; }
+  }
   function goTo(href) {
-    if (inShell) toShell({ hub: 'open', href });
+    const sample = sampled(href);
+    if (sample && currentId === 'hub' && window.hubDemos?.trial) { window.hubDemos.trial(sample); return; }
+    if (sample) href = 'index.html#sample=' + sample;
+    if (window.hubGo) window.hubGo(href);
+    else if (inShell) toShell({ hub: 'open', href });
     else location.href = href;
   }
+  window.hubOpen = goTo;
+  // Tidy counts as empty until the person enters something in it.
+  const OWN = ['study_subjects_v1', 'scheduleState_v4', 'todosState_v4', 'attendanceState_v1', 'exams_v1', 'marksState_v1', 'study_sessions_v1', 'studypro_v7_srs', 'studypro_v7_deadlines', 'quickNotes_v1', 'study_term_v1'];
+  const full = (v) => Array.isArray(v) ? v.length > 0 : !!v && typeof v === 'object' && Object.values(v).some(full);
+  window.hubTidyEmpty = () => !OWN.some((k) => { const raw = localStorage.getItem(k); try { return full(JSON.parse(raw)); } catch (_) { return !!raw; } });
+  // Opens the sample of this app alone. The other apps stay as they are.
+  window.hubSample = () => {
+    const file = APPS.find((a) => a.id === currentId).file;
+    try {
+      const v = JSON.parse(localStorage.getItem('study_demos_v1')) || {}, on = Array.isArray(v.sample) ? v.sample : [];
+      localStorage.setItem('study_demos_v1', JSON.stringify({ v: 1, seen: {}, shut: {}, ...v, sample: [...new Set([...on, file])] }));
+    } catch (_) { return; }
+    goTo(file);
+  };
   const fileOf = (href) => decodeURIComponent(href.split(/[?#]/)[0].replace(/^\.\//, ''));
+
+  /* ─────────────────────────────────────────
+     HIDDEN APPS
+     A person can keep only the apps they use. Hiding never touches an app's
+     data. The choice belongs to one device. index.html and app.html read the
+     same key.
+  ───────────────────────────────────────── */
+  const HIDE_KEY = 'hub_apps_v1';
+  function readHidden() {
+    try { const v = JSON.parse(localStorage.getItem(HIDE_KEY)); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; }
+  }
+  function hiddenApps() {
+    const list = Array.isArray(readHidden().hidden) ? readHidden().hidden : [];
+    const known = APPS.filter((a) => a.id !== 'hub' && list.includes(a.id)).map((a) => a.id);
+    return known.length < APPS.length - 1 ? known : [];
+  }
+  const visibleApps = () => { const off = hiddenApps(); return APPS.filter((a) => a.id !== 'hub' && !off.includes(a.id)); };
+  function saveHidden(hidden) {
+    const { ask, ...rest } = readHidden();
+    try { localStorage.setItem(HIDE_KEY, JSON.stringify({ ...rest, v: 1, hidden })); } catch (_) {}
+    appsChanged();
+  }
+  // At least one app is always left. Hiding the app on screen leads to the main window, which offers an undo.
+  const HID_KEY = 'hub_just_hid';
+  function hideApp(id, hide) {
+    if (hide && id === currentId) {
+      if (visibleApps().length < 2) return;
+      try { sessionStorage.setItem(HID_KEY, id); } catch (_) {}
+      saveHidden([...hiddenApps().filter((x) => x !== id), id]);
+      closeSwitcher(true);
+      goTo('index.html');
+      return;
+    }
+    const off = hiddenApps().filter((x) => x !== id && (!hide || x !== currentId));
+    saveHidden(hide && id !== currentId ? [...off, id] : off);
+  }
+  function appsChanged() {
+    drawSwitcher();
+    if (window.hubHideCards) window.hubHideCards();
+    if (window.TrackersPush && window.TrackersPush.replan) window.TrackersPush.replan();
+  }
 
   /* ─────────────────────────────────────────
      DETECT CURRENT APP
   ───────────────────────────────────────── */
   function detectApp() {
-    const f = decodeURIComponent(location.pathname.split('/').pop() || '');
+    let f = decodeURIComponent(location.pathname.split('/').pop() || '');
+    // The sample's practice copy has no address of its own, so its name carries the file.
+    if (/^(hub|tidy)-demo:/.test(window.name)) try { f = JSON.parse(window.name.slice(window.name.indexOf(':') + 1)).file || f; } catch (_) {}
     if (/Procrastination/i.test(f)) return 'proc';
     if (/Study/i.test(f)) return 'study';
     if (/zen/i.test(f)) return 'zen';
@@ -154,7 +223,7 @@
       { label: '📚 Library',      navFunc: 'navigateTo', navArg: 'library',     kind: 'section' },
       { label: '🌀 Mood Queue',   navFunc: 'navigateTo', navArg: 'moodqueue',   kind: 'section' },
       { label: '🗺️ Overview',    navFunc: 'navigateTo', navArg: 'overview',    kind: 'section' },
-      { label: '⚰️ Graveyard',   navFunc: 'navigateTo', navArg: 'graveyard',   kind: 'section' },
+      { label: '⚰️ Dropped',     navFunc: 'navigateTo', navArg: 'graveyard',   kind: 'section' },
       { label: '📋 Session Log',  navFunc: 'navigateTo', navArg: 'sessionlog',  kind: 'section' },
       { label: '⚙️ Settings',    navFunc: 'navigateTo', navArg: 'settings',    kind: 'section' },
       // Direct jump to Settings sub-sections (skips scrolling manually)
@@ -162,7 +231,6 @@
       { label: '⚙️ Settings — Library',   navFunc: 'navigateToSub', navArg: 'settings~settings-library',   kind: 'sub' },
       { label: '⚙️ Settings — Tasks',     navFunc: 'navigateToSub', navArg: 'settings~settings-tasks',     kind: 'sub' },
       { label: '⚙️ Settings — Budget',    navFunc: 'navigateToSub', navArg: 'settings~settings-budget',    kind: 'sub' },
-      { label: '⚙️ Settings — Audio',     navFunc: 'navigateToSub', navArg: 'settings~settings-audio',     kind: 'sub' },
       { label: '⚙️ Settings — Data Export/Import', navFunc: 'navigateToSub', navArg: 'settings~settings-data', kind: 'sub' },
     ],
     rituals: [
@@ -308,7 +376,7 @@
   function loadAllIndices() {
     const out = [];
     APPS.forEach((app) => {
-      if (app.id === 'hub') return;
+      if (app.id === 'hub' || (app.id !== currentId && hiddenApps().includes(app.id))) return;
       let hasValidIndex = false;
       try {
         const raw = localStorage.getItem('hub-idx-' + app.id);
@@ -355,7 +423,11 @@
   ───────────────────────────────────────── */
   const ACCENT = currentApp.color;
   const ACCENT_RGB = currentApp.rgb;
+  if (currentId !== 'study') document.documentElement.classList.add('hn-own', 'hn-for-' + currentId);
 
+  // The place of the icon in each app's own Apps button.
+  const APPS_BUTTON = '.hn-injected[aria-label="Apps"],.hn-apps-btn .bn-icon-wrap,[data-hub="switch"] .k,[data-hub="switch"]:not(:has(.k)),.hubnav-btn[onclick*="hubNavSwitch"] .hubnav-btn-icon,.icon-chip[onclick*="hubNavSwitch"]';
+  const U_MARK = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Crect x='2.5' y='2.5' width='19' height='19' rx='5.5'/%3E%3Cpath d='M8 7.5v5a4 4 0 0 0 8 0v-5'/%3E%3C/svg%3E")`;
   const css = /* css */ `
   #hn-root *{box-sizing:border-box;margin:0;padding:0}
   #hn-root,#hn-search-overlay{font-family:'Space Grotesk','Inter',system-ui,sans-serif}
@@ -397,7 +469,7 @@
 
   #hn-sw-popup{
     position:fixed;z-index:2147483641;
-    min-width:210px;
+    min-width:270px;
     max-height: calc(100vh - 40px);
     overflow-y: auto;
     background:rgba(8,10,18,.94);
@@ -454,8 +526,8 @@
 
   .hn-sw-divider{height:1px;background:rgba(255,255,255,.06);margin:5px 4px;}
   .hn-sw-section-label{
-    font-size:9px;letter-spacing:.18em;color:rgba(255,255,255,.25);
-    text-transform:uppercase;font-family:'JetBrains Mono',monospace;
+    font-size:11px;color:rgba(255,255,255,.62);
+    font-family:'Inter','Space Grotesk',system-ui,sans-serif;
     padding:4px 12px 2px;
   }
 
@@ -468,14 +540,144 @@
   }
   .hn-app-row:hover{background:rgba(255,255,255,.06);color:#fff;}
   .hn-app-row.hn-current{background:rgba(255,255,255,.04);cursor:default;pointer-events:none;}
-  .hn-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
   .hn-app-name{flex:1;font-size:12.5px;font-weight:500;}
   .hn-app-tag{
-    font-size:9px;letter-spacing:.14em;font-family:'JetBrains Mono',monospace;
+    text-transform:uppercase;
+    font-size:10.5px;letter-spacing:.08em;font-family:'JetBrains Mono',monospace;
     padding:2px 7px;border-radius:5px;
-    background:rgba(255,255,255,.06);color:rgba(255,255,255,.35);
+    background:rgba(255,255,255,.08);color:rgba(255,255,255,.66);
   }
+  /* An app's logo is the same in every app and in search, so it is found at a glance. */
+  .hn-glyph{display:block;flex:none;box-sizing:border-box;width:32px;height:32px;padding:7px;border-radius:9px;background:var(--app);color:#0b0f18;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);}
+  .hn-dot,.hn-picker-card .hn-r-ico{display:none;}
+  @media(max-width:700px){#bottom-nav>.hn-apps-btn{order:-1;}}
+  .hn-app-line{display:flex;align-items:center;gap:4px;}
+  .hn-app-line>.hn-app-row{flex:1;min-width:0;}
+  .hn-app-line>button{
+    flex:none;min-width:58px;min-height:32px;padding:0 10px;border-radius:9px;cursor:pointer;
+    border:1px solid transparent;background:transparent;color:rgba(255,255,255,.66);
+    font:500 11.5px/1 'Inter','Space Grotesk',system-ui,sans-serif;
+  }
+  .hn-app-line>.hn-demos{flex:1;text-align:left;}
+  .hn-app-line>button:hover{background:rgba(255,255,255,.08);color:#fff;}
+  .hn-app-line>button:focus-visible,.hn-app-row:focus-visible{outline:2px solid ${ACCENT};outline-offset:-2px;}
+  .hn-off>.hn-app-row{cursor:default;color:rgba(255,255,255,.6);}
+  .hn-off>.hn-app-row:hover{background:none;}
+  .hn-off>button{border-color:rgba(255,255,255,.2);color:#fff;}
+  @media(pointer:coarse){.hn-app-line>button{min-height:44px;}}
+  #hn-hid{position:fixed;z-index:2147483600;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;gap:6px;box-sizing:border-box;max-width:calc(100vw - 24px);padding:6px 6px 6px 18px;border:1px solid var(--hn-line,#303748);border-radius:16px;background:var(--hn-bg,#12151d);color:var(--hn-ink,#e7e9ee);box-shadow:0 14px 40px rgba(0,0,0,.45);font:500 14px/1.3 var(--hn-font,system-ui,sans-serif);}
+  #hn-hid button{min-width:64px;min-height:44px;padding:0 12px;border:0;border-radius:11px;background:none;color:var(--hn-go,#8fb4ff);font:600 14px/1 var(--hn-font,system-ui,sans-serif);cursor:pointer;}
+  #hn-hid button:hover{background:rgba(140,160,200,.14);}
+  #hn-hid button:focus-visible{outline:2px solid var(--hn-go,#8fb4ff);outline-offset:-2px;}
+
+  /* With every other app hidden, the Apps button shows a U. It opens the same menu.
+     An !important rule in the first layer beats each app's own styles. */
+  @layer reset {
+    .hn-solo :is(${APPS_BUTTON}){font-size:0!important;}
+    .hn-solo :is(${APPS_BUTTON})>svg{display:none!important;}
+    .hn-solo :is(${APPS_BUTTON})::before{
+      content:''!important;display:block!important;flex:none!important;width:20px!important;height:20px!important;background:currentColor!important;
+      -webkit-mask:${U_MARK} center/contain no-repeat!important;mask:${U_MARK} center/contain no-repeat!important;
+    }
+  }
+
   .hn-current .hn-app-tag{background:rgba(${ACCENT_RGB},.12);color:${ACCENT};}
+
+  /* ── EACH APP'S OWN LOOK ──
+     The Apps menu, the search, and the sync and notification windows take the colours and type of the app they open in.
+     The study app sets its own in appsmenu.css, for light and dark. */
+  .hn-for-hub{--hn-bg:radial-gradient(90% 70% at 12% 0,rgba(79,142,247,.2),transparent 70%),radial-gradient(70% 60% at 95% 100%,rgba(74,222,128,.1),transparent 70%),#080b14;--hn-ink:#e8eef8;--hn-soft:#b9c5da;--hn-line:rgba(143,180,255,.24);--hn-go:#8fb4ff;--hn-goink:#060810;--hn-font:'Space Grotesk',system-ui,sans-serif;--hn-title:600 18px/1.4 'Space Grotesk',system-ui,sans-serif;--hn-r:20px;--hn-ir:12px;}
+  .hn-for-proc{--hn-bg:radial-gradient(80% 60% at 100% 0,rgba(168,85,247,.24),transparent 70%),radial-gradient(70% 60% at 0 100%,rgba(0,229,255,.14),transparent 70%),#08081a;--hn-ink:#eef0ff;--hn-soft:#b4bfe6;--hn-line:rgba(100,200,255,.3);--hn-go:#00e5ff;--hn-goink:#06060f;--hn-font:'JetBrains Mono',ui-monospace,monospace;--hn-title:800 16px/1.4 'Orbitron',sans-serif;--hn-r:10px;--hn-ir:6px;}
+  .hn-for-zen{--hn-bg:linear-gradient(160deg,rgba(193,160,251,.1),transparent 50%),#19181f;--hn-ink:#e8e5df;--hn-soft:#bdb9b0;--hn-line:#393547;--hn-go:#c1a0fb;--hn-goink:#0f110f;--hn-font:'DM Sans',system-ui,sans-serif;--hn-title:400 23px/1.2 'Instrument Serif',Georgia,serif;--hn-r:16px;--hn-ir:10px;}
+  .hn-for-rituals{--hn-bg:linear-gradient(160deg,rgba(227,167,154,.13),transparent 50%),#170f13;--hn-ink:#f3ebe5;--hn-soft:#c2b3ad;--hn-line:rgba(243,228,220,.2);--hn-go:#e3a79a;--hn-goink:#1b1013;--hn-font:'Manrope',system-ui,sans-serif;--hn-title:italic 500 26px/1.15 'Cormorant Garamond',Georgia,serif;--hn-r:22px;--hn-ir:14px;}
+  .hn-for-shopping{--hn-bg:linear-gradient(160deg,rgba(242,184,75,.08),transparent 45%),#12151d;--hn-ink:#e7e9ee;--hn-soft:#a9b1c2;--hn-line:#303748;--hn-go:#f2b84b;--hn-goink:#17120a;--hn-font:'DM Sans',system-ui,sans-serif;--hn-title:700 18px/1.3 'DM Sans',system-ui,sans-serif;--hn-r:16px;--hn-ir:10px;}
+  .hn-own :is(#hn-sw-popup,#hn-search-box,.tsync-card,.tpush-card){background:var(--hn-bg);border:1px solid var(--hn-line);border-radius:var(--hn-r);color:var(--hn-ink);font-family:var(--hn-font);backdrop-filter:none;-webkit-backdrop-filter:none;}
+  .hn-own #hn-search-overlay{font-family:var(--hn-font);}
+  .hn-own .hn-sw-divider{background:var(--hn-line);}
+  .hn-own .hn-app-row{min-height:46px;box-sizing:border-box;padding:6px 8px;border-radius:var(--hn-ir);color:var(--hn-ink);}
+  .hn-own .hn-app-name{font-size:14px;}
+  .hn-own .hn-app-row.hn-current{background:color-mix(in srgb,var(--hn-go) 12%,transparent);}
+  .hn-own :is(.hn-app-row:not(.hn-current):hover,.hn-app-line>button:hover,.hn-result:hover,.hn-result.hn-focused){background:color-mix(in srgb,var(--hn-go) 10%,transparent);color:var(--hn-ink);}
+  .hn-own .hn-app-tag{padding:0 6px;background:none;color:var(--hn-soft);font:500 12px/1 var(--hn-font);letter-spacing:0;text-transform:none;}
+  .hn-own .hn-current .hn-app-tag{color:var(--hn-go);}
+  .hn-own .hn-app-line>button{border-radius:var(--hn-ir);color:var(--hn-soft);font:500 12.5px/1 var(--hn-font);}
+  .hn-own .hn-off>button{border-color:var(--hn-line);color:var(--hn-go);}
+  .hn-own :is(.hn-app-line>button,.hn-app-row):focus-visible{outline-color:var(--hn-go);}
+  .hn-own .hn-sw-section-label{color:var(--hn-soft);font-family:var(--hn-font);}
+  .hn-own #hn-s-inputrow{border-bottom-color:var(--hn-line);}
+  .hn-own #hn-s-inputrow svg{color:var(--hn-go);}
+  .hn-own #hn-s-input{border:0!important;background:none!important;box-shadow:none!important;color:var(--hn-ink);font-family:var(--hn-font);}
+  .hn-own #hn-s-input::placeholder{color:var(--hn-soft);}
+  .hn-own :is(#hn-s-esc,.hn-s-hint kbd){border-color:var(--hn-line);color:var(--hn-soft);font-family:var(--hn-font);}
+  .hn-own :is(.hn-r-group-label,.hn-r-app,.hn-s-hint,.hn-s-empty,.hn-s-empty strong,.hn-r-back-arrow){color:var(--hn-soft)!important;font-family:var(--hn-font);letter-spacing:0;text-transform:none;}
+  .hn-own .hn-r-group-label{font-size:12.5px;}
+  .hn-own .hn-r-app{font-size:12px;opacity:1;}
+  .hn-own .hn-result{border-radius:var(--hn-ir);}
+  .hn-own .hn-r-label{color:var(--hn-ink);font-size:14px;}
+  .hn-own #hn-s-footer{border-top-color:var(--hn-line);}
+  .hn-own :is(.tsync-title,.tpush-h){font:var(--hn-title);color:var(--hn-ink);}
+  .hn-own :is(.tsync-body,.tsync-or,.tsync-note,.tpush-sub,.tpush-row small){color:var(--hn-soft);}
+  .hn-own .tsync-body b{color:var(--hn-ink);}
+  .hn-own :is(.tsync-input,.tpush-num){border-color:var(--hn-line);border-radius:var(--hn-ir);font-family:inherit;}
+  .hn-own .tsync-input:focus{border-color:var(--hn-go);}
+  .hn-own :is(.tsync-btn,.tpush-btn){border-color:var(--hn-line);border-radius:var(--hn-ir);color:var(--hn-ink);}
+  .hn-own .tsync-btn.tsync-danger{color:#ff8fa6;}
+  .hn-own :is(.tsync-btn.tsync-primary,.tpush-btn.primary){border-color:transparent;background:var(--hn-go);color:var(--hn-goink);font-weight:600;}
+  .hn-own .tpush-row{border-color:var(--hn-line);}
+  .hn-own .tpush-sw[data-on="1"]{background:var(--hn-go);}
+
+  /* ── CHOOSE APPS (hub) ── */
+  .hn-choose{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;margin-left:8px;padding:0 16px;border-radius:100px;cursor:pointer;
+    border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:rgba(255,255,255,.78);
+    font:500 12px/1 'Space Grotesk','Inter',system-ui,sans-serif;white-space:nowrap;
+  }
+  @media(pointer:coarse){.hn-choose{min-height:44px;}}
+  @media(max-width:560px){.hn-choose{width:44px;margin-left:4px;padding:0;}.hn-choose span{display:none;}}
+  .hn-choose:hover{background:rgba(255,255,255,.1);color:#fff;}
+  .hn-chooser{
+    box-sizing:border-box;width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);margin:auto;padding:24px;overflow:auto;
+    border:1px solid rgba(255,255,255,.14);border-radius:22px;background:#10131d;color:#f2f5fa;
+    font-family:'Space Grotesk','Inter',system-ui,sans-serif;
+  }
+  .hn-chooser::backdrop{background:rgba(4,6,12,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);}
+  .hn-chooser h2{outline:none;margin:0 0 6px;font-size:21px;font-weight:600;line-height:1.25;color:inherit;}
+  .hn-chooser p{margin:0;font-size:14px;line-height:1.5;color:#b4bdcd;}
+  .hn-choices{display:grid;gap:8px;margin:18px 0 14px;}
+  .hn-choices button{
+    display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:9px 14px;border-radius:14px;cursor:pointer;text-align:left;
+    border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);color:inherit;font:inherit;
+  }
+  .hn-choices button:hover{background:rgba(255,255,255,.07);}
+  .hn-choices button>span{flex:1;min-width:0;}
+  .hn-choices b{display:block;font-size:15px;font-weight:600;}
+  .hn-choices small{display:block;font-size:12.5px;line-height:1.4;color:#b4bdcd;}
+  .hn-glyph.hn-mark{padding:0;border-radius:0;box-shadow:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024'%3E%3Cdefs%3E%3ClinearGradient id='a' gradientUnits='userSpaceOnUse' x1='34.000092884984795' y1='-159.9696552432068' x2='477.7051780322962' y2='-556.4848089993576'%3E%3Cstop offset='0' stop-color='%23ff3d6e'/%3E%3Cstop offset='0.5' stop-color='%23ff6a45'/%3E%3Cstop offset='1' stop-color='%23ffb04d'/%3E%3C/linearGradient%3E%3ClinearGradient id='h' gradientUnits='userSpaceOnUse' x1='-211.19934100317482' y1='-325.3399200303726' x2='49.6' y2='161.20000000000002'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='1' stop-color='%23e9e2d6'/%3E%3C/linearGradient%3E%3ClinearGradient id='s' gradientUnits='userSpaceOnUse' x1='34.000092884984795' y1='-159.9696552432068' x2='184.8598218350707' y2='-294.78480752029805'%3E%3Cstop offset='0' stop-color='%233a0d10' stop-opacity='0.75'/%3E%3Cstop offset='1' stop-color='%233a0d10' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='translate(512 512) scale(1.2271) translate(-133.3 216.2)'%3E%3Cpath d='M34 -160C226.2 -272.6 408.7 -426.6 477.7 -556.5' fill='none' stroke='url(%23a)' stroke-width='126' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M34 -160C226.2 -272.6 408.7 -426.6 477.7 -556.5' fill='none' stroke='url(%23s)' stroke-width='126' stroke-linecap='butt' stroke-linejoin='round'/%3E%3Cpath d='M-211.2 -325.3C-95.8 -292.3 -3.4 -226.9 102.8 -69.3A124 124 0 1 1 -56.3 -110.5C-27.4 -125.2 1.6 -141.1 30.4 -157.9' fill='none' stroke='url(%23h)' stroke-width='126' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;}
+  .hn-choices .hn-glyph{width:38px;height:38px;padding:8px;border-radius:11px;}
+  .hn-choices i{flex:none;width:22px;height:22px;box-sizing:border-box;border:2px solid rgba(255,255,255,.4);border-radius:7px;}
+  .hn-choices [aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 13%,transparent);}
+  .hn-choices [aria-pressed=true] i{border-color:var(--c);background:var(--c) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 8.5 3 3 6-7'/%3E%3C/svg%3E") center/16px no-repeat;}
+  .hn-c-do{position:sticky;bottom:-24px;display:flex;gap:8px;justify-content:flex-end;margin:14px -24px -24px;padding:12px 24px 24px;background:#10131d;}
+  .hn-c-do button{min-height:44px;padding:0 18px;border:1px solid rgba(255,255,255,.16);border-radius:12px;background:none;color:inherit;font:600 14.5px/1 'Space Grotesk','Inter',system-ui,sans-serif;cursor:pointer;}
+  .hn-c-do [data-sample]{margin-right:auto;padding:0 12px;border-color:transparent;color:#a9c5ff;}
+  @media(max-width:460px){.hn-c-do{flex-wrap:wrap;}.hn-c-do button{flex:1;}.hn-c-do [data-sample]{flex:1 0 100%;order:1;margin:0;}}
+  .hn-c-do [data-go]{background:#e8edf5;border-color:#e8edf5;color:#10131d;}
+  .hn-c-do [data-go]:disabled{background:#2a3040;border-color:#2a3040;color:#aab3c4;cursor:default;}
+  .hn-install{
+    box-sizing:border-box;width:min(400px,calc(100vw - 24px));margin:auto auto calc(16px + env(safe-area-inset-bottom,0px));padding:22px;
+    border:1px solid var(--line,rgba(255,255,255,.16));border-radius:22px;background:var(--panel,#10131d);color:var(--ink,#f2f5fa);
+    font-family:'Space Grotesk','InterPro','Inter',system-ui,sans-serif;
+  }
+  @media(min-width:700px){.hn-install{margin:auto;}}
+  .hn-install::backdrop{background:rgba(4,6,12,.7);}
+  .hn-install h2{margin:0 0 14px;font-size:19px;font-weight:600;line-height:1.3;color:inherit;}
+  .hn-install ol{display:grid;gap:14px;margin:0 0 16px;padding:0;list-style:none;}
+  .hn-install li{display:flex;align-items:center;gap:12px;font-size:15px;line-height:1.4;}
+  .hn-install li svg{flex:none;width:36px;height:36px;padding:8px;box-sizing:border-box;border-radius:11px;background:color-mix(in srgb,var(--blue,#8fb4ff) 16%,transparent);color:var(--blue,#8fb4ff);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+  .hn-install p{margin:0 0 16px;font-size:13.5px;line-height:1.45;opacity:.75;}
+  .hn-install button{display:block;width:100%;min-height:46px;border:0;border-radius:12px;background:var(--blue,#8fb4ff);color:var(--panel,#0c1220);font:600 15px/1 'Space Grotesk','InterPro','Inter',system-ui,sans-serif;cursor:pointer;}
+  .hn-install button:focus-visible{outline:2px solid currentColor;outline-offset:2px;}
+  .hn-chooser button:focus-visible,.hn-choose:focus-visible{outline:2px solid #fff;outline-offset:2px;}
 
   /* ── SEARCH OVERLAY ── */
   #hn-search-overlay{
@@ -505,7 +707,7 @@
     padding:10px 16px;
     border-bottom:1px solid rgba(255,255,255,.07);
   }
-  #hn-s-inputrow svg{color:rgba(255,255,255,.3);flex-shrink:0;}
+  #hn-s-inputrow svg{color:rgba(255,255,255,.62);flex-shrink:0;}
   #hn-s-input{
     flex:1;background:none;border:none;outline:none;
     color:#fff;font-size:16px;
@@ -513,10 +715,10 @@
     font-weight:400;
     caret-color:${ACCENT};
   }
-  #hn-s-input::placeholder{color:rgba(255,255,255,.22);}
+  #hn-s-input::placeholder{color:rgba(255,255,255,.58);}
   #hn-s-esc{
-    font-size:9.5px;letter-spacing:.1em;font-family:'JetBrains Mono',monospace;
-    color:rgba(255,255,255,.2);
+    font-size:11px;letter-spacing:.1em;font-family:'JetBrains Mono',monospace;
+    color:rgba(255,255,255,.58);
     border:1px solid rgba(255,255,255,.1);border-radius:6px;
     padding:4px 9px;flex-shrink:0;
   }
@@ -528,9 +730,9 @@
   #hn-s-results::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:2px;}
 
   .hn-r-group-label{
-    font-size:9px;letter-spacing:.2em;text-transform:uppercase;
+    font-size:11px;letter-spacing:.12em;text-transform:uppercase;
     font-family:'JetBrains Mono',monospace;
-    color:rgba(255,255,255,.22);
+    color:rgba(255,255,255,.58);
     padding:8px 12px 4px;
   }
 
@@ -543,25 +745,26 @@
   .hn-result:hover,.hn-result.hn-focused{background:rgba(255,255,255,.06);}
   .hn-r-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;}
   .hn-r-kind{
-    font-size:8px;font-weight:700;letter-spacing:.02em;
+    font-size:11px;font-weight:700;letter-spacing:.02em;
     font-family:'JetBrains Mono',monospace;flex-shrink:0;
     border-radius:4px;padding:1px 4px;line-height:1.4;
   }
   .hn-r-kind-s{color:rgba(255,255,255,.55);background:rgba(255,255,255,.08);}
-  .hn-r-kind-ss{color:rgba(255,255,255,.4);background:rgba(255,255,255,.05);}
+  .hn-r-kind-ss{color:rgba(255,255,255,.66);background:rgba(255,255,255,.05);}
   .hn-r-label{flex:1;font-size:13px;color:rgba(255,255,255,.8);font-weight:400;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .hn-r-app{
-    font-size:9px;letter-spacing:.14em;text-transform:uppercase;
-    font-family:'JetBrains Mono',monospace;opacity:.4;flex-shrink:0;
+    font-size:11px;letter-spacing:.06em;text-transform:uppercase;
+    font-family:'JetBrains Mono',monospace;opacity:.9;flex-shrink:0;
   }
 
+  .hn-r-ico{font-size:17px;line-height:1;flex-shrink:0;}
   .hn-picker-card{padding:13px;}
-  .hn-picker-card .hn-r-dot{width:7px;height:7px;}
+  .hn-picker-card .hn-r-dot{display:none;}
   .hn-picker-card .hn-r-label{font-size:14px;color:rgba(255,255,255,.88);}
 
-  .hn-back-row{color:rgba(255,255,255,.5);margin-bottom:2px;}
-  .hn-back-row .hn-r-label{color:rgba(255,255,255,.5);font-size:12px;}
+  .hn-back-row{color:rgba(255,255,255,.7);margin-bottom:2px;}
+  .hn-back-row .hn-r-label{color:rgba(255,255,255,.7);font-size:12px;}
   .hn-r-back-arrow{font-size:13px;flex-shrink:0;}
 
   .hn-r-indent{padding-left:34px;}
@@ -569,21 +772,21 @@
 
   .hn-s-empty{
     text-align:center;padding:36px 20px;
-    color:rgba(255,255,255,.22);font-size:13px;line-height:1.7;
+    color:rgba(255,255,255,.58);font-size:13px;line-height:1.7;
   }
-  .hn-s-empty strong{display:block;margin-bottom:6px;font-size:15px;color:rgba(255,255,255,.4);}
+  .hn-s-empty strong{display:block;margin-bottom:6px;font-size:15px;color:rgba(255,255,255,.66);}
 
   #hn-s-footer{
     padding:9px 20px;border-top:1px solid rgba(255,255,255,.05);
     display:flex;gap:18px;
   }
   .hn-s-hint{
-    font-size:10px;letter-spacing:.06em;color:rgba(255,255,255,.18);
+    font-size:11px;letter-spacing:.06em;color:rgba(255,255,255,.58);
     font-family:'JetBrains Mono',monospace;
     display:flex;align-items:center;gap:5px;
   }
   .hn-s-hint kbd{
-    font-family:inherit;font-size:9px;
+    font-family:inherit;font-size:11px;
     background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);
     border-radius:4px;padding:2px 5px;
   }
@@ -604,7 +807,7 @@
     .hn-result{ min-height:48px; }
     .hn-app-row{ min-height:48px; }
     #hn-s-footer{ display:none; }
-    #hn-sw-popup{ min-width:200px; border-radius:14px; }
+    #hn-sw-popup{ border-radius:14px; }
   }
   `;
 
@@ -625,36 +828,143 @@
   const swPopup = document.createElement('div');
   swPopup.id = 'hn-sw-popup';
 
-  // Hub row
-  const hubRow = document.createElement('a');
-  hubRow.className = 'hn-app-row' + (currentId === 'hub' ? ' hn-current' : '');
-  hubRow.href = 'index.html';
-  hubRow.innerHTML = `
-    <span class="hn-dot" style="background:#e2e8f0;box-shadow:0 0 7px rgba(226,232,240,.6)"></span>
-    <span class="hn-app-name">Trackers Hub</span>
-    <span class="hn-app-tag">${currentId === 'hub' ? 'HERE' : 'HOME'}</span>
-  `;
-  swPopup.appendChild(hubRow);
+  // Line icons for a page that styles the menu itself, as Tidy does in src/appsmenu.css.
+  const GLYPH = {
+    study: '<path d="M12 7v13M3 5.5h5.5A3.5 3.5 0 0 1 12 9a3.5 3.5 0 0 1 3.500-3.500H21V18h-6a3 3 0 0 0-3 2 3 3 0 0 0-3-2H3z"/>',
+    proc: '<path d="M13 2.500 4.500 13.500H11l-1 8 8.500-11H12z"/>',
+    zen: '<path d="M11 20A7 7 0 0 1 9.800 6.200C15.500 5 17 4.500 19 2c1 2 2 4.200 2 8 0 5.500-4.800 10-10 10zM3 21c0-3 1.900-5.400 5-6 2.500-.500 5-2 6-3"/>',
+    rituals: '<circle cx="12" cy="12" r="8.500"/><path d="m8.500 12.200 2.500 2.500 4.700-5.200"/>',
+    shopping: '<path d="M19.500 7.500V5a1.500 1.500 0 0 0-1.500-1.500H5a2 2 0 0 0 0 4h14a1.500 1.500 0 0 1 1.500 1.500v10A1.500 1.500 0 0 1 19 20.500H5a2 2 0 0 1-2-2v-13"/><path d="M16.500 14h.01"/>',
+  };
+  // Ravel's own mark, a ball of thread with one end loose. It is drawn with its tile on a 1024 grid.
+  const MARK = '<style>.rv-l{stroke:url(#rv-h)}@media(prefers-color-scheme:light){.rv-l{stroke:#1b1e29}}</style><defs><linearGradient id="rv-a" gradientUnits="userSpaceOnUse" x1="34.76940023097559" y1="-164.10555736601745" x2="461.889216033338" y2="-534.0488350961111"><stop offset="0" stop-color="#ff3d6e"/><stop offset="0.5" stop-color="#ff6a45"/><stop offset="1" stop-color="#ffb04d"/></linearGradient><linearGradient id="rv-h" gradientUnits="userSpaceOnUse" x1="-193.88319071295467" y1="-311.5766916442556" x2="51.2" y2="166.4"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e9e2d6"/></linearGradient><linearGradient id="rv-s" gradientUnits="userSpaceOnUse" x1="34.76940023097559" y1="-164.10555736601745" x2="179.9901376037788" y2="-289.8862717942493"><stop offset="0" stop-color="#3a0d10" stop-opacity="0.5"/><stop offset="1" stop-color="#3a0d10" stop-opacity="0"/></linearGradient></defs><g transform="translate(512 512) scale(1.2535) translate(-134.0 203.0)"><path d="M34.8 -164.1C222.8 -271.2 393.3 -405 461.9 -534" fill="none" stroke="url(#rv-a)" stroke-width="150" stroke-linecap="round" stroke-linejoin="round"/><path d="M34.8 -164.1C222.8 -271.2 393.3 -405 461.9 -534" fill="none" stroke="url(#rv-s)" stroke-width="150" stroke-linecap="butt" stroke-linejoin="round"/><path d="M-193.9 -311.6C-78.5 -278.5 -0.1 -229.1 106.1 -71.6A128 128 0 1 1 -58.1 -114C-28.2 -129.3 1.7 -145.3 31.1 -162" fill="none" class="rv-l" stroke-width="150" stroke-linecap="round" stroke-linejoin="round"/></g>';
+  const glyph = (app) => app.id === 'hub' ? `<svg class="hn-glyph hn-mark" viewBox="0 0 1024 1024" aria-hidden="true"></svg>` : `<svg class="hn-glyph" style="--app:${app.color}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GLYPH[app.id]}</svg>`;
 
-  // Divider
-  const div0 = document.createElement('div');
-  div0.className = 'hn-sw-divider';
-  swPopup.appendChild(div0);
+  const demoName = () => currentId === 'study' ? (window.Study && window.Study.demos && window.Study.demos.open ? 'Study' : '') : (window.hubDemos && window.hubDemos.name) || '';
 
-  // App rows
-  APPS.filter((a) => a.id !== 'hub').forEach((app) => {
-    const isCur = app.id === currentId;
-    const row = document.createElement('a');
-    row.className = 'hn-app-row' + (isCur ? ' hn-current' : '');
-    row.href = isCur ? '#' : app.file;
-    row.innerHTML = `
-      <span class="hn-dot" style="background:${app.color};box-shadow:0 0 7px rgba(${app.rgb},.55)${isCur ? '' : ';opacity:.55'}"></span>
-      <span class="hn-app-name">${app.label}</span>
-      <span class="hn-app-tag">${isCur ? 'HERE' : app.short}</span>
-    `;
-    if (!isCur) row.addEventListener('click', () => { if (!inShell) location.href = app.file; });
-    swPopup.appendChild(row);
+  // Every app has its own line. A hidden app stays listed, with a way back.
+  // With one app left, the hub has nothing to show, so its line goes too.
+  function drawSwitcher() {
+    const hidden = hiddenApps(), solo = visibleApps().length === 1;
+    document.documentElement.classList.toggle('hn-solo', solo && currentId !== 'hub');
+    document.querySelectorAll('.hn-injected[aria-label="Apps"]').forEach((b) => { b.title = solo ? 'Unhide apps' : 'Apps'; });
+    const dot = (app) => glyph(app);
+    const line = (app) => {
+      const cur = app.id === currentId, off = hidden.includes(app.id);
+      const name = `<span class="hn-app-name">${app.label}</span>`;
+      const button = off ? `<button type="button" data-hn-show="${app.id}" aria-label="Unhide ${app.label}">Unhide</button>` : `<button type="button" data-hn-hide="${app.id}" aria-label="Hide ${app.label}">Hide</button>`;
+      if (cur) return `<div class="hn-app-line"><a class="hn-app-row hn-current" href="#">${dot(app)}${name}<span class="hn-app-tag">Here</span></a>${app.id === 'hub' || solo ? '' : button}</div>`;
+      if (off) return `<div class="hn-app-line hn-off"><span class="hn-app-row">${dot(app)}${name}</span>${button}</div>`;
+      const hide = app.id === 'hub' ? '<span class="hn-app-tag">Home</span>' : '';
+      return `<div class="hn-app-line"><a class="hn-app-row" href="${app.file}">${dot(app)}${name}${hide}</a>` +
+        (hide ? '' : button) + '</div>';
+    };
+    const rest = APPS.filter((a) => a.id !== 'hub');
+    const shown = rest.filter((a) => a.id === currentId || !hidden.includes(a.id)), off = rest.filter((a) => !shown.includes(a));
+    swPopup.innerHTML = (solo && currentId !== 'hub' ? '' : line(APPS[0]) + '<div class="hn-sw-divider"></div>') + shown.map(line).join('') +
+      (off.length ? '<div class="hn-sw-divider"></div><div class="hn-sw-section-label">Hidden</div>' + off.map(line).join('') : '') +
+      // Study has its own demos. The other pages use hub-demos.js.
+      (demoName() ? `<div class="hn-sw-divider"></div><div class="hn-app-line"><button type="button" class="hn-demos" data-hn-demos>How ${demoName()} works</button></div>` : '') +
+      (window.hubDemos && window.hubDemos.name && window.hubDemos.trial && currentId === 'hub' ? '<div class="hn-app-line"><button type="button" class="hn-demos" data-hn-sample>Try with sample data</button></div>' : '') +
+      (installWay() ? '<div class="hn-app-line"><button type="button" class="hn-demos" data-hn-install>Install the app</button></div>' : '');
+  }
+  /* ── INSTALL ──
+     Android installs with one tap. On an iPhone a person adds the app from the Share menu, so they get the steps.
+     Nothing shows on a computer without an install offer, or once the app is installed. */
+  const INSTALL_KEY = 'hub_install_v1', UA = navigator.userAgent;
+  const isApple = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const offer = () => { try { return window.hubInstall || window.top.hubInstall || null; } catch (_) { return null; } };
+  function installWay() {
+    if (!/^https?:$/.test(location.protocol) || window.hubGo || /^(hub|tidy)-demo:|-standalone$/.test(window.name)) return '';
+    if (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) return '';
+    if (offer()) return 'tap';
+    // A link opened inside LinkedIn, Instagram and the like has no way to install.
+    const inside = /LinkedInApp|Instagram|FBAN|FBAV|Twitter|Snapchat|; wv\)/.test(UA) || (isApple && !/Safari\//.test(UA));
+    if (isApple) return inside ? 'inside' : /CriOS|EdgiOS|FxiOS/.test(UA) ? 'apple-other' : 'safari';
+    return /Android/.test(UA) ? (inside ? 'inside' : 'android') : '';
+  }
+  const SHARE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M8.5 6.5 12 3l3.5 3.5M8 10H6.5A1.5 1.5 0 0 0 5 11.5v8A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-8a1.5 1.5 0 0 0-1.5-1.5H16"/></svg>', ADD = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>', DOTS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3"/></svg>', DONE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+  const STEPS = {
+    safari: [[DOTS, 'Tap <b>•••</b> beside the address, then <b>Share</b>'], [ADD, 'Choose <b>Add to Home Screen</b>'], [DONE, 'Tap <b>Add</b>']],
+    'apple-other': [[SHARE, 'Tap <b>Share</b> beside the address'], [ADD, 'Choose <b>Add to Home Screen</b>'], [DONE, 'Tap <b>Add</b>']],
+    android: [[DOTS, 'Open the browser’s menu'], [ADD, 'Choose <b>Install</b> or <b>Add to Home screen</b>'], [DONE, 'Confirm']],
+    inside: [[DOTS, 'Open this app’s menu, at the top or bottom'], [SHARE, isApple ? 'Choose <b>Open in Safari</b> or <b>Open in browser</b>' : 'Choose <b>Open in Chrome</b> or <b>Open in browser</b>'], [ADD, 'Tap Install there']],
+  };
+  async function install() {
+    const way = installWay(), event = offer();
+    if (!way) return;
+    if (way === 'tap') {
+      try { window.hubInstall = window.top.hubInstall = null; } catch (_) {}
+      event.prompt();
+      const { outcome } = await event.userChoice;
+      if (outcome === 'accepted') closeInstall();
+      installChanged();
+      return;
+    }
+    if (document.querySelector('.hn-install')) return;
+    const box = document.createElement('dialog');
+    box.className = 'hn-install';
+    box.setAttribute('aria-labelledby', 'hn-install-title');
+    box.innerHTML = `<h2 id="hn-install-title">${way === 'inside' ? 'Open it in your browser first' : 'Add it to your Home Screen'}</h2>
+      <ol>${STEPS[way].map(([icon, text]) => `<li>${icon}<span>${text}</span></li>`).join('')}</ol>
+      ${way === 'safari' ? '<p>No ••• button? Share is at the bottom of the screen.</p>' : ''}
+      <button type="button">Got it</button>`;
+    const close = () => { box.close(); box.remove(); };
+    box.querySelector('button').addEventListener('click', close);
+    box.addEventListener('click', (e) => { if (e.target === box) close(); });
+    box.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
+    document.body.append(box);
+    box.showModal();
+  }
+  function closeInstall() { try { localStorage.setItem(INSTALL_KEY, JSON.stringify({ v: 1, closed: Date.now() })); } catch (_) {} }
+  // The card on the Hub shows until it is closed. The Apps menu keeps the way in.
+  function installChanged() {
+    drawSwitcher();
+    const slot = document.getElementById('hub-install');
+    if (!slot) return;
+    let closed = false;
+    try { closed = !!localStorage.getItem(INSTALL_KEY); } catch (_) {}
+    slot.hidden = closed || !installWay() || (!matchMedia('(pointer:coarse)').matches && !offer());
+    if (slot.hidden || slot.firstChild) return;
+    slot.innerHTML = '<p><b>Keep it on your phone</b> Opens full screen, like any other app.</p><button type="button" data-go>Install</button><button type="button" data-no aria-label="Close">✕</button>';
+    if (!matchMedia('(pointer:coarse)').matches) slot.querySelector('b').textContent = 'Keep it on this computer';
+    slot.querySelector('[data-go]').addEventListener('click', install);
+    slot.querySelector('[data-no]').addEventListener('click', () => { closeInstall(); installChanged(); });
+  }
+  window.addEventListener('hub-install', installChanged);
+  window.addEventListener('appinstalled', () => { closeInstall(); installChanged(); });
+
+  swPopup.addEventListener('click', (e) => {
+    if (e.target.closest('[data-hn-install]')) { e.preventDefault(); closeSwitcher(true); install(); return; }
+    if (e.target.closest('[data-hn-demos]')) { e.preventDefault(); closeSwitcher(true); if (currentId === 'study') window.Study.demos.open('app'); else window.hubDemos.open(); return; }
+    if (e.target.closest('[data-hn-sample]')) { e.preventDefault(); closeSwitcher(true); window.hubDemos.trial(); return; }
+    const b = e.target.closest('[data-hn-hide],[data-hn-show]');
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    const id = b.dataset.hnHide || b.dataset.hnShow;
+    hideApp(id, !!b.dataset.hnHide);
+    const next = swPopup.querySelector(`[data-hn-hide="${id}"],[data-hn-show="${id}"]`);
+    if (next) next.focus({ preventScroll: true });
   });
+  installChanged();
+  // The page a person lands on after hiding an app from inside it. With one app left, that app takes the main window's place.
+  function offerUndo() {
+    const left = visibleApps(), here = left.length === 1 ? left[0].id : 'hub';
+    let id = null;
+    try { id = sessionStorage.getItem(HID_KEY); if (id && here === currentId) sessionStorage.removeItem(HID_KEY); } catch (_) {}
+    const app = APPS.find((a) => a.id === id);
+    if (!app || here !== currentId || !hiddenApps().includes(id)) return;
+    document.getElementById('hn-hid')?.remove();
+    const bar = document.createElement('div');
+    bar.id = 'hn-hid'; bar.setAttribute('role', 'status');
+    bar.innerHTML = `<span>${app.label} is hidden</span><button type="button">Undo</button>`;
+    bar.querySelector('button').addEventListener('click', () => { hideApp(id, false); bar.remove(); });
+    document.body.appendChild(bar);
+    setTimeout(() => bar.remove(), 12000);
+  }
+  offerUndo();
+  window.addEventListener('pageshow', (e) => { if (e.persisted) { appsChanged(); offerUndo(); } });
+  window.addEventListener('storage', (e) => { if (e.key === HIDE_KEY || e.key === null) { appsChanged(); offerUndo(); } });
 
   // Switcher pill
   const swPill = document.createElement('div');
@@ -691,25 +1001,38 @@
     if (swTrigger) { swTrigger.setAttribute('aria-expanded', 'true'); swTrigger.setAttribute('aria-haspopup', 'dialog'); }
     swOpen = !swOpen;
     if (swOpen) {
+      drawSwitcher();
       const isMobile = window.innerWidth <= 1023;
-      if (isMobile) {
+      const from = swTrigger && swTrigger.getBoundingClientRect();
+      swPopup.style.maxHeight = '';
+      if (isMobile && from && from.width && from.bottom < window.innerHeight / 2) {
+        // A button at the top opens the menu right under it.
+        const w = Math.min(290, window.innerWidth - 20), side = from.left + from.width / 2 < window.innerWidth / 2 ? from.left : from.right - w;
+        swPopup.style.left = Math.max(10, Math.min(side, window.innerWidth - w - 10)) + 'px';
+        swPopup.style.right = swPopup.style.bottom = 'auto';
+        swPopup.style.top = (from.bottom + 8) + 'px';
+        swPopup.style.transform = '';
+        swPopup.style.minWidth = swPopup.style.maxWidth = w + 'px';
+        swPopup.style.maxHeight = (window.innerHeight - from.bottom - 18) + 'px';
+      } else if (isMobile) {
         // Open popup above the nav bar, centered on screen
-        swPopup.style.left = '50%';
+        swPopup.style.left = 'max(10px, calc(50% - 145px))';
         swPopup.style.right = 'auto';
-        swPopup.style.transform = 'translateX(-50%)';
-        swPopup.style.bottom = '80px';
+        swPopup.style.transform = '';
+        swPopup.style.bottom = 'calc(80px + env(safe-area-inset-bottom, 0px))';
         swPopup.style.top = 'auto';
-        swPopup.style.minWidth = '220px';
-        swPopup.style.maxWidth = 'calc(100vw - 20px)';
+        swPopup.style.minWidth = 'min(290px, calc(100vw - 20px))';
+        swPopup.style.maxWidth = swPopup.style.minWidth;
       } else {
+        swPopup.style.minWidth = swPopup.style.maxWidth = '';
         swPopup.style.transform = '';
         // Position popup relative to the trigger element — pick whichever
         // side (left/right, above/below) actually has room, instead of
         // assuming the trigger always sits near a screen edge.
         const trigger = e && e.currentTarget ? e.currentTarget : swPill;
         const r = trigger.getBoundingClientRect();
-        const popupW = 220;
-        const estPopupH = 260; // rough max height, used only to pick a direction
+        const popupW = 270;
+        const estPopupH = 330; // rough max height, used only to pick a direction
         const isLeftSide = r.left < window.innerWidth / 2;
 
         // Horizontal: open toward the side with more room
@@ -732,7 +1055,7 @@
     }
     swPopup.classList.toggle('hn-open', swOpen);
     swPopup.inert = !swOpen;
-    const first = swPopup.querySelector('a');
+    const first = swPopup.querySelector('a:not(.hn-current),button');
     if (first) setTimeout(() => { if (swOpen) first.focus({ preventScroll: true }); }, 40);
   }
   document.addEventListener('click', () => closeSwitcher(false));
@@ -753,10 +1076,7 @@
   const searchPill = document.createElement('div');
   searchPill.className = 'hn-pill';
   searchPill.innerHTML = `
-    <svg class="hn-pill-icon" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" stroke-width="1.5">
-      <circle cx="6.5" cy="6.5" r="4.5"/>
-      <path d="M10 10.5L14 14.5" stroke-linecap="round"/>
-    </svg>
+    <svg class="hn-pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2 5.6-5.6 2 2-5.6z"/></svg>
     <span>Search</span>
     <span style="font-size:10px;opacity:.35;font-family:'JetBrains Mono',monospace;margin-left:2px;">⌘K</span>
   `;
@@ -767,10 +1087,8 @@
   overlay.innerHTML = `
     <div id="hn-search-box">
       <div id="hn-s-inputrow">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
-          <circle cx="6.5" cy="6.5" r="4.5"/><path d="M10 10.5L14 14.5" stroke-linecap="round"/>
-        </svg>
-        <input id="hn-s-input" type="text" placeholder="Search across all trackers…" autocomplete="off" spellcheck="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m16 8-2 6-6 2 2-6z"/></svg>
+        <input id="hn-s-input" type="text" aria-label="Search all apps" placeholder="Search all apps" autocomplete="off" spellcheck="false">
         <span id="hn-s-esc">ESC</span>
       </div>
       <div id="hn-s-results"></div>
@@ -804,8 +1122,8 @@
   }
 
   function renderAppPicker() {
-    const apps = APPS.filter((a) => a.id !== 'hub');
-    let html = `<div class="hn-r-group-label">CHOOSE AN APP</div>`;
+    const apps = APPS.filter((a) => a.id === currentId || visibleApps().includes(a)).filter((a) => a.id !== 'hub');
+    let html = `<div class="hn-r-group-label">Choose an app</div>`;
     let idx = 0;
     apps.forEach((app) => {
       const count = allSections.filter((s) => s.app.id === app.id && s.kind).length;
@@ -818,7 +1136,7 @@
       const countLbl = count ? `${count} section${count === 1 ? '' : 's'}` : 'open';
       html += `<div class="hn-result hn-picker-card" ${attrs} data-idx="${idx++}">
         <span class="hn-r-dot" style="background:${app.color}"></span>
-        <span class="hn-r-label">${app.icon} ${app.label}</span>
+        <span class="hn-r-ico" aria-hidden="true">${app.icon}</span>${glyph(app)}<span class="hn-r-label">${app.label}</span>
         <span class="hn-r-app" style="color:${app.color}">${countLbl}</span>
       </div>`;
     });
@@ -1084,7 +1402,7 @@
   // The search field is the only stop, so Tab stays in it while the search is open.
   overlay.setAttribute('role', 'dialog');
   overlay.setAttribute('aria-modal', 'true');
-  overlay.setAttribute('aria-label', 'Search all trackers');
+  overlay.setAttribute('aria-label', 'Search all apps');
   overlay.addEventListener('keydown', (e) => {
     if (e.key !== 'Tab') return;
     const stops = [...overlay.querySelectorAll('input,button,a[href],[tabindex="0"]')].filter((x) => x.getClientRects().length);
@@ -1150,8 +1468,9 @@ btn.addEventListener('click', clickFn);
 return btn;
   }
 
-  const SW_SVG = `<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 1L14 4.5V11.5L8 15L2 11.5V4.5L8 1Z"/></svg>`;
-  const SR_SVG = `<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6.5" cy="6.5" r="4.5"/><path d="M10 10.5L14 14.5" stroke-linecap="round"/></svg>`;
+  const SW_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="2"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="2"/><rect x="13" y="13" width="7.5" height="7.5" rx="2"/></svg>`;
+  // A compass searches every app. The magnifier is Study's own search.
+  const SR_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2 5.6-5.6 2 2-5.6z"/></svg>`;
 
   /* ─────────────────────────────────────────
      ASSEMBLE + MOUNT  (per-app strategy)
@@ -1167,14 +1486,18 @@ return btn;
       const el = document.createElement('div');
       el.className = 'bn-item hn-injected';
       el.innerHTML = `<div class="bn-tip">${label}</div><div class="bn-icon-wrap">${svg}</div>`;
+      el.setAttribute('role', 'button'); el.tabIndex = 0; el.setAttribute('aria-label', label.replace(' ⌘K', ''));
+      el.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } };
       el.onclick = (e) => { e.stopPropagation(); clickFn(e); };
       return el;
     };
     const sep = document.createElement('div');
     sep.className = 'hn-bn-sep';
     navEl.appendChild(sep);
-    navEl.appendChild(makeItem(SW_SVG, 'Switch App', toggleSwitcher));
-    navEl.appendChild(makeItem(SR_SVG, 'Search ⌘K', openSearch));
+    const apps = makeItem(SW_SVG, 'Switch App', toggleSwitcher);
+    apps.classList.add('hn-apps-btn');
+    navEl.appendChild(apps);
+    navEl.appendChild(makeItem(SR_SVG, 'Search all apps ⌘K', openSearch));
   }
 
   function mountInStudyNav(navEl) {
@@ -1275,7 +1598,7 @@ return btn;
     pill.className = 'date-pill'; 
     pill.style.cssText = 'cursor:pointer; transition:all 0.3s ease; border:1px solid rgba(255,255,255,0.1); display:flex; align-items:center; gap:8px; padding:8px 20px;';
     pill.innerHTML = `
-      <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" style="opacity:0.6;"><circle cx="6.5" cy="6.5" r="4.5"/><path d="M10 10.5L14 14.5" stroke-linecap="round"/></svg>
+      ${SR_SVG}
       <span style="color:var(--muted2); font-size:11px; font-family:'JetBrains Mono',monospace; letter-spacing:0.1em; text-transform:uppercase;">Quick Search</span>
       <span style="color:rgba(255,255,255,0.1);">·</span>
       <kbd style="font-family:'JetBrains Mono',monospace; font-size:9px; opacity:0.3;">⌘K</kbd>
@@ -1286,6 +1609,67 @@ return btn;
     pill.onclick = (e) => { e.stopPropagation(); openSearch(); };
     searchWrapper.appendChild(pill);
     (document.getElementById('hub-search-slot') || header).appendChild(searchWrapper);
+    const choose = document.createElement('button');
+    choose.type = 'button';
+    choose.className = 'hn-choose';
+    choose.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Choose apps</span>';
+    choose.setAttribute('aria-label', 'Choose apps');
+    choose.title = 'Choose apps';
+    choose.addEventListener('click', () => chooseApps(false));
+    searchWrapper.appendChild(choose);
+    // A new person sees the demo of the apps first, then picks.
+    if (readHidden().ask) {
+      if (window.hubDemos && window.hubDemos.waiting && window.hubDemos.waiting()) window.addEventListener('hub-demos-seen', () => chooseApps(true), { once: true });
+      else chooseApps(true);
+    }
+  }
+
+  // Asks a new person which apps they want. With one app chosen, it opens at once.
+  const ABOUT = {
+    study: 'What to study now, classes you can miss, marks you need to pass', proc: 'Earn your shows and games by studying first',
+    zen: 'Keep a habit going with one tap a day', rituals: 'Your small daily routines, so none slip', shopping: 'What you can still spend today, bills included',
+  };
+  function chooseApps(first) {
+    if (document.querySelector('.hn-chooser')) return;
+    const box = document.createElement('dialog'), all = APPS.filter((a) => a.id !== 'hub');
+    const picked = new Set(first ? [] : visibleApps().map((a) => a.id));
+    box.className = 'hn-chooser';
+    box.setAttribute('aria-labelledby', 'hn-choose-title');
+    box.innerHTML = `<h2 id="hn-choose-title" tabindex="-1" autofocus>${first ? 'Which apps do you want?' : 'Choose your apps'}</h2>
+      <p>${first ? 'Pick what you will use. With one app, it opens by itself from now on.' : 'Hidden apps keep their data. With one app, it opens by itself.'}</p>
+      <div class="hn-choices">${all.map((a) => `<button type="button" data-app="${a.id}" aria-pressed="${picked.has(a.id)}" style="--c:${a.color}">${glyph(a)}<span><b>${a.label}</b><small>${ABOUT[a.id]}</small></span><i aria-hidden="true"></i></button>`).join('')}</div>
+      <p class="hn-c-note">You can unhide the others any time from the Apps button.</p>
+      <div class="hn-c-do">${first && window.hubDemos && window.hubDemos.trial ? '<button type="button" data-sample>Try sample data</button>' : ''}<button type="button" data-all>${first ? 'Keep all' : 'Cancel'}</button><button type="button" data-go></button></div>`;
+    const go = box.querySelector('[data-go]');
+    const paint = () => {
+      const one = picked.size === 1 && all.find((a) => picked.has(a.id));
+      go.disabled = !picked.size;
+      go.textContent = one ? 'Open ' + one.label : picked.size ? 'Keep ' + picked.size + ' apps' : 'Pick an app';
+    };
+    const finish = () => { box.close(); box.remove(); };
+    box.querySelectorAll('[data-app]').forEach((b) => b.addEventListener('click', () => {
+      const id = b.dataset.app, on = !picked.has(id);
+      if (on) picked.add(id); else picked.delete(id);
+      b.setAttribute('aria-pressed', String(on));
+      paint();
+    }));
+    const leave = () => { if (first) saveHidden([]); finish(); };
+    box.querySelector('[data-all]').addEventListener('click', leave);
+    const sample = box.querySelector('[data-sample]');
+    if (sample) sample.addEventListener('click', () => window.hubDemos.trial());
+    box.addEventListener('cancel', (e) => { e.preventDefault(); leave(); });
+    go.addEventListener('click', () => {
+      saveHidden(all.filter((a) => !picked.has(a.id)).map((a) => a.id));
+      finish();
+      if (picked.size === 1) goTo(all.find((a) => picked.has(a.id)).file);
+    });
+    paint();
+    document.body.appendChild(box);
+    box.showModal();
+
+    // An open sample stays in front, and the choice waits behind it.
+    const sampleBox = document.querySelector('.hd-trial[open]');
+    if (sampleBox) { sampleBox.close(); sampleBox.showModal(); }
   }
 
   // Final Router Logic
@@ -1316,16 +1700,15 @@ return btn;
     }
 
     if (currentId === 'rituals') {
-      // Rituals has its own Switch app / Search buttons in its sidebar and tab
-      // bar (they call window.hubNavSwitch / hubNavSearch), so no floating pills.
+      // Rituals has its own Switch app / Search buttons under its name
+      // (they call window.hubNavSwitch / hubNavSearch), so no floating pills.
       root.style.display = 'none';
       document.body.appendChild(root);
       return;
     }
 
     if (currentId === 'zen') {
-      // Zen Garden bakes its own "System Navigation" card into the
-      // re-rendered side panel template (see zen-garden-tracker.html),
+      // Zen Garden has its own round buttons beside the name in its template,
       // using window.hubNavSwitch / window.hubNavSearch exposed above.
       root.style.display = 'none';
       document.body.appendChild(root);
@@ -1399,18 +1782,89 @@ return btn;
     setTimeout(() => saveIndex(), 1200);
   }
 
-  if (inShell) {
-    const look = (hub) => toShell({ hub, app: currentId, title: document.title, color: document.querySelector('meta[name=theme-color]')?.content });
+  document.addEventListener('click', (e) => {
+    const a = e.target instanceof Element && e.target.closest('a[href]');
+    if (!a || a.target || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const href = a.getAttribute('href');
+    if (!inShell && !sampled(href)) return;
+    if (!APPS.some((app) => app.file === fileOf(href) && app.id !== currentId)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    goTo(href);
+  }, true);
 
-    document.addEventListener('click', (e) => {
-      const a = e.target instanceof Element && e.target.closest('a[href]');
-      if (!a || a.target || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      const href = a.getAttribute('href');
-      if (!APPS.some((app) => app.file === fileOf(href) && app.id !== currentId)) return;
-      e.preventDefault();
-      e.stopPropagation();
-      goTo(href);
-    }, true);
+  // app.html starts an app while the pointer rests on its link or the finger goes down.
+  if (inShell) {
+    let rest = 0;
+    const warm = (e) => {
+      clearTimeout(rest);
+      const a = e.target instanceof Element && e.target.closest('a[href]'), href = a && a.getAttribute('href');
+      if (!href || a.target || sampled(href) || !APPS.some((app) => app.file === fileOf(href) && app.id !== currentId)) return;
+      rest = setTimeout(() => toShell({ hub: 'warm', href }), e.type === 'pointerdown' ? 0 : 120);
+    };
+    document.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') warm(e); }, { passive: true, capture: true });
+    document.addEventListener('pointerdown', warm, { passive: true, capture: true });
+  }
+
+  /* ── BROWSER TAB ──
+     The tab carries the app's own logo. While a timer runs it shows the clock,
+     and a ring round the logo fills up. A worker keeps it on time in a tab that is not in front. */
+  const alone = window.parent === window;
+  const tabIcon = (part) => {
+    const app = APPS.find((a) => a.id === currentId) || APPS[0], ring = part == null ? '' : `<rect x="1.5" y="1.5" width="29" height="29" rx="8.5" fill="none" stroke="${app.color}" stroke-opacity=".3" stroke-width="3"/><rect x="1.5" y="1.5" width="29" height="29" rx="8.5" fill="none" stroke="${app.color}" stroke-width="3" pathLength="100" stroke-dasharray="${Math.round(part * 100)} 100"/>`;
+    const size = ring ? 22 : 32, edge = (32 - size) / 2;
+    return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">${ring}<g transform="translate(${edge} ${edge}) scale(${size / 32})">${app.id === 'hub' ? `<g transform="scale(.03125)">${MARK}</g>` : `<rect width="32" height="32" rx="${ring ? 6 : 9}" fill="${app.color}"/><g transform="translate(4 4)" fill="none" stroke="#0b0f18" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${GLYPH[app.id]}</g>`}</g></svg>`);
+  };
+  let icon = '', plain = document.title, shown = '', clockRead = null, clockWork = null;
+  const setIcon = (part) => {
+    const next = tabIcon(part);
+    if (next === icon) return;
+    icon = next;
+    if (!alone) return;
+    let link = document.querySelector('link[rel=icon]');
+    if (!link) { link = document.createElement('link'); link.rel = 'icon'; document.head.append(link); }
+    link.type = 'image/svg+xml'; link.href = icon;
+  };
+  const paintTab = () => {
+    let now = null;
+    try { now = clockRead && clockRead(); } catch (_) {}
+    const word = now && (now.state === 'ended' ? 'Done' : now.state === 'paused' ? `Paused ${now.clock}` : now.clock);
+    setIcon(now ? (now.state === 'ended' ? 1 : now.part) : null);
+    shown = now ? `${word} · ${now.title}` : '';
+    const title = shown || plain;
+    if (document.title !== title) document.title = title;
+    const run = !!now && now.state === 'running';
+    if (run && !clockWork) {
+      try {
+        const url = URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),1000)'], { type: 'text/javascript' }));
+        const worker = new Worker(url); worker.onmessage = paintTab; clockWork = () => { worker.terminate(); URL.revokeObjectURL(url); };
+      } catch (_) { const timer = setInterval(paintTab, 1000); clockWork = () => clearInterval(timer); }
+    }
+    if (!run && clockWork) { clockWork(); clockWork = null; }
+  };
+  window.hubClock = (read) => { clockRead = read; paintTab(); };
+  // An app that renames its page while a timer runs changes the title that comes back afterwards.
+  if (document.querySelector('title')) new MutationObserver(() => {
+    if (document.title === (shown || plain)) return;
+    plain = document.title;
+    if (shown) document.title = shown;
+  }).observe(document.querySelector('title'), { childList: true });
+  paintTab();
+  // Study's timer loads after this file.
+  const follow = () => {
+    const session = window.Study && window.Study.session;
+    if (!session) return;
+    const read = () => { const now = session.current(); return now && now.mine === false ? null : now; };
+    session.on(() => window.hubClock(read));
+    window.hubClock(read);
+  };
+  if (currentId === 'study') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(follow));
+    else setTimeout(follow);
+  }
+
+  if (inShell) {
+    const look = (hub) => toShell({ hub, app: currentId, title: document.title, icon, live: !!shown, color: document.querySelector('meta[name=theme-color]')?.content });
 
     // A hidden app rests. Its frames wait until it is on screen again.
     const frame = window.requestAnimationFrame.bind(window), cancel = window.cancelAnimationFrame.bind(window);
@@ -1457,7 +1911,13 @@ return btn;
     // The app is ready to show once its first picture is drawn.
     let said = false;
     const ready = () => { if (!said) { said = true; look('ready'); } };
-    const drawn = () => { frame(() => frame(ready)); setTimeout(ready, 400); };
+    // Study keeps a cover on until its page is drawn, and lifts it by itself.
+    const covered = () => document.documentElement.classList.contains('v8-booting');
+    const drawn = () => {
+      if (covered()) return void setTimeout(drawn, 30);
+      frame(() => frame(ready));
+      setTimeout(ready, 400);
+    };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', drawn);
     else drawn();
   }

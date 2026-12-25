@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Privacy · Ravel</title>
+<meta name="description" content="What Ravel keeps, where it keeps it and how to remove it.">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  :root{color-scheme:dark light;--paper:#090a10;--ink:#f2f4f8;--muted:#b4b8c8;--line:#262a36;--link:#ff9a6b}
+  @media(prefers-color-scheme:light){:root{--paper:#f7f7f9;--ink:#171a22;--muted:#4c5263;--line:#dcdfe6;--link:#b23c12}}
+  body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 system-ui,sans-serif}
+  main{max-width:640px;margin:0 auto;padding:max(40px,env(safe-area-inset-top)) 20px 64px}
+  h1{margin:0;font-size:34px;line-height:1.15;letter-spacing:-.02em}
+  h2{margin:36px 0 8px;font-size:20px}
+  p,ul{margin:0 0 12px;color:var(--muted)}
+  ul{padding-left:20px}
+  li{margin:6px 0}
+  strong{color:var(--ink)}
+  a{color:var(--link)}
+  .back{display:inline-block;margin-bottom:20px;padding:10px 0;font-weight:600}
+  .date{margin-top:36px;padding-top:16px;border-top:1px solid var(--line);font-size:15px}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="./">Back to Ravel</a>
+  <h1>Privacy</h1>
+  <h2>Without an account</h2>
+  <p>Everything you enter stays in your browser on your device. It is not sent to us. If you clear your browser's data, it is gone, so export a backup if you need one.</p>
+  <h2>If you sign in</h2>
+  <p>Ravel copies your data to a database so your devices stay in step. This is what it keeps:</p>
+  <ul>
+    <li><strong>Your email address.</strong> With Google sign-in, Google also sends your name and profile picture. Ravel does not ask for your Gmail, contacts, calendar or files.</li>
+    <li><strong>What you enter in the apps,</strong> such as classes, marks, habits, routines and spending.</li>
+    <li><strong>Notifications you turn on.</strong> Ravel keeps your browser's notification address and the reminders waiting to be sent.</li>
+  </ul>
+  <p>The data travels over a secure connection and each account can only reach its own data. It is not end-to-end encrypted, so the person who runs Ravel could technically open it.</p>
+  <h2>What Ravel does not do</h2>
+  <p>There are no ads and no visitor tracking in the apps. Your data is not sold or shared for marketing.</p>
+  <h2>Services Ravel uses</h2>
+  <ul>
+    <li><strong>Supabase</strong> stores accounts and synced data.</li>
+    <li><strong>Google</strong> handles Google sign-in and serves the fonts.</li>
+    <li><strong>Vercel and GitHub</strong> host the site, and <strong>jsDelivr</strong> serves one code file used for syncing.</li>
+    <li><strong>Your browser's maker</strong> delivers notifications.</li>
+  </ul>
+  <p>Like any website, these services see your internet address when your browser connects to them.</p>
+  <h2>Remove your data</h2>
+  <p>To clear a device, clear this site's data in your browser. To delete your account and everything synced with it, write from the email you signed in with to the support address shown on Ravel's Google sign-in screen.</p>
+  <p class="date">Last updated 25 December 2026</p>
+</main>
+</body>
+</html>

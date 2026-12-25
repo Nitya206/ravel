@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Zen Garden — Daily Clarity Tracker</title>
+<title>Ravel Habits</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<meta name="theme-color" content="#0f110f">
-<meta name="apple-mobile-web-app-title" content="Zen Garden">
+<meta name="theme-color" content="#100f14">
+<meta name="apple-mobile-web-app-title" content="Ravel Habits">
 
 <!-- ══ PWA · installable web app ═══════════════════════════════════════════
      iOS only treats a site as a real app — and only ever permits web push —
@@ -52,7 +52,7 @@ if ('serviceWorker' in navigator) {
     b.type = 'button';
     b.textContent = '✨ Updated — tap to refresh';
     b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:2147483646;' +
-      'padding:10px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(18,20,28,.94);color:#fff;' +
+      'white-space:nowrap;padding:10px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(18,20,28,.94);color:#fff;' +
       'font:600 13px system-ui,-apple-system,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.45);cursor:pointer;';
     b.onclick = function () { location.reload(); };
     document.body.appendChild(b);
@@ -64,25 +64,26 @@ if ('serviceWorker' in navigator) {
      Must load before any app script so localStorage writes are captured
      from the very first one. Remove these two lines to disable sync
      entirely; the app then behaves exactly as it did before. -->
+<script src="hub-demos.js?v=20260926a"></script>
 <script src="sync-config.js?v=20260926a"></script>
 <script src="sync-engine.js?v=20260926a"></script>
 <script src="push-client.js?v=20260926a"></script>
-<script src="zen-rules.js?v=20260926a"></script>
+<script src="zen-rules.js?v=20261225a"></script>
 
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet" media="print" onload="this.onload=null;this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet"></noscript>
 <style>
   :root {
-    --bg: #0f110f;
-    --surface: #181a18;
-    --surface2: #1e211e;
-    --border: #2a2d2a;
+    --bg: #100f14;
+    --surface: #19181f;
+    --surface2: #201e27;
+    --border: #2f2c3a;
     --text: #e8e5df;
-    --text-dim: #8a8780;
-    --text-faint: #555350;
-    --accent: #7cb87c;
-    --accent-dim: #3a5c3a;
-    --accent-glow: rgba(124, 184, 124, 0.15);
+    --text-dim: #a5a29a;
+    --text-faint: #87847c;
+    --accent: #c1a0fb;
+    --accent-dim: #4f4278;
+    --accent-glow: rgba(193, 160, 251, 0.15);
     --danger: #c47a6e;
     --gold: #c9b458;
     --gold-dim: rgba(201, 180, 88, 0.1);
@@ -138,7 +139,7 @@ if ('serviceWorker' in navigator) {
     flex-direction: column;
   }
 
-  /* ─── Habit tabs (No PMO / Sleep ≤7h) ─── */
+  /* ─── Habit tabs ─── */
   .habit-tabs {
     display: flex;
     gap: 8px;
@@ -161,6 +162,10 @@ if ('serviceWorker' in navigator) {
     cursor: pointer;
     transition: all 0.15s ease;
   }
+  .habit-slot { position: relative; flex: 1; min-width: 0; display: flex; }
+  .habit-slot > .habit-tab { min-width: 0; padding-inline: 44px; }
+  .habit-tab .ht-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .habit-slot > .name-edit { position: absolute; right: 2px; top: 50%; margin: -22px 0 0; }
   .habit-tab:hover { color: var(--text); border-color: var(--accent-dim); }
   .habit-tab.active {
     background: linear-gradient(135deg, var(--surface2), var(--surface));
@@ -189,13 +194,15 @@ if ('serviceWorker' in navigator) {
   @media (max-width: 480px) {
     .habit-tab { font-size: 11.5px; padding: 8px; }
     .habit-tab .ht-streak { display: none; }
+    .habit-slot > .habit-tab { padding-inline: 8px; }
+    .habit-slot:has(> .name-edit) > .habit-tab { padding-inline: 10px 40px; }
   }
 
   /* ─── Header ─── */
   .header {
     display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
+    gap: 28px;
+    align-items: center;
     margin-bottom: 16px;
   }
 
@@ -206,19 +213,21 @@ if ('serviceWorker' in navigator) {
   }
 
   .logo-icon {
-    width: 34px;
-    height: 34px;
-    border-radius: 9px;
-    background: linear-gradient(135deg, var(--accent-dim), #2a3d2a);
+    width: 38px;
+    height: 38px;
+    flex: none;
+    border-radius: 10px;
+    background: rgb(193, 160, 251);
+    color: #0b0f18;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 16px;
   }
 
   .logo-text h1 {
     font-family: 'Instrument Serif', serif;
-    font-size: 18px;
+    font-size: 26px;
+    line-height: 1.05;
     font-weight: 400;
     letter-spacing: -0.01em;
     color: var(--text);
@@ -231,8 +240,25 @@ if ('serviceWorker' in navigator) {
     text-transform: uppercase;
   }
 
+  .logo-text h1 { display: flex; align-items: center; overflow-wrap: anywhere; }
+  .name-edit { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; margin: -14px -6px -14px 0; border: 0; background: none; color: var(--text-faint); cursor: pointer; }
+  .name-edit:hover { color: var(--text); }
+  .sleep-ask { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 20px; margin-bottom: 15px; padding: 14px 18px; border: 1px solid var(--accent-dim); border-radius: 13px; background: var(--accent-glow); }
+  .sleep-ask b { display: block; font-size: 15px; font-weight: 600; color: var(--text); }
+  .sleep-ask span { font-size: 13px; line-height: 1.45; color: var(--text-dim); }
+  .sleep-set { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .sleep-set button { min-width: 44px; min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface2); color: var(--text); font: 500 14px 'DM Sans', sans-serif; cursor: pointer; }
+  .sleep-set button:disabled { opacity: 0.4; cursor: default; }
+  .sleep-set output { min-width: 56px; text-align: center; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .sleep-set .sleep-save { border-color: transparent; background: var(--accent); color: #111; }
+  .sleep-set .sleep-cancel { border-color: transparent; background: none; }
+  .name-undo { position: relative; z-index: 1; min-height: 32px; margin: -8px 0; padding: 0 6px; border: 0; background: none; color: var(--accent); font: inherit; letter-spacing: inherit; text-transform: inherit; text-decoration: underline; cursor: pointer; }
+  .name-input { display: block; width: min(220px, 52vw); margin: -6px 0 4px; padding: 6px 10px; border: 1px solid var(--accent-dim); border-radius: 8px; background: transparent; color: var(--text); font: 16px 'Inter', system-ui, sans-serif; }
+  .ht-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
   .header-stats {
     display: flex;
+    margin-left: auto;
     gap: 22px;
     align-items: center;
   }
@@ -341,7 +367,7 @@ if ('serviceWorker' in navigator) {
 
   .today-btn:hover {
     transform: translateY(-1px);
-    box-shadow: 0 4px 20px rgba(124, 184, 124, 0.3);
+    box-shadow: 0 4px 20px rgba(193, 160, 251, 0.3);
   }
 
   .today-btn.done {
@@ -394,35 +420,29 @@ if ('serviceWorker' in navigator) {
     align-items: center;
   }
 
-  /* ─── System Navigation (hub switch / search) ─── */
+  /* ─── Apps, search, sync and alerts, beside the name ─── */
+  .header-icons { display: flex; gap: 8px; flex-shrink: 0; }
   .hubnav-btn {
-    flex: 1;
+    position: relative;
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 50%;
     background: var(--surface2);
     color: var(--text-dim);
-    border: 1px solid var(--border);
-    padding: 9px 10px;
-    border-radius: 8px;
-    font-family: 'DM Sans', sans-serif;
-    font-size: 12px;
     cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    transition: all 0.2s;
-    white-space: nowrap;
+    transition: color 0.2s, border-color 0.2s;
   }
-  .hubnav-btn:hover {
-    border-color: var(--accent-dim);
-    color: var(--text);
-    background: rgba(124, 184, 124, 0.05);
-  }
-  .hubnav-btn-icon { font-size: 14px; opacity: 0.7; }
-  .hubnav-btn .tsync-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-  .hubnav-btn-kbd { font-size: 9px; opacity: 0.35; letter-spacing: 0.08em; }
-  /* NOTE: hub-nav.js deliberately keeps its own floating pill hidden on this
-     page at every width (it knows Zen bakes this card in instead) — so these
-     buttons must stay visible always. Do not hide them by breakpoint. */
+  .hubnav-btn::before { content: ''; position: absolute; inset: -5px -4px; }
+  .hubnav-btn:hover { border-color: var(--accent-dim); color: var(--text); }
+  .hubnav-btn-icon { font-size: 14px; line-height: 1; }
+  .hubnav-btn-icon { display: grid; place-items: center; }
+  .hubnav-btn svg { width: 16px; height: 16px; }
+  .hubnav-btn .tsync-dot { width: 8px; height: 8px; border-radius: 50%; }
 
   .cal-day.skipped {
     color: var(--danger);
@@ -471,10 +491,10 @@ if ('serviceWorker' in navigator) {
   .zen-breaks .zb-text span b { color: inherit; font-size: inherit; }
   .zen-breaks .zb-text span s { opacity: .55; }
   .zen-breaks .zb-text span i { opacity: .8; }
-  .zen-breaks.reward  { border-color: rgba(120, 190, 130, 0.5); background: linear-gradient(135deg, rgba(120,190,130,0.10), var(--surface)); }
+  .zen-breaks.reward  { border-color: rgba(193, 160, 251, 0.5); background: linear-gradient(135deg, rgba(193,160,251,0.10), var(--surface)); }
   .zen-breaks.penalty { border-color: rgba(214, 120, 120, 0.5); background: linear-gradient(135deg, rgba(214,120,120,0.10), var(--surface)); }
   .zen-breaks .zb-toggle {
-    flex-shrink: 0; padding: 4px 12px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 11px; font-weight: 600;
+    flex-shrink: 0; min-width: 52px; min-height: 36px; padding: 4px 12px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 12px; font-weight: 600;
     background: transparent; border: 1px solid var(--border); color: var(--text-dim);
   }
   .zen-breaks .zb-toggle:hover { color: var(--text); }
@@ -547,7 +567,7 @@ if ('serviceWorker' in navigator) {
 
   .cal-header span {
     text-align: center;
-    font-size: 9px;
+    font-size: 11px;
     color: var(--text-faint);
     text-transform: uppercase;
     letter-spacing: 0.08em;
@@ -751,7 +771,7 @@ if ('serviceWorker' in navigator) {
   }
 
   .rhythm-label {
-    font-size: 9px;
+    font-size: 11px;
     color: var(--text-faint);
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -806,7 +826,7 @@ if ('serviceWorker' in navigator) {
   }
 
   .journal-hint {
-    font-size: 9px;
+    font-size: 11px;
     color: var(--text-faint);
     margin-top: 4px;
     font-style: italic;
@@ -966,6 +986,11 @@ if ('serviceWorker' in navigator) {
     to { opacity: 1; }
   }
 
+  @keyframes dayPopIn {
+    from { transform: translateY(12px); }
+    to { transform: none; }
+  }
+
   .day-popup {
     background: var(--surface);
     border: 1px solid var(--border);
@@ -973,7 +998,7 @@ if ('serviceWorker' in navigator) {
     padding: 28px 32px;
     min-width: 300px;
     text-align: center;
-    animation: warningSlideIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    animation: dayPopIn 0.2s ease both;
     box-shadow: 0 20px 60px rgba(0,0,0,0.4);
   }
 
@@ -1014,7 +1039,7 @@ if ('serviceWorker' in navigator) {
     color: #111;
   }
   .day-popup .popup-btn.tend:hover {
-    box-shadow: 0 4px 16px rgba(124, 184, 124, 0.3);
+    box-shadow: 0 4px 16px rgba(193, 160, 251, 0.3);
     transform: translateY(-1px);
   }
 
@@ -1064,11 +1089,14 @@ if ('serviceWorker' in navigator) {
     #zen-card-reflections .journal-textarea { flex: none; min-height: 50px; }
 
     .header {
-      flex-direction: column;
-      gap: 16px;
+      flex-wrap: wrap;
+      gap: 16px 10px;
       margin-bottom: 28px;
     }
+    .logo-area { flex: 1; min-width: 0; }
     .header-stats {
+      order: 1;
+      flex-basis: 100%;
       gap: 20px;
       justify-content: flex-start;
     }
@@ -1104,9 +1132,16 @@ if ('serviceWorker' in navigator) {
   @media (max-width: 480px) {
     .app { padding: 16px 12px 80px; }
     .header-stats { gap: 14px; }
+    .header-stat { text-align: left; }
+    .logo-area { gap: 10px; }
+    .header-icons { gap: 6px; }
     .header-stat .value { font-size: 24px; }
     .streak-info h2 { font-size: 22px; }
     .cal-day { font-size: 12px; }
+  }
+
+  @media (max-width: 360px) {
+    .hubnav-btn { width: 32px; height: 32px; }
   }
 
   /* Touch devices — disable hover-only effects */
@@ -1116,6 +1151,8 @@ if ('serviceWorker' in navigator) {
     .card:hover { transform: none; }
     .milestone:hover { transform: none; }
     .month-nav button:hover { border-color: var(--border); color: var(--text-dim); }
+    .month-nav button { min-width: 44px; min-height: 44px; }
+    .zen-breaks .zb-toggle { min-height: 44px; }
   }
 </style>
 </head>
@@ -1130,19 +1167,19 @@ if ('serviceWorker' in navigator) {
 // ─── HABITS ───
 // Two independent daily habits, each with its own localStorage key, streak,
 // calendar and journal — everything below is generic over `activeHabit`.
-// zen_garden_data (No PMO) is untouched in shape and key, so zen-rules.js,
+// The person names the first habit. Its name is kept in zen_garden_data, so zen-rules.js,
 // the Procrastination Hub and the Study todo bridge all keep working exactly
 // as before; the Sleep habit is new and isn't wired into break-time rewards.
 const HABITS = {
-  pmo: {
+  garden: {
     key: 'zen_garden_data',
-    tabIcon: '🚫', tabLabel: 'No PMO',
-    logo: '🪴', title: 'No Porn / No Masturbate', subtitle: 'Daily Clarity Tracker',
-    zeroFlame: '🌱', streakUnit: 'of clarity',
+    tabIcon: '🪴', tabLabel: 'My habit',
+    logo: '🪴', title: 'My habit', subtitle: 'Daily tracker',
+    zeroFlame: '🌱', streakUnit: 'in a row',
     awaitMsg: 'Your garden awaits your attention today',
     doneStatusMsg: 'Garden tended today — well done',
     skipStatusMsg: 'You broke the discipline. Get back on track tomorrow.',
-    doneBtnLabel: 'Tend Garden Today', doneDoneLabel: '✓ Garden Tended',
+    doneBtnLabel: 'I did it today', doneDoneLabel: '✓ Done today',
     skipBtnLabel: "Didn't Follow It", skippedLabel: "✕ Didn't Follow It",
     calendarTitle: 'Growth Calendar',
     journalPlaceholder: 'How are you feeling today? What helped you stay focused...',
@@ -1150,7 +1187,7 @@ const HABITS = {
     warningTitle: "You Didn't Follow It",
     hasBreakStrip: true,
     milestoneIcons: ['🌱', '🌿', '🌳', '🏔️', '🌸'],
-    confettiColors: ['#7cb87c', '#c9b458', '#e8e5df', '#5a9a5a', '#a0d4a0'],
+    confettiColors: ['#c1a0fb', '#c9b458', '#e8e5df', '#8f74d0', '#d3c4fa'],
     quotes: [
       { text: "The urge is a wave. Let it rise, crest, and pass — do not paddle out to meet it.", attr: "— Recovery Wisdom" },
       { text: "Discipline is choosing between what you want now and what you want most.", attr: "— Abraham Lincoln" },
@@ -1213,13 +1250,107 @@ const HABITS = {
     ],
   },
 };
-let activeHabit = 'pmo';
+// The person's own sleep limit is kept as `limit` in zen_sleep_data. Without one it is 7 hours.
+const SLEEP_MIN = 4, SLEEP_MAX = 12;
+const sleepLimit = data => data.limit >= SLEEP_MIN && data.limit <= SLEEP_MAX ? data.limit : 7;
+function wordSleep(n) {
+  const h = `≤${n}h`;
+  Object.assign(HABITS.sleep, {
+    tabLabel: `Sleep ${h}`, subtitle: `Sleep ≤ ${n} Hours Tracker`, streakUnit: `within ${n}h`,
+    doneStatusMsg: `Logged — within ${n} hours today. Nice.`, doneBtnLabel: `Slept ${h} Today`, doneDoneLabel: `✓ Logged — Within ${n}h`,
+    tendPopupLabel: `😴 Slept ${h}`, statusDoneWord: `Slept ${h}`,
+  });
+}
+let activeHabit = 'garden';
 function H(id) { return HABITS[id || activeHabit]; }
 function switchHabit(id) {
   if (!HABITS[id] || id === activeHabit) return;
   activeHabit = id;
   render();
 }
+
+// ─── HABIT NAME ───
+const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const habitName = data => data.name || HABITS.garden.title;
+let nameDraft = null, nameBefore = null, nameTimer = 0;
+const PEN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg>';
+
+const headHTML = (note) => `<h1>Habits</h1><span>${note}</span>`;
+function nameHTML() {
+  if (nameDraft !== null) return `<h1>Habits</h1><input class="name-input" aria-label="Habit name" maxlength="30" value="${esc(nameDraft)}" placeholder="${HABITS.garden.title}" oninput="nameDraft = this.value" onkeydown="nameKey(event)" onblur="saveName()"><span>Enter saves, Esc cancels</span>`;
+  return headHTML(nameBefore === null ? HABITS.garden.subtitle : 'Renamed · <button class="name-undo" onclick="undoName()">Undo</button>');
+}
+function editName() {
+  nameDraft = loadData('garden').name || ''; render();
+  const box = document.querySelector('.name-input'); box.focus(); box.select();
+}
+function nameKey(e) {
+  if (e.key === 'Enter') e.target.blur();
+  if (e.key === 'Escape') { nameDraft = null; render(); document.querySelector('.name-edit').focus(); }
+}
+function writeName(name) {
+  const data = loadData('garden');
+  if (name) data.name = name; else delete data.name;
+  saveData(data, 'garden');
+}
+function saveName() {
+  if (nameDraft === null) return;
+  const name = nameDraft.trim(), was = loadData('garden').name || '';
+  nameDraft = null;
+  if (name !== was) {
+    writeName(name); nameBefore = was;
+    clearTimeout(nameTimer); nameTimer = setTimeout(() => { nameBefore = null; render(); }, 8000);
+  }
+  // The tap that closed the box still reaches its button before the page is drawn again.
+  setTimeout(render, 150);
+}
+function undoName() { clearTimeout(nameTimer); writeName(nameBefore); nameBefore = null; render(); }
+
+// ─── SLEEP LIMIT ───
+// Asked once when the sleep tab opens, and changed later with the pencil. Logged days stay as they are.
+let limitDraft = null, limitBefore = null, limitTimer = 0;
+const asksLimit = data => limitDraft !== null || !data.limit;
+function limitHTML(data) {
+  const n = limitDraft ?? sleepLimit(data);
+  return `<div class="sleep-ask" role="group" aria-label="Sleep limit">
+      <div><b>How much sleep is best for you?</b><span>A day counts when you sleep this long or less. Most adults need 7 to 9 hours.</span></div>
+      <div class="sleep-set">
+        <button aria-label="Less sleep" data-step="-0.5" onclick="stepLimit(-0.5)" ${n <= SLEEP_MIN ? 'disabled' : ''}>−</button>
+        <output aria-live="polite">${n} h</output>
+        <button aria-label="More sleep" data-step="0.5" onclick="stepLimit(0.5)" ${n >= SLEEP_MAX ? 'disabled' : ''}>+</button>
+        <button class="sleep-save" onclick="saveLimit()">${data.limit ? 'Save' : 'Set ' + n + ' hours'}</button>
+        ${data.limit ? '<button class="sleep-cancel" onclick="closeLimit()">Cancel</button>' : ''}
+      </div>
+    </div>`;
+}
+function sleepNameHTML(h) {
+  return headHTML(limitBefore === null ? h.subtitle : 'Changed · <button class="name-undo" onclick="undoLimit()">Undo</button>');
+}
+// The open tab carries the pencil that changes it.
+const penHTML = (id) => activeHabit !== id ? '' : id === 'garden'
+  ? `<button class="name-edit" aria-label="Rename this habit" title="Rename" onclick="editName()">${PEN}</button>`
+  : `<button class="name-edit" aria-label="Change your sleep hours" title="Change your sleep hours" onclick="editLimit()">${PEN}</button>`;
+function editLimit() { limitDraft = sleepLimit(loadData('sleep')); render(); document.querySelector('.sleep-save').focus(); }
+function stepLimit(by) {
+  limitDraft = Math.min(SLEEP_MAX, Math.max(SLEEP_MIN, (limitDraft ?? sleepLimit(loadData('sleep'))) + by)); render();
+  const same = document.querySelector(`.sleep-set [data-step="${by}"]`);
+  (same.disabled ? document.querySelector('.sleep-save') : same).focus();
+}
+function writeLimit(n) {
+  const data = loadData('sleep');
+  if (n) data.limit = n; else delete data.limit;
+  saveData(data, 'sleep');
+}
+function closeLimit() { limitDraft = null; render(); document.querySelector('.name-edit')?.focus(); }
+function saveLimit() {
+  const was = loadData('sleep').limit || 0, now = limitDraft ?? sleepLimit(loadData('sleep'));
+  if (now !== was) {
+    writeLimit(now);
+    if (was) { limitBefore = was; clearTimeout(limitTimer); limitTimer = setTimeout(() => { limitBefore = null; render(); }, 8000); }
+  }
+  closeLimit();
+}
+function undoLimit() { clearTimeout(limitTimer); writeLimit(limitBefore); limitBefore = null; render(); }
 
 // ─── DATA LAYER (localStorage) ───
 function loadData(habitId) {
@@ -1390,7 +1521,7 @@ function fireConfetti(habitId) {
 // Each habit remembers which calendar month it was browsing independently.
 let viewYM = (function () {
   const n = new Date();
-  return { pmo: { y: n.getFullYear(), m: n.getMonth() }, sleep: { y: n.getFullYear(), m: n.getMonth() } };
+  return { garden: { y: n.getFullYear(), m: n.getMonth() }, sleep: { y: n.getFullYear(), m: n.getMonth() } };
 })();
 
 // What your habits are doing to your break time in the Procrastination Hub (rules live in
@@ -1401,14 +1532,14 @@ function zenBreakStrip(habitId) {
   if (!window.ZenRules) return '';
   const st = ZenRules.status(), adj = st.adj, rw = st.rituals;
   const own = habitId === 'sleep' ? st.sleep : st;                    // this tab's own streak/next/warn
-  const missWord = habitId === 'sleep' ? 'oversleeping' : 'without Zen';
+  const missWord = habitId === 'sleep' ? 'oversleeping' : 'without your habit';
   const reward = t => t === 7 ? '+2h (1h free time + 1h on your first earned break)' : '+30 min free time';
   const penalty = t => t === 7 ? '−2h (free time gone + your first earned break cut by 1h)' : '−30 min free time';
   let icon = habitId === 'sleep' ? '😴' : '🌿', title, cls = '';
   const lines = [];
   if (!st.enabled) {
     icon = '💤'; title = 'Break-time rewards are off';
-    lines.push('Your Zen and Sleep streaks and the Rituals week aren\'t changing your free time in the Procrastination Hub.');
+    lines.push('Your habit and sleep streaks and your week in Care aren\'t changing your free time in Breaks.');
   } else if (adj.parts && adj.parts.length) {
     icon = adj.kind === 'penalty' ? '🥀' : adj.kind === 'even' ? '⚖️' : '🎁';
     cls = adj.kind === 'even' ? '' : adj.kind;
@@ -1421,12 +1552,12 @@ function zenBreakStrip(habitId) {
     if (own.next) lines.push(`Next reward: <b>${own.next.at}-day streak</b> in ${own.next.inDays} day${own.next.inDays === 1 ? '' : 's'} — ${reward(own.next.tier)}`);
     if (own.missRun > 0 && own.warn) lines.push(`⚠️ ${own.missRun} day${own.missRun === 1 ? '' : 's'} ${missWord} — ${own.warn.at} in a row costs ${penalty(own.warn.tier)}, in ${own.warn.inDays} day${own.warn.inDays === 1 ? '' : 's'}`);
     if (!lines.length) lines.push(habitId === 'sleep'
-      ? 'Stay under 7 hours — every 3rd day earns break time, every 7th earns more.'
+      ? 'Stay within ' + sleepLimit(loadData('sleep')) + ' hours — every 3rd day earns break time, every 7th earns more.'
       : 'Keep tending your garden — every 3rd day earns break time, every 7th earns more.');
   }
   if (st.enabled && rw && rw.counted) {
     const goal = rw.toGo === 0 ? `on track for the weekly reward` : `${rw.toGo} more for the weekly reward`;
-    lines.push(`🧴 Rituals this week: ${rw.done} of ${rw.counted} done (${rw.pct}%) — ${goal}${rw.counts ? '' : ' (this week started before the rules, so it won\'t count)'}`);
+    lines.push(`🧴 Care this week: ${rw.done} of ${rw.counted} done (${rw.pct}%) — ${goal}${rw.counts ? '' : ' (this week started before the rules, so it won\'t count)'}`);
   }
   return `<div class="zen-breaks ${cls}">
       <div class="zb-icon">${icon}</div>
@@ -1435,15 +1566,16 @@ function zenBreakStrip(habitId) {
     </div>`;
 }
 // Either habit changing on another device redraws this one
-window.addEventListener('storage', e => { if (e.key === 'zen_garden_data' || e.key === 'zen_sleep_data') render(); });
+window.addEventListener('storage', e => { if ((e.key === 'zen_garden_data' || e.key === 'zen_sleep_data') && nameDraft === null) render(); });
 function zenToggleBreaks() { if (window.ZenRules) { ZenRules.setEnabled(!ZenRules.enabled()); render(); } }
 
 function render() {
   const h = H();
-  const pmoData = loadData('pmo'), sleepData = loadData('sleep');
-  const data = activeHabit === 'pmo' ? pmoData : sleepData;
-  const pmoStreak = calcStreak(pmoData), sleepStreak = calcStreak(sleepData);
-  const streak = activeHabit === 'pmo' ? pmoStreak : sleepStreak;
+  const gardenData = loadData('garden'), sleepData = loadData('sleep');
+  wordSleep(sleepLimit(sleepData));
+  const data = activeHabit === 'garden' ? gardenData : sleepData;
+  const gardenStreak = calcStreak(gardenData), sleepStreak = calcStreak(sleepData);
+  const streak = activeHabit === 'garden' ? gardenStreak : sleepStreak;
   const total = calcTotal(data);
   const best = calcBestStreak(data);
   const todayDone = !!data.days[todayStr()];
@@ -1496,20 +1628,23 @@ function render() {
   window.__zenRendered = true;
   app.innerHTML = `
     <div class="habit-tabs">
-      <button class="habit-tab ${activeHabit === 'pmo' ? 'active' : ''}" onclick="switchHabit('pmo')">
-        <span class="ht-icon">${HABITS.pmo.tabIcon}</span> ${HABITS.pmo.tabLabel} <span class="ht-streak">${pmoStreak} 🔥</span>
+      <div class="habit-slot">
+      <button class="habit-tab ${activeHabit === 'garden' ? 'active' : ''}" onclick="switchHabit('garden')">
+        <span class="ht-icon">${HABITS.garden.tabIcon}</span> <span class="ht-name">${esc(habitName(gardenData))}</span> <span class="ht-streak">${gardenStreak} 🔥</span>
       </button>
+      ${penHTML('garden')}</div>
+      <div class="habit-slot">
       <button class="habit-tab ${activeHabit === 'sleep' ? 'active' : ''}" onclick="switchHabit('sleep')">
         <span class="ht-icon">${HABITS.sleep.tabIcon}</span> ${HABITS.sleep.tabLabel} <span class="ht-streak">${sleepStreak} 🔥</span>
       </button>
+      ${penHTML('sleep')}</div>
     </div>
 
     <div class="header">
       <div class="logo-area">
-        <div class="logo-icon">${h.logo}</div>
+        <div class="logo-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.800 6.200C15.500 5 17 4.500 19 2c1 2 2 4.200 2 8 0 5.500-4.800 10-10 10zM3 21c0-3 1.900-5.400 5-6 2.500-.500 5-2 6-3"/></svg></div>
         <div class="logo-text">
-          <h1>${h.title}</h1>
-          <span>${h.subtitle}</span>
+          ${activeHabit === 'garden' ? nameHTML(gardenData) : sleepNameHTML(h)}
         </div>
       </div>
       <div class="header-stats">
@@ -1526,8 +1661,18 @@ function render() {
           <div class="label">Total Days</div>
         </div>
       </div>
+      <!-- Part of the template, because every render rebuilds the page. sync-engine paints the dot through [data-tsync-baked]. -->
+      <div class="header-icons">
+        <button class="hubnav-btn" onclick="window.hubNavSwitch && window.hubNavSwitch(event)" title="Switch app" aria-label="Switch app"><span class="hubnav-btn-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="2"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="2"/><rect x="13" y="13" width="7.5" height="7.5" rx="2"/></svg></span></button>
+        <button class="hubnav-btn" onclick="window.hubNavSearch && window.hubNavSearch()" title="Search all apps (⌘K)" aria-label="Search all apps"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2 5.6-5.6 2 2-5.6z"/></svg></button>
+        <button class="hubnav-btn" data-tsync data-tsync-baked title="Sync status — click to sync now" aria-label="Sync"
+                onclick="window.TrackersSync && window.TrackersSync.forceSync()"><span class="tsync-dot"></span></button>
+        <button class="hubnav-btn" data-tpush-baked title="Notification settings" aria-label="Notification settings"
+                onclick="window.TrackersPush && window.TrackersPush.openSettings()"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5V7a4 4 0 0 1 8 0v4.5l1 1.5H3l1-1.5z"/><path d="M6.6 14.5a1.6 1.6 0 0 0 2.8 0"/></svg></button>
+      </div>
     </div>
 
+    ${activeHabit === 'sleep' && asksLimit(sleepData) ? limitHTML(sleepData) : ''}
     <div class="streak-banner">
       <div class="streak-left">
         <div class="streak-flame">${streak > 0 ? '🔥' : h.zeroFlame}</div>
@@ -1572,35 +1717,6 @@ function render() {
       </div>
 
       <div class="side-panel">
-        <div class="card">
-          <div class="card-title">System Navigation</div>
-          <div class="hubnav-switch-search" style="display:flex; gap:8px;">
-            <button class="hubnav-btn" onclick="window.hubNavSwitch && window.hubNavSwitch(event)">
-              <span class="hubnav-btn-icon">⬡</span> Switch App
-            </button>
-            <button class="hubnav-btn" onclick="window.hubNavSearch && window.hubNavSearch()">
-              <span class="hubnav-btn-icon">🔍</span> Search <span class="hubnav-btn-kbd">⌘K</span>
-            </button>
-          </div>
-          <!-- Sync + notifications, baked into the template like the two above.
-               This page rebuilds its whole DOM on every render, so anything
-               injected from outside gets wiped; declaring them here means they
-               survive re-renders with no flicker. sync-engine paints the dot by
-               finding [data-tsync-baked] rather than adding one of its own. -->
-          <div style="display:flex; gap:8px; margin-top:8px;">
-            <button class="hubnav-btn" data-tsync data-tsync-baked
-                    title="Sync status — click to sync now"
-                    onclick="window.TrackersSync && window.TrackersSync.forceSync()">
-              <span class="tsync-dot"></span> <span class="zen-sync-label">Sync</span>
-            </button>
-            <button class="hubnav-btn" data-tpush-baked
-                    title="Notification settings"
-                    onclick="window.TrackersPush && window.TrackersPush.openSettings()">
-              <span class="hubnav-btn-icon">🔔</span> Alerts
-            </button>
-          </div>
-        </div>
-
         <div class="card" id="zen-card-rhythm">
           <div class="card-title">This Week's Rhythm</div>
           <div class="rhythm-row">
@@ -1635,7 +1751,7 @@ function render() {
           <div class="card-title">Today's Wisdom</div>
           <div>
             <p style="font-family: 'Instrument Serif', serif; font-style: italic; font-size: 12px; color: var(--text-dim); line-height: 1.4;">${quote.text}</p>
-            <p style="font-size: 9px; color: var(--text-faint); margin-top: 4px; letter-spacing: 0.04em;">${quote.attr}</p>
+            <p style="font-size: 11px; color: var(--text-faint); margin-top: 4px; letter-spacing: 0.04em;">${quote.attr}</p>
           </div>
         </div>
       </div>

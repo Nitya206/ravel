@@ -24,12 +24,12 @@
  * Google Fonts (see CDN_ALLOW).
  */
 
-const VERSION = 'tidy-2026-12-24';   // bump to ship a new worker; the cache itself survives
+const VERSION = 'tidy-2026-12-25f';   // bump to ship a new worker; the cache itself survives
 const CACHE   = 'trackers-hub';      // stable on purpose — see above
 // Must match the ?v= on the pages' <script> tags, so precached copies are the
 // exact URLs the pages ask for (a different query string is a different entry).
 const ASSET_V = '20260926a';
-const VERSIONED = ['sync-config.js', 'sync-engine.js', 'push-client.js', 'hub-nav.js', 'day-parts.js', 'zen-rules.js', 'budget-core.js'];
+const VERSIONED = ['hub-demos.js', 'sync-config.js', 'sync-engine.js', 'push-client.js', 'hub-nav.js', 'day-parts.js', 'zen-rules.js', 'budget-core.js'];
 
 // Split deliberately: install takes only the light shell, so the first visit
 // isn't slowed by downloading the heavy pages it isn't showing yet.
@@ -77,9 +77,9 @@ self.addEventListener('install', (event) => {
         PAGES.map((u) => fetch(new Request(u, { cache: 'reload' })).then((res) => {
           if (res && res.ok && !res.redirected) return cache.put(u, res);
         })).concat(
-          // Refresh the shared navigation script even on previously installed hubs.
+          // Refresh every shared script, so new pages never run with old ones.
           CORE.filter((u) => PAGES.indexOf(u) === -1).map((u) =>
-            /(hub-nav|push-client|sync-engine)\.js/.test(u) ? cache.add(new Request(u,{cache:'reload'})) : cache.match(u).then((hit) => hit || cache.add(u)))
+            /\.js\?v=/.test(u) ? cache.add(new Request(u,{cache:'reload'})) : cache.match(u).then((hit) => hit || cache.add(u)))
         )
       ))
       .then(() => self.skipWaiting())
@@ -141,9 +141,15 @@ function cacheable(res, url) {
   return res.type === 'opaque' && url.hostname === FONT_CSS_HOST;
 }
 
-function fetchAndStore(req, url) {
+// The same file as the stored one. Storing it again could disturb a page that is reading it.
+function same(a, b) {
+  return !!a && ['etag', 'last-modified'].some((h) => a.headers.get(h)) &&
+    ['etag', 'last-modified'].every((h) => a.headers.get(h) === b.headers.get(h));
+}
+
+function fetchAndStore(req, url, stored) {
   return fetch(req).then((res) => {
-    if (cacheable(res, url)) {
+    if (cacheable(res, url) && !same(stored, res)) {
       const copy = res.clone();
       caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
     }
@@ -175,9 +181,10 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches.match(req).then((hit) => {
       if (hit) {
+        const known = { headers: new Headers(hit.headers) };
         event.waitUntil(
           new Promise((r) => setTimeout(r, REVALIDATE_DELAY))
-            .then(() => fetchAndStore(req, url))
+            .then(() => fetchAndStore(req, url, known))
             .catch(() => {})
         );
         return hit;
@@ -204,10 +211,10 @@ self.addEventListener('message', (event) => {
 self.addEventListener('push', (event) => {
   let d = {};
   try { d = event.data ? event.data.json() : {}; }
-  catch (_) { d = { title: 'Trackers Hub', body: event.data ? event.data.text() : '' }; }
+  catch (_) { d = { title: 'Ravel', body: event.data ? event.data.text() : '' }; }
 
   event.waitUntil(
-    self.registration.showNotification(d.title || 'Trackers Hub', {
+    self.registration.showNotification(d.title || 'Ravel', {
       body: d.body || '',
       icon: './icons/icon-192.png',
       badge: './icons/icon-192.png',

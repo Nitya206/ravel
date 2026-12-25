@@ -3,17 +3,30 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Trackers Hub</title>
+<title>Ravel</title>
+<meta name="description" content="Know what to study, which classes you can miss, the marks you need to pass and what you can still spend today.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ravel">
+<meta property="og:title" content="Ravel. Untangle your day.">
+<meta property="og:description" content="Know what to study, which classes you can miss and the marks you need to pass. Try it with sample data, no sign-up.">
+<meta property="og:image" content="https://myravel.vercel.app/icons/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#060810">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Trackers">
+<meta name="apple-mobile-web-app-title" content="Ravel">
 <link rel="manifest" href="app.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #060810; }
   body { box-sizing: border-box; padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+  /* The installed iPhone app can report a window shorter than its screen. 100vh is the full screen there. */
+  .installed, .installed body { height: 100vh; }
+  /* An app that knows the clock and swipe bar itself gets the whole screen. */
+  .inner-safe body { padding: 0; }
   #apps { position: relative; width: 100%; height: 100%; }
   iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; visibility: hidden; opacity: 0; }
   iframe.on { visibility: visible; opacity: 1; z-index: 1; transition: opacity .14s ease-out; }
@@ -21,13 +34,20 @@
   #bar { position: fixed; top: env(safe-area-inset-top); left: 0; z-index: 2; width: 100%; height: 2px; background: #5b8def;
     transform: scaleX(0); transform-origin: left; opacity: 0; }
   #bar.busy { opacity: 1; transform: scaleX(.85); transition: transform 2.5s cubic-bezier(.1,.7,.2,1), opacity .1s .1s; }
+  #slow { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 3; transform: translateX(-50%); box-sizing: border-box;
+    display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 32px); padding: 8px 8px 8px 18px; border: 1px solid #ffffff26;
+    border-radius: 16px; background: #161b26; color: #e8edf5; font: 500 15px/1.4 system-ui, sans-serif; box-shadow: 0 12px 36px #0009; }
+  #slow[hidden] { display: none; }
+  #slow button { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 11px; background: #e8edf5; color: #0c1220; font: inherit; font-weight: 600; cursor: pointer; }
+  #slow button:focus-visible { outline: 2px solid #8fb4ff; outline-offset: 2px; }
   @media (prefers-reduced-motion: reduce) { iframe.on, #bar.busy { transition: none; } }
 </style>
 </head>
 <body>
 <div id="apps"></div>
 <div id="bar" role="progressbar" aria-label="Opening app" hidden></div>
-<noscript>Trackers Hub needs JavaScript.</noscript>
+<div id="slow" role="status" hidden><span></span><button type="button">Try again</button></div>
+<noscript>Ravel needs JavaScript.</noscript>
 <script>
 /* Keeps the apps open side by side and shows one at a time, so a switch does
    not start an app again. Each app is the same page that opens on its own. */
@@ -37,13 +57,57 @@
     hub: 'index.html', study: 'Study-Schedule-Pro.html', proc: 'Procrastination-Hub.html',
     zen: 'zen-garden-tracker.html', rituals: 'rituals-tracker.html', shopping: 'Shopping-List.html'
   };
-  var NAMES = { hub: 'Trackers Hub', study: 'Tidy', proc: 'Procrastination Tracker', zen: 'Zen Garden', rituals: 'Rituals', shopping: 'Budget' };
+  var NAMES = { hub: 'Ravel', study: 'Study', proc: 'Breaks', zen: 'Habits', rituals: 'Care', shopping: 'Money' };
   var KEEP = 3;               // apps kept open, the one on screen included
   var GIVE_UP = 8000;         // an app that never reports is shown anyway
   var apps = {};              // id -> { frame, ready, title, color, used, hash }
   var current = null, wanted = null, uses = 0, pulse = 0;
   var box = document.getElementById('apps'), bar = document.getElementById('bar');
+  // Newer iPhones tell a page inside this one about the clock. Older ones leave that room to this page.
+  // The phone reports the clock's height a little after the start, so the probe is watched.
+  (function () {
+    var root = document.documentElement, frame = null;
+    root.classList.toggle('installed', navigator.standalone === true);
+    function probe(doc, view, answer) {
+      var i = doc.createElement('i');
+      i.style.cssText = 'position:absolute;top:0;left:0;width:1px;visibility:hidden;height:env(safe-area-inset-top,0px)';
+      doc.body.appendChild(i);
+      new view.ResizeObserver(function () { answer(i.offsetHeight > 0); }).observe(i);
+    }
+    try {
+      probe(document, window, function (room) {
+        if (!room) { root.classList.remove('inner-safe'); return; }
+        if (frame) return;
+        frame = document.createElement('iframe');
+        frame.setAttribute('aria-hidden', 'true');
+        frame.tabIndex = -1;
+        frame.style.cssText = 'visibility:hidden;pointer-events:none;width:1px;height:100px;inset:0 auto auto 0';
+        document.body.appendChild(frame);
+        probe(frame.contentDocument, frame.contentWindow, function (told) { root.classList.toggle('inner-safe', told); });
+      });
+    } catch (_) {}
+  })();
+  // Chrome on Android offers the install to this page. The button for it is in hub-nav.js, inside each app.
+  addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); window.hubInstall = e;
+    for (var id in apps) try { apps[id].frame.contentWindow.dispatchEvent(new Event('hub-install')); } catch (_) {}
+  });
   var standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
+  // With one app kept, that app takes the place of the hub. hub-nav.js writes the choice.
+  function kept() {
+    var all = Object.keys(FILES).filter(function (id) { return id !== 'hub'; }), off = [];
+    try { off = JSON.parse(localStorage.getItem('hub_apps_v1')).hidden || []; } catch (_) {}
+    var left = all.filter(function (id) { return off.indexOf(id) < 0; });
+    return left.length ? left : all;
+  }
+  // The sample data lives in the hub, also for a person who keeps one app.
+  var SAMPLE = /^#sample(=|$)/;
+  function home(id, hash) {
+    if (id !== 'hub' || kept().length !== 1 || SAMPLE.test(hash || '')) return id;
+    try { if (sessionStorage.getItem('hub_sample_open')) return id; } catch (_) {}
+    return kept()[0];
+  }
 
   // Takes an address from an app apart. Only the apps above can be opened.
   function target(href) {
@@ -65,14 +129,61 @@
     var app = apps[id] = { frame: frame, ready: false, used: ++uses, hash: '' };
     frame.src = FILES[id] + (hash || '');
     box.appendChild(frame);
-    setTimeout(function () { if (apps[id] === app && !app.ready) { app.ready = true; if (wanted === id) show(id); } }, GIVE_UP);
+    watch(id, app, true);
     return app;
   }
 
+  // An app that is stored on this device starts at once. One that stalls gets a second start.
+  function watch(id, app, again) {
+    setTimeout(function () {
+      if (apps[id] !== app || app.ready) return;
+      var give = function () { if (apps[id] === app && !app.ready) { app.ready = app.slow = true; if (wanted === id) show(id); } };
+      if (!again || !window.caches) return give();
+      caches.match(FILES[id]).then(function (stored) {
+        if (!stored) return give();
+        if (apps[id] !== app || app.ready) return;
+        app.frame.src = app.frame.src;
+        watch(id, app, false);
+      }).catch(give);
+    }, GIVE_UP);
+  }
+
+  // An app that never reported can be started again.
+  var slow = document.getElementById('slow');
+  function note() {
+    var app = apps[current];
+    slow.hidden = !(app && app.slow);
+    if (!slow.hidden) slow.firstChild.textContent = NAMES[current] + ' is taking long to open.';
+  }
+  slow.lastChild.onclick = function () {
+    var app = apps[current];
+    if (!app) return;
+    app.slow = app.ready = false; wanted = current; note();
+    bar.hidden = false; void bar.offsetWidth; bar.className = 'busy';
+    try { app.frame.contentWindow.location.reload(); } catch (_) { app.frame.src = app.frame.src; }
+    watch(current, app, false);
+  };
+
+  // Starts the app a person is about to open. A guess that was not opened gives its place to the next one.
+  var next = null;
+  function warm(to) {
+    next = null;
+    if (!to || to.hash || wanted || apps[to.id] || (navigator.connection && navigator.connection.saveData)) return;
+    var ids = Object.keys(apps);
+    if (ids.some(function (k) { return !apps[k].ready; })) { next = to; return; }
+    if (ids.length >= KEEP) {
+      var guess = ids.filter(function (k) { return k !== current && !apps[k].used; })[0];
+      if (!guess) return;
+      apps[guess].frame.remove(); delete apps[guess];
+    }
+    load(to.id).used = 0;
+  }
+
   function open(id, hash, fromHistory) {
+    id = home(id, hash);
     var app = apps[id];
     if (!fromHistory && id !== (wanted || current)) history.pushState({ app: id }, '', '#' + id);
-    wanted = id;
+    wanted = id; next = null;
     if (!app) { app = load(id, hash); }
     else if (hash) app.hash = hash;
     if (app.ready) show(id);
@@ -97,13 +208,24 @@
     }
     tell(app, { hub: 'show', hash: app.hash });
     app.hash = '';
+    note();
     dress(app);
     app.frame.focus({ preventScroll: true });
     later();
   }
   function dress(app) {
-    document.title = app.title || app.frame.title;
-    if (app.color) document.querySelector('meta[name=theme-color]').content = app.color;
+    // A running timer stays in the tab while another app is open.
+    var live = app.live ? app : Object.keys(apps).map(function (k) { return apps[k]; }).filter(function (a) { return a.live; })[0] || app;
+    document.title = live.title || app.frame.title;
+    if (live.icon) {
+      var link = document.querySelector('link[rel=icon]');
+      if (!link) { link = document.createElement('link'); link.rel = 'icon'; link.type = 'image/svg+xml'; document.head.appendChild(link); }
+      if (link.href !== live.icon) link.href = live.icon;
+    }
+    if (!app.color) return;
+    // Safari takes the colour behind the clock and the address bar from the page, not from the tag.
+    document.querySelector('meta[name=theme-color]').content = app.color;
+    document.documentElement.style.background = document.body.style.background = app.color;
   }
 
   // The app that was used longest ago closes. It saved its data as it went.
@@ -122,6 +244,7 @@
     ahead = true;
     setTimeout(function () {
       var id = apps.study ? 'hub' : 'study';
+      if (home(id) !== id || (id !== 'hub' && kept().indexOf(id) < 0)) return;
       if (!wanted && !apps[id] && Object.keys(apps).length < KEEP) load(id).used = 0;
     }, 2500);
   }
@@ -130,9 +253,10 @@
     var id = Object.keys(apps).filter(function (k) { return apps[k].frame.contentWindow === e.source; })[0], m = e.data;
     if (!id || !m || typeof m !== 'object') return;
     var app = apps[id];
+    if (m.hub === 'warm' && id === current) warm(target(m.href));
     if (m.hub === 'open') { var to = target(m.href); if (to) open(to.id, to.hash); }
-    if (m.hub === 'ready' || m.hub === 'title') { app.title = String(m.title || ''); app.color = /^#[0-9a-f]{3,8}$/i.test(m.color) ? m.color : ''; }
-    if (m.hub === 'title' && id === current) dress(app);
+    if (m.hub === 'ready' || m.hub === 'title') { app.title = String(m.title || ''); app.live = !!m.live; app.icon = /^data:image\/svg\+xml,/.test(m.icon) ? m.icon : ''; app.color = /^#[0-9a-f]{3,8}$/i.test(m.color) ? m.color : ''; }
+    if (m.hub === 'title' && apps[current]) dress(apps[current]);
     if (m.hub === 'ready') {
       // A link that the apps did not hand over took this frame to another app.
       if (FILES[m.app] && m.app !== id) {
@@ -141,16 +265,19 @@
         if (current === id) { current = m.app; history.replaceState({ app: m.app }, '', '#' + m.app); }
         id = m.app;
       }
-      app.ready = true;
+      app.ready = true; app.slow = false; note();
       if (wanted === id) show(id);
       else if (current === id) { tell(app, { hub: 'show', hash: '' }); dress(app); }
       else tell(app, { hub: 'hide' });
+      if (next) warm(next);
     }
   });
   addEventListener('popstate', function (e) {
     var id = e.state && e.state.app || location.hash.slice(1);
     if (FILES[id] && id !== current) open(id, '', true);
+    else if (SAMPLE.test(location.hash)) openSample(location.hash);
   });
+  function openSample(hash) { history.replaceState({ app: 'hub' }, '', '#hub'); open('hub', hash, true); }
   // A tapped notification names the page it belongs to.
   if (navigator.serviceWorker) {
     navigator.serviceWorker.addEventListener('message', function (e) {
@@ -160,7 +287,9 @@
     addEventListener('load', function () { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {}); });
   }
 
+  if (SAMPLE.test(location.hash)) { openSample(location.hash); return; }
   var first = FILES[location.hash.slice(1)] ? location.hash.slice(1) : 'hub';
+  first = home(first);
   history.replaceState({ app: first }, '', '#' + first);
   open(first, '', true);
 })();

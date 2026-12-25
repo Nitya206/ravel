@@ -75,6 +75,9 @@
   var META_KEY   = '__sync_meta_v1';    // per-key last-known-remote timestamps
   var DEVICE_KEY = '__sync_device_v1';  // this device's random id
   var PAIRED_KEY = '__sync_paired_v1';  // when this device last paired (ms)
+  var GOOGLE_KEY = '__sync_google_v1';  // this device signed in with Google
+  var USER_KEY   = '__sync_user_v1';    // the account this device's data was last synced with
+  var RETURN_KEY = '__sync_return_v1';  // where signin.html goes back to
   var CTL_LOGOUT = '__sync_ctl_logout'; // server row: "log out every device except mine"
 
   /**
@@ -88,7 +91,7 @@
    * Edit this list freely; it is the single place that governs what is local.
    */
   var LOCAL_ONLY_EXACT = [
-    CRED_KEY, META_KEY, DEVICE_KEY, PAIRED_KEY,
+    CRED_KEY, META_KEY, DEVICE_KEY, PAIRED_KEY, GOOGLE_KEY, USER_KEY, RETURN_KEY,
     'theme',                   // light/dark, per device
     'fontSize',                // per device
     'viewMode',                // per device
@@ -102,9 +105,13 @@
     'phub_last_location',      // "where I was" — per device
     'phub_kb_hint_shown',      // one-time UI hint, per device
     'exam_view_v1',            // Exams list layout (sort + strips/boxes) — a phone and a laptop can differ
+    'study_demos_v1',          // which demos and tour this device has shown
+    'hub_apps_v1',             // which apps this device shows
+    'hub_install_v1',          // when this device closed the install card
     'todo_kind_v1'             // which todo tab (Study / Other / All) this device is on
   ];
-  var LOCAL_ONLY_PREFIX = ['hub-idx-', '__sync_'];
+  // The sign-in session belongs to one device. Sharing it would log others out.
+  var LOCAL_ONLY_PREFIX = ['hub-idx-', '__sync_', 'sb-trackers-auth'];
 
   if (Array.isArray(CFG.localOnlyKeys))    LOCAL_ONLY_EXACT  = LOCAL_ONLY_EXACT.concat(CFG.localOnlyKeys);
   if (Array.isArray(CFG.localOnlyPrefixes)) LOCAL_ONLY_PREFIX = LOCAL_ONLY_PREFIX.concat(CFG.localOnlyPrefixes);
@@ -763,21 +770,62 @@
 
   function getStoredCode() { return rawGet(CRED_KEY) || CFG.pairingCode || ''; }
 
+  async function loadClient() {
+    var mod = await import(/* webpackIgnore: true */ SDK_URL);
+    // signin.html uses the same options, and finishes a sign-in with Google.
+    return mod.createClient(SUPABASE_URL, SUPABASE_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: 'pkce', storageKey: 'sb-trackers-auth' }
+    });
+  }
+
+  // Google sign-in is offered only when the project has it switched on.
+  var googleAsked = null;
+  function googleReady() {
+    if (!SUPABASE_URL || !SUPABASE_KEY) return Promise.resolve(false);
+    if (!googleAsked) {
+      googleAsked = fetch(SUPABASE_URL + '/auth/v1/settings', { headers: { apikey: SUPABASE_KEY } })
+        .then(function (r) { return r.json(); })
+        .then(function (x) { return !!(x.external && x.external.google); })
+        .catch(function () { googleAsked = null; return false; });
+    }
+    return googleAsked;
+  }
+
+  // On a connected device this adds Google to the account it already uses, so
+  // no data moves. Otherwise it signs in, and a new person gets an account.
+  async function startGoogle() {
+    var link = !!(state.client && state.userId), client = state.client || await loadClient();
+    var ask = { provider: 'google', options: {
+      redirectTo: new URL('signin.html', location.href).href, skipBrowserRedirect: true, queryParams: { prompt: 'select_account' }
+    } };
+    var res = link ? await client.auth.linkIdentity(ask) : await client.auth.signInWithOAuth(ask);
+    if (res.error) throw res.error;
+    // Google refuses to open inside a frame, so the whole page goes there.
+    var page = window;
+    try { if (window.top.location.origin === location.origin) page = window.top; } catch (_) {}
+    rawSet(RETURN_KEY, JSON.stringify({ back: page.location.pathname, link: link }));
+    page.location.assign(res.data.url);
+  }
+
+  function googleTrouble(e) {
+    var m = (e && e.message) || '';
+    return /manual linking/i.test(m) ? 'Connecting Google is not switched on for this site yet.' : 'Could not reach Google sign-in. Check your connection and try again.';
+  }
+
   async function connect() {
     if (!SUPABASE_URL || !SUPABASE_KEY) {
       setStatus('unconfigured', 'Set supabaseUrl + supabaseAnonKey in sync-config.js');
       return;
     }
-    var code = getStoredCode();
-    if (!code) { setStatus('unpaired', 'This device is not paired yet'); return; }
+    var code = getStoredCode(), google = !!rawGet(GOOGLE_KEY);
+    if (!code && !google) { setStatus('unpaired', 'Not signed in'); return; }
     var cred = decodeCode(code);
-    if (!cred) { setStatus('error', 'Pairing code is malformed'); return; }
+    if (!cred && !google) { setStatus('error', 'Pairing code is malformed'); return; }
 
     setStatus('connecting');
-    var createClient;
+    var client;
     try {
-      var mod = await import(/* webpackIgnore: true */ SDK_URL);
-      createClient = mod.createClient;
+      client = await loadClient();
     } catch (e) {
       setStatus('offline', 'Could not load the Supabase library');
       warn('SDK load failed', e);
@@ -786,9 +834,7 @@
     }
 
     try {
-      state.client = createClient(SUPABASE_URL, SUPABASE_KEY, {
-        auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sb-trackers-auth' }
-      });
+      state.client = client;
 
       // The client keeps its session in localStorage, so reuse it rather than
       // signing in from scratch on every open — that was a full extra round
@@ -796,12 +842,22 @@
       // installed app. getSession() refreshes an expired token by itself; the
       // password is only the fallback (first run, or a revoked session).
       var sess = null;
-      if (!state.forcePassword) {
-        try { sess = (await state.client.auth.getSession()).data.session; } catch (_) {}
-        if (sess && !(sess.user && String(sess.user.email || '').toLowerCase() === String(cred.email).toLowerCase())) sess = null;
+      if (!state.forcePassword || !cred) {
+        try {
+          var got = await state.client.auth.getSession();
+          sess = got.data.session;
+          if (!sess && !cred && got.error) throw got.error;
+        } catch (e) { if (!cred) throw e; }
+        if (sess && !google && !(sess.user && String(sess.user.email || '').toLowerCase() === String(cred.email).toLowerCase())) sess = null;
+      }
+      if (!sess && !cred) {
+        state.client = null;
+        setStatus('unpaired', 'Sign in with Google again to keep syncing');
+        return;
       }
       if (sess) {
         state.userId = sess.user.id;
+        state.google = hasGoogle(sess.user);
         state.usedStoredSession = true;
         // supabase-js 2.45 only hands the user's token to realtime on SIGNED_IN
         // or TOKEN_REFRESHED — a resumed session is neither, and realtime would
@@ -814,13 +870,19 @@
         });
         if (res.error) throw res.error;
         state.userId = res.data.user.id;
+        state.google = hasGoogle(res.data.user);
         state.usedStoredSession = false;
         log('signed in', state.userId);
       }
 
       if (!rawGet(PAIRED_KEY)) markPaired();
+      // Notes about another account's copies say nothing about this one.
+      var last = rawGet(USER_KEY);
+      state.otherAccount = !!last && last !== state.userId;
+      if (state.otherAccount && rawGet(META_KEY)) { rawDel(META_KEY); meta = {}; await bases.clear(); }
       await initialSync();
-      if (state.kicked) return;
+      if (state.kicked || !state.client) return;
+      rawSet(USER_KEY, state.userId);
       subscribeRealtime();
       setStatus('online');
       state.booted = true;
@@ -828,10 +890,14 @@
       warn('connect failed', e);
       // A stored session that turned out bad (e.g. revoked) must not be
       // retried forever — fall back to a real sign-in next attempt.
-      if (state.usedStoredSession) state.forcePassword = true;
+      if (state.usedStoredSession && cred) state.forcePassword = true;
       setStatus('offline', (e && e.message) || 'Connection failed');
       retryLater();
     }
+  }
+
+  function hasGoogle(user) {
+    return (user.identities || []).some(function (x) { return x.provider === 'google'; });
   }
 
   var retryDelay = 4000;
@@ -951,6 +1017,7 @@
       // Starter data the app created on this very load isn't "your data on
       // this device" — a fresh phone meeting a full cloud should just download.
       var hasLocal = here.some(function (k) { return !state.bootCreated[k]; });
+      if (hasLocal && state.otherAccount && !(await askOtherAccount())) { await api.unpair(); return; }
       mode = hasLocal && remote.length ? await askReconcile(here.length, remote.length) : 'merge';
     }
 
@@ -1036,8 +1103,10 @@
       if (state.queueCount) schedulePush();   // more waiting
     } catch (e) {
       warn('push failed', e);
-      setStatus('offline', (e && e.message) || 'Upload failed');
-      pushWait = Math.min(60000, pushWait * 2 || 2000);
+      var full = /sync_space_full/.test((e && e.message) || '');
+      if (full) setStatus('error', 'Your sync space is full. New changes stay on this device.');
+      else setStatus('offline', (e && e.message) || 'Upload failed');
+      pushWait = full ? 60000 : Math.min(60000, pushWait * 2 || 2000);
       schedulePush(pushWait);
     } finally {
       pushing = false;
@@ -1114,9 +1183,9 @@
     overlay(
       '<div class="tsync-title">Logged out</div>' +
       '<div class="tsync-body">Another of your devices logged this one out of sync. Your data is still here. ' +
-        'It stops syncing and notifications are off until you pair again.</div>' +
+        'It stops syncing and notifications are off until you sign in again.</div>' +
       '<div class="tsync-btns">' +
-        '<button class="tsync-btn tsync-primary" id="tsync-kick-pair">Pair again</button>' +
+        '<button class="tsync-btn tsync-primary" id="tsync-kick-pair">Sign in</button>' +
         '<button class="tsync-btn" id="tsync-kick-ok">OK</button>' +
       '</div>',
       function (root) {
@@ -1214,47 +1283,61 @@
     });
   }
 
+  function askOtherAccount() {
+    return new Promise(function (resolve) {
+      overlay(
+        '<div class="tsync-title">This is a different account</div>' +
+        '<div class="tsync-body">The data on this device was synced with another account. Adding it copies it into the account you just signed in to.</div>' +
+        '<div class="tsync-btns">' +
+          '<button class="tsync-btn tsync-primary" data-a="">Stop, keep them apart</button>' +
+          '<button class="tsync-btn" data-a="add">Add this data to my account</button>' +
+        '</div>' +
+        '<div class="tsync-note">Stopping signs you out. Nothing on this device changes.</div>',
+        function (root) {
+          root.querySelectorAll('[data-a]').forEach(function (b) {
+            b.addEventListener('click', function () { root.remove(); resolve(!!b.dataset.a); });
+          });
+        }
+      );
+    });
+  }
+
   function promptPairing() {
     if (document.querySelector('.tsync-overlay')) return;
     overlay(
-      '<div class="tsync-title">Pair this device</div>' +
-      '<div class="tsync-body">Paste your pairing code to sync this device with your other devices.</div>' +
-      '<input class="tsync-input" id="tsync-code" placeholder="Paste pairing code…" autocomplete="off" spellcheck="false">' +
+      '<div class="tsync-title">Sign up or sign in</div>' +
+      '<div class="tsync-body">New here? This makes your account. Been here before? It brings your data back.</div>' +
       '<div class="tsync-err" id="tsync-err"></div>' +
       '<div class="tsync-btns">' +
-        '<button class="tsync-btn tsync-primary" id="tsync-go">Pair device</button>' +
-        '<button class="tsync-btn" id="tsync-skip">Not now — stay offline</button>' +
+        '<button class="tsync-btn tsync-primary" id="tsync-google">Continue with Google</button>' +
+        '<button class="tsync-btn" id="tsync-skip">Not now, stay offline</button>' +
       '</div>' +
-      '<div class="tsync-note">Your data stays on this device either way. Pairing just keeps it in step with your other devices.</div>',
+      '<div class="tsync-note">Your data stays on this device either way. Signing in keeps your other devices in step. <a href="privacy.html" target="_top" style="color:inherit">Privacy</a></div>',
       function (root) {
-        var input = root.querySelector('#tsync-code');
-        var err   = root.querySelector('#tsync-err');
-        setTimeout(function () { input.focus(); }, 60);
-        function go() {
-          var code = input.value.trim();
-          if (!decodeCode(code)) { err.textContent = 'That code is not valid. Copy it again from your first device.'; return; }
-          rawSet(CRED_KEY, code);
-          markPaired();
-          root.remove();
-          connect();
-        }
-        root.querySelector('#tsync-go').addEventListener('click', go);
-        input.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+        var err = root.querySelector('#tsync-err');
+        var googleBtn = root.querySelector('#tsync-google');
+        googleBtn.addEventListener('click', async function () {
+          googleBtn.disabled = true; err.textContent = '';
+          try {
+            if (!(await googleReady())) { err.textContent = 'Sign-in can\'t be reached. Check your internet and try again.'; googleBtn.disabled = false; return; }
+            await startGoogle();
+          }
+          catch (e) { warn('Google sign-in failed', e); googleBtn.disabled = false; err.textContent = googleTrouble(e); }
+        });
+        setTimeout(function () { if (!root.contains(document.activeElement)) googleBtn.focus(); }, 60);
         root.querySelector('#tsync-skip').addEventListener('click', leave);
         // Tab stays inside while the page behind is covered, and Escape means not now.
         var opener = document.activeElement;
         function leave() { root.remove(); if (opener && opener.isConnected) opener.focus(); }
         root.setAttribute('role', 'dialog');
         root.setAttribute('aria-modal', 'true');
-        root.setAttribute('aria-label', 'Pair this device');
-        input.setAttribute('aria-label', 'Pairing code');
-        input.setAttribute('aria-describedby', 'tsync-err');
+        root.setAttribute('aria-label', 'Sign up or sign in');
         err.setAttribute('role', 'alert');
         root.addEventListener('keydown', function (e) {
           e.stopPropagation();
           if (e.key === 'Escape') { e.preventDefault(); leave(); return; }
           if (e.key !== 'Tab') return;
-          var stops = [].slice.call(root.querySelectorAll('input,button'));
+          var stops = [].slice.call(root.querySelectorAll('button')).filter(function (x) { return x.offsetParent && !x.disabled; });
           var at = stops.indexOf(document.activeElement);
           e.preventDefault();
           stops[(at + (e.shiftKey ? -1 : 1) + stops.length) % stops.length].focus();
@@ -1279,6 +1362,8 @@ box-shadow:0 30px 90px rgba(0,0,0,.6);color:#e8eef8}\
 padding:11px 13px;color:#fff;font-size:13px;font-family:ui-monospace,"JetBrains Mono",monospace;outline:none;margin-bottom:6px}\
 .tsync-input:focus{border-color:#4f8ef7}\
 .tsync-err{color:#ff6b8a;font-size:11.5px;min-height:16px;margin-bottom:8px}\
+.tsync-card [hidden]{display:none!important}\
+.tsync-or{margin:12px 0;text-align:center;font-size:12px;color:rgba(232,238,248,.62)}\
 .tsync-btns{display:flex;flex-direction:column;gap:8px}\
 .tsync-btn{width:100%;padding:11px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.13);\
 background:rgba(255,255,255,.04);color:#e8eef8;font-size:13px;font-weight:500;cursor:pointer;\
@@ -1288,7 +1373,7 @@ font-family:inherit;transition:background .15s,border-color .15s;text-align:cent
 .tsync-primary:hover{background:#3d7ce8;border-color:#3d7ce8}\
 .tsync-danger{color:#ff6b8a;border-color:rgba(255,107,138,.3);background:rgba(255,107,138,.06)}\
 .tsync-danger:hover{background:rgba(255,107,138,.12);border-color:rgba(255,107,138,.5)}\
-.tsync-note{font-size:11px;color:rgba(232,238,248,.35);line-height:1.55;margin-top:14px}\
+.tsync-note{font-size:12px;color:rgba(232,238,248,.66);line-height:1.55;margin-top:14px}\
 /* Status indicator: a bare dot, no pill, no text. Colour carries the state;\
    hover for the full status. Padding is on the element so it stays easy to\
    hit on touch without making the dot itself bigger. */\
@@ -1336,7 +1421,7 @@ margin-left:8px;cursor:pointer;padding:3px;order:1}\
 
   var chip = null;
   var LABEL = {
-    init: 'Sync…', unconfigured: 'Sync off', unpaired: 'Pair device',
+    init: 'Sync…', unconfigured: 'Sync off', unpaired: 'Sign in',
     connecting: 'Syncing…', online: 'Synced', offline: 'Offline', error: 'Sync error'
   };
 
@@ -1369,21 +1454,32 @@ margin-left:8px;cursor:pointer;padding:3px;order:1}\
     overlay(
       '<div class="tsync-title">Sync status</div>' +
       '<div class="tsync-body"><b>' + (LABEL[state.status] || state.status) + '</b>' + (q ? ' · ' + q + ' pending' : '') +
+        (state.google ? ' · Google' : '') +
         (whenText ? '<br>Last synced ' + whenText : '') +
         (state.detail ? '<br>' + state.detail : '') +
       '</div>' +
       '<div class="tsync-btns">' +
         '<button class="tsync-btn tsync-primary" id="tsync-now">Sync now</button>' +
+        '<button class="tsync-btn" id="tsync-link" hidden>Connect Google to this account</button>' +
         '<button class="tsync-btn" id="tsync-logout-others">Log out other devices</button>' +
         '<button class="tsync-btn tsync-danger" id="tsync-logout">Log out — stop syncing this device</button>' +
         '<button class="tsync-btn" id="tsync-close">Close</button>' +
       '</div>' +
-      '<div class="tsync-note">Logging out keeps everything already on this device — it just stops sending or receiving updates, and turns off push notifications here too (they\'re delivered through this same account). Pairing again turns both back on. "Log out other devices" leaves this one signed in and syncing, but every other device paired with this same code will need to pair again.</div>',
+      '<div class="tsync-note">Logging out keeps everything already on this device — it just stops sending or receiving updates, and turns off push notifications here too (they\'re delivered through this same account). Signing in again turns both back on. "Log out other devices" leaves this one signed in and syncing, but every other device on this account will need to sign in again.</div>',
       function (root) {
+        var linkBtn = root.querySelector('#tsync-link');
+        // Google is the way back in, so an account without it says so first.
+        var needGoogle = state.google ? '' : '\n\nThis account isn\'t connected to Google yet. Press "Connect Google to this account" first, or you won\'t be able to sign back in to it.';
+        if (state.userId && !state.google) googleReady().then(function (on) { linkBtn.hidden = !on; });
+        linkBtn.addEventListener('click', async function () {
+          linkBtn.disabled = true;
+          try { await startGoogle(); }
+          catch (e) { warn('connecting Google failed', e); linkBtn.disabled = false; linkBtn.textContent = googleTrouble(e); }
+        });
         root.querySelector('#tsync-now').addEventListener('click', function () { root.remove(); api.forceSync(); });
         root.querySelector('#tsync-close').addEventListener('click', function () { root.remove(); });
         root.querySelector('#tsync-logout-others').addEventListener('click', async function () {
-          if (!confirm('Log out every other device paired with this account?\n\nThis device stays signed in and syncing. Every other device that\'s open right now is logged out immediately. Closed ones are logged out the next time they open. Each will need to pair again.')) return;
+          if (!confirm('Log out every other device on this account?\n\nThis device stays signed in and syncing. Every other device that\'s open right now is logged out immediately. Closed ones are logged out the next time they open. Each will need to sign in again.' + needGoogle)) return;
           var btn = this, original = btn.textContent;
           btn.disabled = true; btn.textContent = 'Logging out other devices…';
           try {
@@ -1395,7 +1491,7 @@ margin-left:8px;cursor:pointer;padding:3px;order:1}\
           }
         });
         root.querySelector('#tsync-logout').addEventListener('click', async function () {
-          if (!confirm('Log out this device from sync?\n\nYour data stays right here. It stops syncing, and turns off push notifications on this device too, since they\'re delivered through the same account — pair again any time to turn both back on.')) return;
+          if (!confirm('Log out this device from sync?\n\nYour data stays right here. It stops syncing, and turns off push notifications on this device too, since they\'re delivered through the same account. Sign in again any time to turn both back on.' + needGoogle)) return;
           root.remove();
           // Notifications are tied to this same account (see push-client.js) — clear that
           // subscription first, while still signed in, so nothing is left half-configured.
@@ -1473,6 +1569,13 @@ margin-left:8px;cursor:pointer;padding:3px;order:1}\
       }
     }
     chip.dataset.s = state.status;
+    // The Hub shows a Sign up button in place of the dot until this device is signed in.
+    var signIn = document.getElementById('hub-signin');
+    if (signIn) {
+      signIn.onclick = onClickDot;
+      var known = rawGet(CRED_KEY) || rawGet(GOOGLE_KEY);
+      document.documentElement.classList.toggle('hub-out', !known || (state.status === 'unpaired' && !!state.detail));
+    }
     var q = state.queueCount;
     // The dot carries no text, so the status lives in the tooltip and the
     // accessible name — hover (or a screen reader) still gets the full story.
@@ -1495,6 +1598,7 @@ margin-left:8px;cursor:pointer;padding:3px;order:1}\
       };
     },
     on: function (fn) { listeners.push(fn); return function () { listeners = listeners.filter(function (f) { return f !== fn; }); }; },
+    signIn: onClickDot,
     forceSync: async function () { await pullOnce(); await push(); },
     pair: function (code) {
       if (!decodeCode(code)) throw new Error('Invalid pairing code');
@@ -1503,7 +1607,7 @@ margin-left:8px;cursor:pointer;padding:3px;order:1}\
       return connect();
     },
     unpair: async function () {
-      rawDel(CRED_KEY); rawDel(META_KEY);
+      rawDel(CRED_KEY); rawDel(META_KEY); rawDel(GOOGLE_KEY);
       if (state.channel) { try { state.client.removeChannel(state.channel); } catch (_) {} }
       if (state.client) {
         // scope:'local' — the default is 'global', which revokes the refresh
@@ -1515,8 +1619,8 @@ margin-left:8px;cursor:pointer;padding:3px;order:1}\
         try { await state.client.auth.signOut({ scope: 'local' }); } catch (_) {}
       }
       await bases.clear();
-      state.client = null; state.userId = null; state.reconciled = false; meta = {};
-      setStatus('unpaired', 'Device unpaired');
+      state.client = null; state.userId = null; state.google = false; state.reconciled = false; meta = {};
+      setStatus('unpaired', 'Signed out');
     },
     /** scope:'others' — every session on the account except this one. Handy
      *  when the same pairing code has ended up on more devices than meant to. */

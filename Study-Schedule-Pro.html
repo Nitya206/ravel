@@ -9,16 +9,25 @@ if(window!==window.top&&window.name.startsWith('tidy-demo:'))(()=>{
  proto.removeItem=function(k){stores.get(this).delete(String(k))}
  proto.clear=function(){stores.get(this).clear()}
  proto.key=function(i){return[...stores.get(this).keys()][i]??null}
- const store=data=>{
+ const tell=m=>window.parent.postMessage({tidyDemo:m},'*')
+ // With sample data the page outside keeps each change for the next app.
+ const share=m=>{
+  const{set,delete:drop,clear}=m
+  m.set=(k,v)=>{set.call(m,k,v);tell({set:[k,v]});return m}
+  m.delete=k=>{tell({set:[k,null]});return drop.call(m,k)}
+  m.clear=()=>{for(const k of m.keys())tell({set:[k,null]});clear.call(m)}
+ }
+ const store=(data,shared=false)=>{
   /** @type {Map<any,any>} */
   const m=new Map(Object.entries(data).map(([k,v])=>[k,typeof v==='string'?v:JSON.stringify(v)]))
+  if(shared)share(m)
   const box=new Proxy(Object.create(proto),/** @type {any} */({
    get:(t,k)=>k==='length'?m.size:k in proto?proto[k]:m.get(k),set:(t,k,v)=>{m.set(k,String(v));return true},has:(t,k)=>k in proto||m.has(k),deleteProperty:(t,k)=>{m.delete(k);return true},
    ownKeys:()=>[...m.keys()],getOwnPropertyDescriptor:(t,k)=>m.has(k)?{value:m.get(k),enumerable:true,configurable:true,writable:true}:undefined}))
   stores.set(box,m)
   return box
  }
- define(window,'localStorage',store(seed.data));define(window,'sessionStorage',store({}));define(window,'indexedDB',{open(){
+ define(window,'localStorage',store(seed.data,seed.trial));define(window,'sessionStorage',store({}));define(window,'indexedDB',{open(){
   // The device store answers from memory.
   const kept=new Map(),ask=fn=>{const r={result:undefined,onsuccess:null,onerror:null};setTimeout(()=>{r.result=fn();r.onsuccess?.({target:r})});return r}
   const table={get:k=>ask(()=>kept.get(k)),put:(v,k)=>ask(()=>{kept.set(k,v);return k}),delete:k=>ask(()=>{kept.delete(k)}),getAllKeys:()=>ask(()=>[...kept.keys()]),getAll:()=>ask(()=>[...kept.values()])}
@@ -36,27 +45,34 @@ if(window!==window.top&&window.name.startsWith('tidy-demo:'))(()=>{
  window.open=()=>null
  const meta=document.createElement('meta');meta.httpEquiv='Content-Security-Policy'
  meta.content="default-src 'unsafe-inline' 'unsafe-eval' data: blob:; img-src data: blob: 'self'; connect-src 'none'; form-action 'none'"
+ if(seed.trial){
+  meta.content+="; script-src 'unsafe-inline' 'unsafe-eval' blob: file:"
+  const go=href=>tell({go:href})
+  Object.assign(window,{hubGo:go})
+  document.addEventListener('click',e=>{const a=/** @type {Element} */(e.target).closest?.('a[href]'),href=a?.getAttribute('href')||'';if(!/^(\.\/)?[\w-]+\.html/.test(href))return;e.preventDefault();e.stopImmediatePropagation();go(href)},true)
+  if(seed.hash)location.hash=seed.hash
+ }
  document.head.append(meta)
- document.documentElement.classList.add('st-demo')
+ if(!seed.trial)document.documentElement.classList.add('st-demo')
  Object.assign(window,{STUDY_DEMO:seed})
 })()
 </script><script>
-function preferredMode(){try{return localStorage.getItem('theme')||JSON.parse(localStorage.getItem('settings_v4')||'{}').themeMode||'auto'}catch{return 'auto'}}
+function preferredMode(){try{const kept=JSON.parse(localStorage.getItem('settings_v4')||'{}').themeMode;return localStorage.getItem('theme')||(kept==='light'?kept:'dark')}catch{return 'dark'}}
 function syncMode(){const mode=preferredMode();document.documentElement.dataset.mode=mode==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):mode}
 syncMode()
 </script><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
     
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="description" content="Tidy, a study planner that keeps your day in order">
+    <meta name="description" content="Ravel Study, a study planner that keeps your day in order">
     <meta name="theme-color" content="#0f1419">
     
     <!-- PWA / iOS Support -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Tidy">
+    <meta name="apple-mobile-web-app-title" content="Ravel Study">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
-    <title>Tidy</title>
+    <title>Ravel Study</title>
 <link rel="manifest" href="manifest.webmanifest">
 
 <!-- ══ PWA · installable web app ═══════════════════════════════════════════
@@ -99,7 +115,7 @@ if ('serviceWorker' in navigator) {
     b.id = 'sw-update-pill';
     b.type = 'button';
     b.textContent = '✨ Updated — tap to refresh';
-    b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:2147483646;' +
+    b.style.cssText = 'position:fixed;white-space:nowrap;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:2147483646;' +
       'padding:10px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(18,20,28,.94);color:#fff;' +
       'font:600 13px system-ui,-apple-system,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.45);cursor:pointer;';
     b.onclick = function () { location.reload(); };
@@ -368,7 +384,7 @@ if ('serviceWorker' in navigator) {
     }
     /** @param {unknown} data @returns {StudyStorageRecords} */
     function prepare(data) {
-        if (!object(data) || !data.exported) throw new Error('Choose a Tidy backup');
+        if (!object(data) || !data.exported) throw new Error('Choose a Study backup');
         /** @type {StudyStorageRecords} */
         let values;
         if (data.format === 'study-schedule-pro' && data.version === 6) {
@@ -458,7 +474,7 @@ if ('serviceWorker' in navigator) {
         input.click();
     };
     window.studyClearAllData = function () {
-        if (prompt('Reset all Tidy records and settings? A backup will download first. Type DELETE to confirm.') !== 'DELETE') return;
+        if (prompt('Reset all Study records and settings? A backup will download first. Type DELETE to confirm.') !== 'DELETE') return;
         try {
             download(payload(),'study-before-reset-' + localDate() + '.json');
             apply(Object.fromEntries(keys.map(key => [key,null])));
@@ -501,10 +517,10 @@ if ('serviceWorker' in navigator) {
     <script>
         // Add the .v8-booting class as early as possible, before <body class="v8-active" data-active-tab="today"> exists.
         document.documentElement.classList.add('v8-booting');
-        // Safety: force-unveil after 5s in case JS fails entirely.
-        setTimeout(function() {
-            document.documentElement.classList.remove('v8-booting');
-        }, 5000);
+        // Lifts the cover even when a script fails.
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(function() { document.documentElement.classList.remove('v8-booting'); }, 5000);
+        });
     </script>
 
     <style>
@@ -12933,8 +12949,11 @@ body.v8-active .v8-show .setting-item{box-shadow:none!important;border-radius:8p
  #mast{padding-inline:16px}
  #utilities button{width:34px!important}
 }
+/* The room under the bottom buttons. The installed app has no browser bar there, so the buttons sit closer to the swipe bar. */
+:root{--home:env(safe-area-inset-bottom,0px)}
+:root.st-installed{--home:max(0px,env(safe-area-inset-bottom,0px) - 18px)}
 @media(max-width:800px){
- #mast nav#v8Nav{position:fixed!important;inset:auto 0 0!important;padding:6px 10px calc(6px + env(safe-area-inset-bottom))!important;border-radius:0!important;border-top:1px solid var(--line)!important;background:var(--panel)!important;display:grid!important;grid-template-columns:repeat(4,1fr);max-width:none!important}
+ #mast nav#v8Nav{position:fixed!important;inset:auto 0 0!important;padding:6px 10px calc(6px + var(--home))!important;border-radius:0!important;border-top:1px solid var(--line)!important;background:var(--panel)!important;display:grid!important;grid-template-columns:repeat(4,1fr);max-width:none!important}
  #mast nav#v8Nav button{flex-direction:column!important;font-size:calc(12px*var(--fs,1))!important;gap:3px!important;padding:7px!important}
  #mast nav#v8Nav .v8-nav-icon{display:flex!important}
  #mast nav#v8Nav button.active{background:transparent!important}
@@ -12943,7 +12962,7 @@ body.v8-active .v8-show .setting-item{box-shadow:none!important;border-radius:8p
  #mast button.brand{font-size:calc(16px*var(--fs,1));gap:6px!important}
  .brand i{height:31px;width:31px;border-radius:9px}
  .brand i svg{width:19px;height:19px}
- body.v8-active #main-content{padding:0 16px calc(102px + env(safe-area-inset-bottom))!important}
+ body.v8-active #main-content{padding:0 16px calc(102px + var(--home))!important}
  #main-content #v8SubNavWrap{margin:16px auto 0!important}
  #v8SubNav button{padding:10px 13px!important}
  #main-content .section.card-section.v8-show{margin-top:16px!important}
@@ -13148,7 +13167,7 @@ body.v8-active .toast-container{top:calc(78px + env(safe-area-inset-top))!import
 #toastContainer .toast-message{color:var(--ink)!important;overflow-wrap:anywhere}
 #toastContainer .toast-action{background:var(--wash)!important;color:var(--blue)!important;min-height:36px;padding:6px 12px!important;border:0!important;border-radius:8px!important;font:600 calc(12px*var(--fs,1))/1.2 InterPro,system-ui,sans-serif!important}
 #main-content .card-section .section-content .btn-primary{color:#fff!important}
-body .auth-modal-content,body .sched-modal,body .srs-modal-inner,body .shortcuts-content,body .modal-content{background:var(--panel)!important;color:var(--ink)!important;max-height:88dvh!important;overflow:auto!important}
+body .auth-modal-content,body .sched-modal,body .srs-modal-inner,body .shortcuts-content,body .modal-content{background:var(--panel)!important;color:var(--ink)!important;max-height:calc(88*var(--sh,1dvh))!important;overflow:auto!important}
 #mast .brand i{flex-shrink:0}
 #mast #utilities .tsync-navdot{width:32px!important}
 #mast #utilities .tsync-dot{display:block!important;width:9px!important;height:9px!important}
@@ -13212,7 +13231,7 @@ body.font-size-large #main-content :is(button,small,label){font-size:1rem!import
 body.v8-active #toastContainer{pointer-events:none!important;bottom:auto!important;max-height:fit-content!important}
 #toastContainer .toast{pointer-events:none!important}
 #toastContainer .toast button{pointer-events:auto!important}
-@media(max-width:800px){body.v8-active #toastContainer{top:auto!important;bottom:calc(82px + env(safe-area-inset-bottom))!important;left:12px!important;right:12px!important;width:auto!important}}
+@media(max-width:800px){body.v8-active #toastContainer{top:auto!important;bottom:calc(82px + var(--home))!important;left:12px!important;right:12px!important;width:auto!important}}
 }
 @layer studio{
 #trackedSubjectsList>div,#main-content #marksSection span[style*="color:#60a5fa"],#main-content #fqDaysActive{color:var(--blue)!important}
@@ -13419,9 +13438,9 @@ body.v8-active #toastContainer{position:fixed!important;top:auto!important;botto
 #toastContainer .dismissNotice{color:var(--muted);background:none;border:0;min-width:32px;height:32px;font-size:calc(20px*var(--fs,1))}
 @keyframes notice{from{transform:translateY(10px) scale(.97);opacity:0}}
 @media(max-width:800px){
-body.v8-active #toastContainer{bottom:calc(86px + env(safe-area-inset-bottom))!important;right:16px!important;left:16px!important;max-width:none!important}
+body.v8-active #toastContainer{bottom:calc(86px + var(--home))!important;right:16px!important;left:16px!important;max-width:none!important}
 #toastContainer .toast{width:100%!important;min-width:0!important}
-html{scroll-padding-top:76px;scroll-padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+html{scroll-padding-top:76px;scroll-padding-bottom:calc(92px + var(--home))}
 #main-content #v8SubNav{scrollbar-width:thin;scrollbar-color:var(--rim) transparent;scroll-padding:20px}
 #main-content #v8SubNav button{padding:10px 12px!important}
 }
@@ -13437,7 +13456,7 @@ html body.v8-active:is(.reduce-motion,.reduced-motion) *:not(#motionSkip),body.r
 }
 
 @layer vision {
-.st-dialog{color:var(--ink)!important;background:var(--panel)!important;border:1px solid var(--rim)!important;box-shadow:var(--float)!important;padding:0!important;margin:auto!important;width:min(440px,calc(100vw - 24px))!important;max-height:min(82dvh,760px)!important;border-radius:var(--r-float)!important;overflow:hidden!important;font-family:InterPro,system-ui,sans-serif!important}
+.st-dialog{color:var(--ink)!important;background:var(--panel)!important;border:1px solid var(--rim)!important;box-shadow:var(--float)!important;padding:0!important;margin:auto!important;width:min(440px,calc(100vw - 24px))!important;max-height:min(calc(82*var(--sh,1dvh)),760px)!important;border-radius:var(--r-float)!important;overflow:hidden!important;font-family:InterPro,system-ui,sans-serif!important}
 .st-dialog[open]{display:flex!important;flex-direction:column!important;animation:st-rise var(--spring)}
 .st-dialog[open]::backdrop{animation:st-fade var(--spring)}
 .st-dialog::backdrop{background:#07101a99;backdrop-filter:blur(3px)}
@@ -13479,7 +13498,7 @@ html body.v8-active:is(.reduce-motion,.reduced-motion) *:not(#motionSkip),body.r
 .st-field{margin-bottom:4px!important}
 .st-formError.st-error{display:block!important;margin:0!important;min-height:18px;line-height:18px!important}
 .st-say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-:is(.st-popover,.st-pop-ghost){position:fixed!important;z-index:2147483000!important;max-width:min(340px,calc(100vw - 16px))!important;max-height:70dvh!important;overflow:auto!important;padding:14px!important;border-radius:var(--r-float)!important;border:1px solid var(--rim)!important;background:var(--panel)!important;color:var(--ink)!important;box-shadow:var(--float)!important;animation:st-rise var(--spring)}
+:is(.st-popover,.st-pop-ghost){position:fixed!important;z-index:2147483000!important;max-width:min(340px,calc(100vw - 16px))!important;max-height:calc(70*var(--sh,1dvh))!important;overflow:auto!important;padding:14px!important;border-radius:var(--r-float)!important;border:1px solid var(--rim)!important;background:var(--panel)!important;color:var(--ink)!important;box-shadow:var(--float)!important;animation:st-rise var(--spring)}
 :is(.st-popover,.st-pop-ghost).st-above{--rise:-6px}
 /* Actions at the foot of a tall popover stay in view while its body scrolls. */
 :is(.st-popover,.st-pop-ghost)>.fx-actions:last-child,:is(.st-popover,.st-pop-ghost)>:is(form,div)>.fx-actions:last-child{position:sticky;bottom:-14px;z-index:1;margin:12px -14px -14px!important;padding:10px 14px!important;background:var(--panel);border-top:1px solid var(--line)}
@@ -13503,7 +13522,7 @@ html body.v8-active:is(.reduce-motion,.reduced-motion) *:not(#motionSkip),body.r
 @keyframes st-found{0%,45%{box-shadow:0 0 0 3px var(--blue)}to{box-shadow:0 0 0 3px transparent}}
 @keyframes st-rise{from{transform:translateY(var(--rise,8px));opacity:0}}
 @keyframes st-fade{from{opacity:0}}
-@media(min-width:820px){.st-dialog.st-panel{--rise:0px;margin:0 0 0 auto!important;width:min(480px,44vw)!important;height:100dvh!important;max-height:100dvh!important;border-radius:24px 0 0 24px!important}}
+@media(min-width:820px){.st-dialog.st-panel{--rise:0px;margin:0 0 0 auto!important;width:min(480px,44vw)!important;height:calc(100*var(--sh,1dvh))!important;max-height:calc(100*var(--sh,1dvh))!important;border-radius:24px 0 0 24px!important}}
 .st-fact{display:inline-flex!important;align-items:center;max-width:100%;min-height:32px!important;padding:5px 12px!important;border:1px solid var(--line)!important;border-radius:16px!important;background:var(--well)!important;color:var(--ink)!important;font:500 calc(13px*var(--fs,1))/1.3 InterPro,system-ui,sans-serif!important;font-variant-numeric:tabular-nums;text-align:left;text-wrap:balance;cursor:pointer;transition:border-color var(--settle),transform var(--settle)}
 .st-fact:hover{border-color:var(--rim)!important}
 .st-fact:active{transform:scale(.97);transition:transform var(--press)}
@@ -13516,7 +13535,7 @@ html body.v8-active:is(.reduce-motion,.reduced-motion) *:not(#motionSkip),body.r
 [data-handle]{cursor:grab;touch-action:none}
 .st-dragging{opacity:.8;box-shadow:var(--float)!important;position:relative;z-index:2}
 @media(max-width:560px){
- .st-dialog,.st-dialog.st-sheet,.st-dialog.st-wide,.st-dialog.st-panel{width:100vw!important;max-width:100vw!important;margin:auto 0 0!important;border-radius:22px 22px 0 0!important;max-height:90dvh!important}
+ .st-dialog,.st-dialog.st-sheet,.st-dialog.st-wide,.st-dialog.st-panel{width:100vw!important;max-width:100vw!important;margin:auto 0 0!important;border-radius:22px 22px 0 0!important;max-height:calc(90*var(--sh,1dvh))!important}
  .st-dialog>footer .st-btn{flex:1!important}
  .st-dialog,.st-dialog.st-sheet,.st-dialog.st-wide,.st-dialog.st-panel{--rise:0px}
 }
@@ -15242,7 +15261,7 @@ body:is(.reduce-motion,.reduced-motion) :is(.fx-btn,.fx-chip,.fx-seg button,.fx-
 #main-content .chronicle-capture{min-height:42px!important;border-radius:25px!important;flex:1}
 #main-content #logsContent .journal-side>.journal-sessions,#main-content #logsContent .journal-side>.journal-timers{background:transparent!important;box-shadow:none!important;border-color:var(--rim)!important}
 #main-content #logsContent .journal-sessions .journal-log-time{display:none!important}
-#dailyReviewModal .daily-review-content{position:relative;border-radius:24px!important;background:var(--panel)!important;padding:24px!important;box-shadow:var(--float)!important;max-height:90vh;overflow:auto}
+#dailyReviewModal .daily-review-content{position:relative;border-radius:24px!important;background:var(--panel)!important;padding:24px!important;box-shadow:var(--float)!important;max-height:calc(90*var(--sh,1dvh));overflow:auto}
 #dailyReviewModal .daily-review-header{padding-right:30px}
 #dailyReviewModal .daily-review-content .chronicle-close-review{position:absolute;top:12px;right:12px;width:40px;height:40px;display:grid;place-items:center;font-size:calc(25px*var(--fs,1));border:1px solid var(--rim);background:var(--well);color:var(--ink);border-radius:50%;cursor:pointer}
 @media(max-width:760px){
@@ -15476,7 +15495,7 @@ body:is(.reduce-motion,.reduced-motion) :is(.fx-btn,.fx-chip,.fx-seg button,.fx-
 #settingsContent .card>p{font-size:calc(14px*var(--fs,1))!important;color:var(--muted)!important;line-height:1.5!important;font-style:normal!important}
 #settingsContent :is(.setting-item,.setting-row){border-color:var(--line)!important}
 #commandOverlay{background:#04151b80!important;backdrop-filter:blur(6px)}
-#commandOverlay .command-palette{border-radius:24px!important;border:1px solid var(--rim)!important;box-shadow:var(--float)!important;background:var(--panel)!important;max-height:80dvh;overflow:auto}
+#commandOverlay .command-palette{border-radius:24px!important;border:1px solid var(--rim)!important;box-shadow:var(--float)!important;background:var(--panel)!important;max-height:calc(80*var(--sh,1dvh));overflow:auto}
 #commandOverlay .command-input-wrapper{padding:14px!important;border-bottom:0!important}
 #commandOverlay #commandInput{width:100%!important;min-width:0!important;background:var(--well)!important;border-radius:16px!important;height:50px!important;font-size:calc(16px*var(--fs,1))!important;padding:0 16px!important}
 .command-search-icon{display:none!important}
@@ -15484,7 +15503,7 @@ body:is(.reduce-motion,.reduced-motion) :is(.fx-btn,.fx-chip,.fx-seg button,.fx-
 #commandOverlay .command-item.selected{box-shadow:inset 3px 0 var(--blue)!important;border-radius:12px!important}
 #commandOverlay .command-item.selected:after{content:"↵";font-size:calc(20px*var(--fs,1));color:var(--blue)}
 #commandOverlay .command-item-icon{background:var(--well)!important;color:var(--blue)!important}
-#commandOverlay .command-results{padding:8px;max-height:50dvh}
+#commandOverlay .command-results{padding:8px;max-height:calc(50*var(--sh,1dvh))}
 #commandOverlay .command-footer{background:var(--well)!important}
 #main-content #lobdellCard{overflow:hidden!important}
 #main-content #lobdellCard[data-phase=paused] .timer-center-label,#main-content #lobdellCard[data-phase=paused] .lobdell-status{color:var(--warm)!important}
@@ -15711,7 +15730,7 @@ body:is(.reduce-motion,.reduced-motion) :is(.fx-btn,.fx-chip,.fx-seg button,.fx-
 #tideIndex button[aria-current]{color:var(--blue)!important;background:var(--wash)!important;border-color:var(--rim)!important}
 @media(min-width:970px){
  #main-content #settingsContent{display:grid!important;grid-template-columns:clamp(324px,30vw,385px) minmax(0,1fr);align-items:start;gap:22px}
- #main-content #settingsContent #tideControls{position:sticky;top:92px;display:flex;flex-direction:column;max-height:calc(100dvh - 110px);overflow:auto;scrollbar-width:thin}
+ #main-content #settingsContent #tideControls{position:sticky;top:92px;display:flex;flex-direction:column;max-height:calc(calc(100*var(--sh,1dvh)) - 110px);overflow:auto;scrollbar-width:thin}
  #tideControls .tideAppearance{flex:none;min-height:190px!important}
  #tideControls .glassSample{height:76%;top:2%}
  #tideControls #tideIndex{grid-template-columns:1fr;gap:4px!important}
@@ -15778,9 +15797,9 @@ body:is(.reduce-motion,.reduced-motion) :is(.fx-btn,.fx-chip,.fx-seg button,.fx-
 #mast #liveFocus.isPaused{color:var(--warm)!important;background:var(--well)!important}
 #mast #liveFocus strong{font-variant-numeric:tabular-nums}
 #mast #liveFocus svg{width:16px;height:16px}
-@media(max-width:1120px){
- #mast:has(#liveFocus:not([hidden])) .brand span,#mast:has(#liveFocus:not([hidden])) .brand:after,#mast #liveFocus span{display:none!important}
-}
+/* The name stays beside the running timer wherever both fit. */
+@media(max-width:479px){#mast:has(#liveFocus:not([hidden])) .brand span,#mast:has(#liveFocus:not([hidden])) .brand:after{display:none!important}}
+@media(max-width:1199px){#mast #liveFocus span{display:none!important}}
 @media(max-width:800px){
  #mast:has(#liveFocus:not([hidden])) .brand{display:none!important}
  #mast #liveFocus{gap:7px!important;padding:0 10px!important}
@@ -15828,7 +15847,7 @@ body.v8-active.reduce-motion #main-content *:not(#neverAnimate){transition:none!
 #main-content .foldGroup>h3>button:hover{color:var(--blue)!important}
 }
 @layer vision{
-#mast button.brand i{border-radius:12px!important;background:linear-gradient(140deg,#cbfff1,#77d2bd 60%,#66a7ba)!important}
+#mast button.brand i{border-radius:12px!important;background:rgb(69,208,158)!important;color:#0b0f18!important;box-shadow:none!important}
 #main-content #v8SubNavWrap #v8SubNav{background:none!important;border:0!important;padding:0!important;gap:4px!important;box-shadow:none!important}
 #main-content #v8SubNavWrap #v8SubNav button{display:flex!important;align-items:center!important;gap:8px!important;font-weight:560!important;color:var(--muted)!important;border:0!important;border-radius:12px!important}
 #main-content #v8SubNavWrap #v8SubNav button.active{background:var(--wash)!important;color:var(--blue)!important;box-shadow:none!important}
@@ -16075,7 +16094,7 @@ body #mast #v8Nav button.active .v8-nav-icon svg{fill:color-mix(in srgb,var(--bl
 }
 
 @layer vision {
-body #focusOverlay.active{display:block!important;position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;overflow:auto!important;isolation:isolate;background:var(--depth)!important;opacity:1!important;visibility:visible!important;padding:0!important;z-index:9100!important;transform:none!important;animation:none!important}
+body #focusOverlay.active{display:block!important;position:fixed!important;inset:0!important;width:100%!important;height:calc(100*var(--sh,1dvh))!important;overflow:auto!important;isolation:isolate;background:var(--depth)!important;opacity:1!important;visibility:visible!important;padding:0!important;z-index:9100!important;transform:none!important;animation:none!important}
 #focusOverlay .fmo-layout,#focusOverlay:before,#focusOverlay:after,#focusOverlay [hidden]{display:none!important}
 #focusOverlay #focusScene{
  --ridge0:#456484;--ridge1:#305975;--ridge2:#1d4861;--ridge3:#11354b;--ridge4:#081f32;
@@ -16096,11 +16115,11 @@ html[data-mode=light] #focusOverlay #focusScene{
 #focusScene header strong svg{color:var(--bright)}
 #sceneBlock{font-size:calc(14px*var(--fs,1));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--quiet)}
 #focusOverlay #focusScene .focus-exit{position:static!important;display:grid!important;place-items:center;transform:none!important;margin:0!important;width:44px!important;height:44px!important;min-width:44px!important;border-radius:50%!important;box-shadow:none!important}
-#focusScene .focusDock{display:flex;align-items:center;justify-content:center;flex-direction:column;min-width:0;gap:clamp(12px,2.4dvh,28px);padding:12px 0}
-#focusScene #sceneTitle{margin:0!important;color:var(--letters)!important;font:560 clamp(calc(24px*var(--fs,1)),4dvh,calc(40px*var(--fs,1)))/1.15 InterPro,system-ui,sans-serif!important;text-align:center;letter-spacing:-.045em!important;max-width:min(100%,670px);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#focusScene .focusDock{display:flex;align-items:center;justify-content:center;flex-direction:column;min-width:0;gap:clamp(12px,calc(2.4*var(--sh,1dvh)),28px);padding:12px 0}
+#focusScene #sceneTitle{margin:0!important;color:var(--letters)!important;font:560 clamp(calc(24px*var(--fs,1)),calc(4*var(--sh,1dvh)),calc(40px*var(--fs,1)))/1.15 InterPro,system-ui,sans-serif!important;text-align:center;letter-spacing:-.045em!important;max-width:min(100%,670px);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #sceneChoice{max-width:min(88vw,510px)}
 #focusOverlay #sceneTask{max-width:100%;border:1px solid var(--rimlight)!important;border-radius:16px!important;background:var(--surface)!important;color:var(--letters)!important;font-size:calc(18px*var(--fs,1))!important;font-weight:600!important;padding:10px 15px!important;text-overflow:ellipsis}
-#sceneDial{--size:min(78vw,48dvh,474px);width:var(--size);height:var(--size);min-width:220px;min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;border-radius:50%;background:radial-gradient(ellipse at 48% 10%,color-mix(in srgb,var(--surface) 84%,var(--horizon)),var(--face) 69%,var(--surface));box-shadow:inset 0 2px 3px #ffffff61,inset 0 -4px 16px #11344438,0 22px 46px #001a3240,0 0 0 9px #ccfff412;transition:box-shadow var(--settle);color:var(--bright)}
+#sceneDial{--size:min(78vw,calc(48*var(--sh,1dvh)),474px);width:var(--size);height:var(--size);min-width:220px;min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;border-radius:50%;background:radial-gradient(ellipse at 48% 10%,color-mix(in srgb,var(--surface) 84%,var(--horizon)),var(--face) 69%,var(--surface));box-shadow:inset 0 2px 3px #ffffff61,inset 0 -4px 16px #11344438,0 22px 46px #001a3240,0 0 0 9px #ccfff412;transition:box-shadow var(--settle);color:var(--bright)}
 #sceneDial svg{width:100%!important;height:100%!important;position:absolute;inset:0;transform:rotate(-90deg);fill:none;stroke:currentColor}
 #sceneDial .arcTrack{stroke-width:1;opacity:.27}
 #sceneDial .arcProgress{stroke-dasharray:100;stroke-linecap:round;stroke-width:3;transition:stroke-dashoffset .65s ease-out}
@@ -16108,8 +16127,8 @@ html[data-mode=light] #focusOverlay #focusScene{
 #sceneDial .arcTicks{stroke-dasharray:.27 5.73;stroke-width:5;opacity:.57}
 #sceneTime{font:480 clamp(calc(50px*var(--fs,1)),calc(var(--size) * .235),calc(110px*var(--fs,1)))/1.22 InterPro,system-ui,sans-serif;letter-spacing:-.065em;font-variant-numeric:tabular-nums;color:var(--letters)}
 #sceneTime.longTime{font-size:calc(var(--size)*.145)}
-#sceneStatus{font-size:clamp(calc(12px*var(--fs,1)),1.65dvh,calc(16px*var(--fs,1)));text-transform:uppercase;letter-spacing:.17em;font-weight:700}
-#sceneFinish{font-size:clamp(calc(13px*var(--fs,1)),1.8dvh,calc(17px*var(--fs,1)));color:var(--quiet);font-variant-numeric:tabular-nums}
+#sceneStatus{font-size:clamp(calc(12px*var(--fs,1)),calc(1.65*var(--sh,1dvh)),calc(16px*var(--fs,1)));text-transform:uppercase;letter-spacing:.17em;font-weight:700}
+#sceneFinish{font-size:clamp(calc(13px*var(--fs,1)),calc(1.8*var(--sh,1dvh)),calc(17px*var(--fs,1)));color:var(--quiet);font-variant-numeric:tabular-nums}
 #focusScene[data-state=paused] #sceneDial{color:var(--warm)}
 #sceneButtons,#sceneOptions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px}
 #sceneOptions{background:var(--surface);border-radius:23px;padding:4px;border:1px solid var(--rimlight);box-shadow:0 3px 15px #07172220;gap:2px}
@@ -16129,19 +16148,19 @@ html[data-mode=light] #focusOverlay #focusScene{
 #focusScene #sceneButtons button:before,#focusScene #sceneButtons button:after{display:none!important}
 #fmCyclePicker{background:#0817249c!important;backdrop-filter:blur(10px)!important}
 #fmCyclePicker>div{padding:12px!important}
-#fmCyclePicker>div>div{color:var(--ink)!important;background:var(--panel)!important;border:1px solid var(--line)!important;overflow:auto;max-height:92dvh;padding:21px!important}
+#fmCyclePicker>div>div{color:var(--ink)!important;background:var(--panel)!important;border:1px solid var(--line)!important;overflow:auto;max-height:calc(92*var(--sh,1dvh));padding:21px!important}
 #fmCyclePicker>div>div>div{font-family:InterPro,system-ui,sans-serif!important;color:var(--muted)!important;font-size:calc(13px*var(--fs,1))!important;letter-spacing:.025em!important}
 #fmCyclePicker #fmCycleTaskName{color:var(--ink)!important;font-size:calc(21px*var(--fs,1))!important}
 #fmCyclePicker button{background:var(--well)!important;color:var(--ink)!important;border:1px solid var(--line)!important;min-height:42px;font-size:calc(14px*var(--fs,1))!important}
 #fmCyclePicker button:hover{background:var(--wash)!important;border-color:var(--blue)!important}
 #fmCyclePicker button div{font-size:calc(12px*var(--fs,1))!important;color:var(--muted)!important;opacity:1!important}
 @media(max-width:540px){
- #focusScene .focusDock{gap:clamp(12px,2dvh,22px)}
+ #focusScene .focusDock{gap:clamp(12px,calc(2*var(--sh,1dvh)),22px)}
  #focusScene footer{font-size:calc(12px*var(--fs,1))}
  #focusOverlay #focusScene #sceneOptions button{font-size:calc(13px*var(--fs,1))!important;padding-inline:9px!important}
  #focusOverlay #focusScene #sceneButtons button{font-size:calc(14px*var(--fs,1))!important;padding-inline:14px!important}
  #focusLake svg{width:136%!important;left:-18%}
- #sceneDial{--size:min(77vw,43dvh)}
+ #sceneDial{--size:min(77vw,calc(43*var(--sh,1dvh)))}
 }
 @media(max-height:620px){
  #focusScene .focusDock{gap:8px}
@@ -16166,9 +16185,9 @@ html[data-mode=light] #focusOverlay #focusScene{
 }
 }
 @layer vision {
-#focusOverlay #focusScene .focusDock{display:grid;justify-items:center;grid-template-rows:48px auto 48px 54px 44px;grid-template-columns:minmax(0,1fr);gap:clamp(12px,2.3dvh,26px)}
+#focusOverlay #focusScene .focusDock{display:grid;justify-items:center;grid-template-rows:48px auto 48px 54px 44px;grid-template-columns:minmax(0,1fr);gap:clamp(12px,calc(2.3*var(--sh,1dvh)),26px)}
 #focusScene :is(#sceneTitle,#sceneChoice){grid-row:1;grid-column:1;line-height:1.12!important}
-#focusScene #sceneTitle{font-size:clamp(calc(22px*var(--fs,1)),3.7dvh,calc(36px*var(--fs,1)))!important}
+#focusScene #sceneTitle{font-size:clamp(calc(22px*var(--fs,1)),calc(3.7*var(--sh,1dvh)),calc(36px*var(--fs,1)))!important}
 #sceneTitle.longTask{font-size:calc(20px*var(--fs,1))!important}
 #sceneDial{grid-row:2}
 #sceneOptions,#sceneJourney{grid-row:3}
@@ -16206,12 +16225,11 @@ body.focus-mode-active :is(#shortTaskModal,#sessionNotesModal,#customTimerModal)
 #mast #utilities .tsync-navdot{order:6}
 @media(min-width:1130px){
  #mast .mast-inner{display:grid!important;grid-template-columns:1fr max-content 1fr}
- #mast .brand{grid-column:1;grid-row:1;justify-self:start}
+ #mast :is(.st-brand,.brand){grid-column:1;grid-row:1;justify-self:start}
  #mast #v8Nav{grid-column:2;grid-row:1}
  #mast #utilities{grid-column:3;grid-row:1;justify-self:end}
  #mast #liveFocus{position:static!important;grid-column:1;grid-row:1;justify-self:end;margin-right:0!important;padding:0 9px!important;gap:5px!important}
  #mast #liveFocus span{display:none!important}
- #mast:has(#liveFocus:not([hidden])) .brand span,#mast:has(#liveFocus:not([hidden])) .brand:after{display:none!important}
 }
 @media(max-width:800px){
  #main-content #lobdellCard #lobdellContentInner .phasePanel #lobdellControls{order:-1!important}
@@ -17628,7 +17646,7 @@ button.fx-badge{cursor:pointer;display:block!important;max-width:100%;overflow:h
 .f02-key b{width:2px;height:12px;margin-left:6px!important;background:var(--ink)}
 
 /* Options and dialogs */
-.f02-pop{display:grid;gap:12px;width:min(400px,calc(100vw - 48px));max-width:100%;max-height:min(640px,80dvh);overflow-y:auto;color:var(--ink)}
+.f02-pop{display:grid;gap:12px;width:min(400px,calc(100vw - 48px));max-width:100%;max-height:min(640px,calc(80*var(--sh,1dvh)));overflow-y:auto;color:var(--ink)}
 dialog .f02-pop{width:auto;max-height:none}
 .f02-popHead{display:grid;gap:2px}
 .f02-popHead strong{font-size:calc(16px*var(--fs,1));font-weight:600;overflow-wrap:anywhere}
@@ -17840,6 +17858,12 @@ body:is(.reduce-motion,.reduced-motion) :is(.f02-row,.f02-strip button){transiti
 .f04-switch>span{min-width:0}
 .f04-switch small{display:block;font-size:calc(12.5px*var(--fs,1));color:var(--muted)}
 .f04-switch :is(select,input[type=number]){width:124px!important;flex:none}
+/* The closed box names the method. The open list adds its minutes. */
+.f04-switch select[data-f04=default]{width:172px!important}
+@supports(appearance:base-select){.f04-switch select[data-f04=default]{width:150px!important}}
+.f04-switch select[data-f04=default]>button{all:unset;min-width:0;pointer-events:none}
+.f04-switch selectedcontent small{display:none}
+.f04-switch select[data-f04=default] option small{float:right;margin-left:14px;font-size:inherit;font-variant-numeric:tabular-nums}
 .f04-mini{font-size:calc(30px*var(--fs,1));font-weight:560;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 .f04-minitext{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
 .f04-pop{width:min(340px,calc(100vw - 32px));padding:18px!important;display:grid;gap:12px}
@@ -17913,12 +17937,12 @@ html[data-mode=light] .f04-night,html:not([data-mode=light]) .f04-day{display:no
 .f04-top strong{display:flex;align-items:center;gap:10px;font-size:calc(19px*var(--fs,1));font-weight:600;letter-spacing:-.03em}
 .f04-top>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font-size:calc(14px*var(--fs,1));color:var(--ink)}
 #f04Focus .f04-top .fx-btn{background:var(--glass)!important;border-radius:50%!important;color:var(--ink)!important}
-.f04-dock{display:grid;align-content:center;justify-items:center;gap:clamp(12px,2.2dvh,22px);min-width:0;width:100%;max-width:600px;margin:0 auto!important}
+.f04-dock{display:grid;align-content:center;justify-items:center;gap:clamp(12px,calc(2.2*var(--sh,1dvh)),22px);min-width:0;width:100%;max-width:600px;margin:0 auto!important}
 .f04-dock>*{min-width:0;max-width:100%}
-.f04-dock h2{margin:0!important;padding:0 .2em!important;font:560 clamp(calc(22px*var(--fs,1)),3.6dvh,calc(34px*var(--fs,1)))/1.15 InterPro,system-ui,sans-serif!important;letter-spacing:-.04em!important;color:var(--ink)!important;text-align:center;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.f04-dock .f04-dial{width:min(74vw,42dvh,380px);max-width:none;border-radius:50%;background:var(--glass);box-shadow:0 20px 50px #00182a40}
-.f04-dock .f04-dial strong{font-size:clamp(calc(44px*var(--fs,1)),8dvh,calc(78px*var(--fs,1)))!important}
-.f04-dock .f04-dial strong.long{font-size:clamp(calc(36px*var(--fs,1)),6dvh,calc(54px*var(--fs,1)))!important}
+.f04-dock h2{margin:0!important;padding:0 .2em!important;font:560 clamp(calc(22px*var(--fs,1)),calc(3.6*var(--sh,1dvh)),calc(34px*var(--fs,1)))/1.15 InterPro,system-ui,sans-serif!important;letter-spacing:-.04em!important;color:var(--ink)!important;text-align:center;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.f04-dock .f04-dial{width:min(74vw,calc(42*var(--sh,1dvh)),380px);max-width:none;border-radius:50%;background:var(--glass);box-shadow:0 20px 50px #00182a40}
+.f04-dock .f04-dial strong{font-size:clamp(calc(44px*var(--fs,1)),calc(8*var(--sh,1dvh)),calc(78px*var(--fs,1)))!important}
+.f04-dock .f04-dial strong.long{font-size:clamp(calc(36px*var(--fs,1)),calc(6*var(--sh,1dvh)),calc(54px*var(--fs,1)))!important}
 .f04-dock .f04-side,.f04-dock .f04-done{width:100%;padding:20px!important;border:1px solid var(--line)!important;border-radius:22px;background:var(--glass)!important;box-shadow:0 14px 40px #00182a33}
 .f04-dock .f04-main,.f04-dock .f04-rest,.f04-dock .f04-method{justify-content:center}
 .f04-dock .f04-side>.fx-note{text-align:center}
@@ -17929,9 +17953,9 @@ html[data-mode=light] .f04-night,html:not([data-mode=light]) .f04-day{display:no
 
 /* A laptop screen is wide and low, so the dial stands beside the controls and everything fits without scrolling. */
 @media(min-width:901px) and (max-height:1100px){
- .f04-dock{grid-template-columns:auto minmax(0,540px);justify-content:center;align-items:center;gap:clamp(12px,2.6dvh,26px) clamp(32px,5vw,80px);max-width:1160px}
+ .f04-dock{grid-template-columns:auto minmax(0,540px);justify-content:center;align-items:center;gap:clamp(12px,calc(2.6*var(--sh,1dvh)),26px) clamp(32px,5vw,80px);max-width:1160px}
  .f04-dock h2{grid-column:1/-1}
- .f04-dock .f04-dial{grid-column:1;width:min(33vw,52dvh,440px)}
+ .f04-dock .f04-dial{grid-column:1;width:min(33vw,calc(52*var(--sh,1dvh)),440px)}
  .f04-dock .f04-side,.f04-dock .f04-done{grid-column:2}
  .f04-dock:has(>.f04-done){row-gap:12px}
  .f04-dock>.f04-done{grid-row:1}
@@ -17962,8 +17986,9 @@ html[data-mode=light] .f04-night,html:not([data-mode=light]) .f04-day{display:no
  .f04-length .fx-seg button{flex:1 0 auto;min-width:44px;padding:0 9px!important}
  .f04-chips,.f04-steps{min-height:44px}
  /* The links take the full width under the title, and the running method sits under the buttons, so Finish stays in reach. */
- .f04 .fx-head{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 12px}
+ .f04 .fx-head{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0}
  .f04 .fx-head>div:first-child{display:contents}
+ .f04 .fx-head>:last-child:not(:first-child){grid-column:3}
  .f04 .fx-head p{grid-column:1/-1;order:1;display:flex;flex-wrap:wrap;gap:0 14px;margin:-4px 0 -14px!important}
  .f04-links{margin-left:0}
  .f04-side>.f04-method{order:1}
@@ -17984,7 +18009,7 @@ html[data-mode=light] .f04-night,html:not([data-mode=light]) .f04-day{display:no
  .f04-goal{flex-basis:100%}
  .f04-sound{flex:1 1 100%}
  .f04-result{justify-content:center;text-align:center}
- .f04-dock .f04-dial{width:min(62vw,30dvh)}
+ .f04-dock .f04-dial{width:min(62vw,calc(30*var(--sh,1dvh)))}
  .f04-dock .f04-side,.f04-dock .f04-done{padding:14px!important}
 }
 @media(prefers-reduced-motion:no-preference){.f04-methods button{transition:border-color var(--settle),background var(--settle)!important}}
@@ -18364,7 +18389,7 @@ p.f08-next{display:grid;gap:2px;width:100%;padding:10px 14px!important;border-le
 .f08-more:hover{background:var(--well)!important;color:var(--ink)!important}
 
 /* Run */
-.st-dialog.st-f08-run{width:min(680px,calc(100vw - 24px))!important;height:min(660px,92dvh)!important;max-height:92dvh!important}
+.st-dialog.st-f08-run{width:min(680px,calc(100vw - 24px))!important;height:min(660px,calc(92*var(--sh,1dvh)))!important;max-height:calc(92*var(--sh,1dvh))!important}
 .st-f08-run>.st-body{display:flex!important;flex-direction:column;gap:12px;min-height:0}
 .f08-progress{flex:none;height:4px;border-radius:2px;background:var(--well);overflow:hidden}
 .f08-progress i{display:block;width:100%;height:100%;background:var(--blue);transform-origin:left;transform:scaleX(var(--p,0));animation:f08-grow var(--settle)}
@@ -18432,7 +18457,7 @@ p.f08-next{display:grid;gap:2px;width:100%;padding:10px 14px!important;border-le
 /* A key hint helps only where there is a keyboard. */
 @media(pointer:coarse) and (not (any-pointer:fine)){.f08-key{display:none}}
 @media(max-width:560px){
- .st-dialog.st-f08-run{width:100vw!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important;margin:0!important}
+ .st-dialog.st-f08-run{width:100vw!important;height:calc(100*var(--sh,1dvh))!important;max-height:calc(100*var(--sh,1dvh))!important;border-radius:0!important;margin:0!important}
  .f08-card{padding:clamp(20px,9vh,72px) 20px 20px!important}
  .f08-rates{gap:6px}
 }
@@ -18443,6 +18468,7 @@ body:is(.reduce-motion,.reduced-motion) :is(.f08-answer,.f08-card.fresh>.f08-fac
 @layer vision {
 [data-feature=F11] .fx-btn{min-height:44px!important;min-width:44px}
 [data-feature=F11] .fx-seg button{min-height:44px!important}
+@media(pointer:coarse) and (not (any-pointer:fine)){.f11-keys{display:none!important}}
 .f11-search{display:flex;align-items:center;gap:10px;position:relative;max-width:560px}
 .f11-search>svg{position:absolute;left:14px;width:18px;height:18px;color:var(--muted);pointer-events:none}
 .f11-search .fx-input{padding-left:42px!important}
@@ -18885,7 +18911,7 @@ button.f03-grip:is(:hover,:focus-visible){opacity:1}
  .f03-overdue .fx-row{flex-wrap:wrap}
  .f03-overdue .fx-row>.grow{flex:1 0 100%}
  .f03-overdue>header{margin:0!important}
- [data-part=bulk]{bottom:calc(84px + env(safe-area-inset-bottom))}
+ [data-part=bulk]{bottom:calc(84px + var(--home))}
  .f03-bulk{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
  .f03-bulk>*{flex:none}
  .f03-progress>div{grid-template-columns:70px 1fr 96px;gap:8px}
@@ -19296,12 +19322,12 @@ dialog.st-dialog:has(.f06-plan,.f06-sync,.f06-track) #toastContainer{bottom:92px
  .f06-strip.f06-choice>span:first-child{flex-basis:100%}
  .f06-set button{min-height:44px!important}
  .f06-more{margin-inline:-4px!important;padding:14px 12px!important}
- .f06-confirm{bottom:calc(82px + env(safe-area-inset-bottom))}
+ .f06-confirm{bottom:calc(82px + var(--home))}
  .f06-edit,.f06-name{min-height:44px!important}
  .f06-name{justify-content:center}
  .f06-sync [data-out]{min-height:76px}
  /* The sheet hangs from the bottom edge, so a fixed height keeps its fields still while the lists change. */
- dialog.st-dialog.st-panel:has(.f06-plan){height:88dvh!important}
+ dialog.st-dialog.st-panel:has(.f06-plan){height:calc(88*var(--sh,1dvh))!important}
  /* The four reasons share the width, so the last one is whole with Large text too. */
  .f06-plan .fx-seg{display:flex!important}
  .f06-plan .fx-seg button{flex:1 1 auto;padding:0 6px!important}
@@ -19782,6 +19808,16 @@ body:is(.reduce-motion,.reduced-motion) .f10-item::before,body:is(.reduce-motion
 [data-feature].fresh .f01-top{grid-template-columns:minmax(0,1fr);grid-template-areas:"hero" "facts"}
 .f01-setup{display:grid;gap:12px!important}
 .f01-setup .f01-bar{margin:0!important}
+.f01-setup{margin-bottom:18px!important}
+.f01-guide ol{list-style:none;display:grid;gap:4px;margin:0!important;padding:0!important}
+.f01-guide li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;padding:10px 0!important;color:var(--muted)}
+.f01-guide li>i{display:grid!important;place-items:center;place-content:center;width:28px;height:28px;border:1px solid var(--line);border-radius:50%;font:600 calc(13px*var(--fs,1))/1 InterPro,system-ui,sans-serif}
+.f01-guide li.now>i{background:var(--action);border-color:var(--action);color:#fff}
+.f01-guide li.done>i{background:var(--wash);border-color:var(--wash);color:var(--blue)}
+.f01-guide li strong{display:block;font-size:calc(15px*var(--fs,1));font-weight:600;line-height:28px}
+.f01-guide li.now strong{color:var(--ink)}
+.f01-guide li.now>div{display:grid;gap:10px}
+.f01-guide li p{margin:-6px 0 0!important}
 #v8Today [data-feature="F01"] .captureDesk{margin:0!important}
 #v8Today #v8CaptureGo.fx-btn{min-width:0!important;border-radius:10px!important;border-color:var(--action)!important;background:var(--action)!important;color:#fff!important;gap:6px!important}
 #v8Today #v8CaptureGo.fx-btn:hover{background:color-mix(in srgb,var(--action) 84%,var(--ink))!important;border-color:transparent!important;color:#fff!important}
@@ -19871,7 +19907,7 @@ body:is(.reduce-motion,.reduced-motion) .f10-item::before,body:is(.reduce-motion
 
 @layer vision {
 /* The input */
-dialog#commandOverlay{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;border:0!important;padding:min(12vh,110px) 16px 16px!important;box-sizing:border-box!important;background:transparent!important;backdrop-filter:none!important;animation:none!important;color:var(--ink)!important;overflow:hidden!important}
+dialog#commandOverlay{position:fixed!important;inset:0!important;width:100vw!important;height:calc(100*var(--sh,1dvh))!important;max-width:none!important;max-height:none!important;margin:0!important;border:0!important;padding:min(12vh,110px) 16px 16px!important;box-sizing:border-box!important;background:transparent!important;backdrop-filter:none!important;animation:none!important;color:var(--ink)!important;overflow:hidden!important}
 dialog#commandOverlay:not([open]){display:none!important}
 dialog#commandOverlay[open]{display:flex!important;align-items:flex-start!important;justify-content:center!important}
 dialog#commandOverlay::backdrop{background:#07101a99;backdrop-filter:blur(3px)}
@@ -19881,7 +19917,7 @@ dialog#commandOverlay:not([open]){opacity:0;transform:translateY(4px);pointer-ev
 dialog#commandOverlay:not([open])::backdrop{opacity:0}
 dialog#commandOverlay[open]::backdrop{transition:opacity var(--settle)}
 @starting-style{dialog#commandOverlay[open]{opacity:1;transform:none}dialog#commandOverlay[open]::backdrop{opacity:0}}
-#commandOverlay .command-palette{display:flex!important;flex-direction:column!important;width:min(680px,100%)!important;max-width:none!important;max-height:min(74dvh,680px)!important;overflow:hidden!important;border-radius:var(--r-float)!important;animation:st-rise var(--spring)!important;backdrop-filter:none!important}
+#commandOverlay .command-palette{display:flex!important;flex-direction:column!important;width:min(680px,100%)!important;max-width:none!important;max-height:min(calc(74*var(--sh,1dvh)),680px)!important;overflow:hidden!important;border-radius:var(--r-float)!important;animation:st-rise var(--spring)!important;backdrop-filter:none!important}
 #commandOverlay .command-input-wrapper{display:flex!important;align-items:center!important;gap:10px!important;padding:12px 12px 10px 18px!important;flex:none}
 #commandOverlay .command-input-wrapper>svg{width:20px;height:20px;flex:none;color:var(--muted)}
 #commandOverlay #commandInput{flex:1!important;min-width:0!important;height:48px!important;padding:0!important;border:0!important;border-radius:8px!important;background:transparent!important;box-shadow:none!important;color:var(--ink)!important;font:500 calc(18px*var(--fs,1)) InterPro,system-ui,sans-serif!important;outline:none!important}
@@ -20016,7 +20052,7 @@ body #mast #utilities #studyCommands:hover{border-color:var(--rim)!important;col
  #mast #f12Find i svg{width:18px!important;height:18px!important}
 }
 @media(max-width:600px){
- dialog#commandOverlay{top:var(--f12-top,0)!important;bottom:auto!important;height:var(--f12-h,100dvh)!important;padding:0!important}
+ dialog#commandOverlay{top:var(--f12-top,0)!important;bottom:auto!important;height:var(--f12-h,calc(100*var(--sh,1dvh)))!important;padding:0!important}
  #commandOverlay .command-palette{width:100%!important;height:100%!important;max-height:none!important;border:0!important;border-radius:0!important}
  #commandOverlay .command-input-wrapper{padding:calc(8px + env(safe-area-inset-top)) 8px 8px 16px!important}
  #commandOverlay .command-results{padding-bottom:calc(16px + env(safe-area-inset-bottom))!important}
@@ -20047,7 +20083,7 @@ body:is(.reduce-motion,.reduced-motion) :is(dialog#commandOverlay,dialog#command
 @layer vision{
 @supports(appearance:base-select){
  body.v8-active select:not([multiple],[size])::picker-icon{display:none}
- body.v8-active select::picker(select){box-sizing:border-box;width:anchor-size(width);min-width:200px;max-width:calc(100vw - 24px);max-height:min(340px,56dvh);margin-block:8px;padding:6px;overflow:auto;scrollbar-width:thin;border:1px solid color-mix(in srgb,var(--line) 62%,transparent);border-radius:16px;background:color-mix(in srgb,var(--panel) 84%,transparent);backdrop-filter:blur(26px) saturate(1.35);color:var(--ink);box-shadow:0 18px 48px #00101c73;font:450 calc(14.5px*var(--fs,1))/1.35 InterPro,system-ui,sans-serif}
+ body.v8-active select::picker(select){box-sizing:border-box;width:anchor-size(width);min-width:200px;max-width:calc(100vw - 24px);max-height:min(340px,calc(56*var(--sh,1dvh)));margin-block:8px;padding:6px;overflow:auto;scrollbar-width:thin;border:1px solid color-mix(in srgb,var(--line) 62%,transparent);border-radius:16px;background:color-mix(in srgb,var(--panel) 84%,transparent);backdrop-filter:blur(26px) saturate(1.35);color:var(--ink);box-shadow:0 18px 48px #00101c73;font:450 calc(14.5px*var(--fs,1))/1.35 InterPro,system-ui,sans-serif}
  body.v8-active select option{display:block;min-height:36px;margin:1px 0;padding:8px 10px;border-radius:10px;color:var(--ink);background:none;white-space:normal;overflow-wrap:anywhere;outline:none}
  body.v8-active select option:is(:hover,:focus-visible){background:color-mix(in srgb,var(--ink) 9%,transparent)}
  body.v8-active select option:focus-visible{outline:1.5px solid color-mix(in srgb,var(--rim,var(--line)) 80%,transparent)!important;outline-offset:-1.5px!important}
@@ -20073,12 +20109,10 @@ body:is(.reduce-motion,.reduced-motion) :is(dialog#commandOverlay,dialog#command
 @layer vision {
 /* Accent colours. Without data-accent the page keeps the mint of vision.css. High contrast keeps its own colours. */
 :root[data-accent=azure] body:not(.high-contrast){--blue:#a3c4ff!important;--wash:#22365a!important;--action:#2c5cbf!important;--brim:#a3c4ff;--turn:48deg}
-:root[data-accent=green] body:not(.high-contrast){--blue:#97e39c!important;--wash:#223f26!important;--action:#236c2d!important;--brim:#97e39c;--turn:-42deg}
 :root[data-accent=purple] body:not(.high-contrast){--blue:#c8b6ff!important;--wash:#362d5a!important;--action:#6843c4!important;--brim:#c8b6ff;--turn:96deg}
 :root[data-accent=orange] body:not(.high-contrast){--blue:#ffbc8f!important;--wash:#4a2f1e!important;--action:#a4470f!important;--brim:#ffbc8f;--turn:-138deg}
 :root[data-accent=pink] body:not(.high-contrast){--blue:#ffafd0!important;--wash:#4b2639!important;--action:#ad2c69!important;--brim:#ffafd0;--turn:166deg}
 :root[data-mode=light][data-accent=azure] body:not(.high-contrast){--blue:#1d4fae!important;--wash:#e0eaff!important;--brim:#2c5cbf}
-:root[data-mode=light][data-accent=green] body:not(.high-contrast){--blue:#1d6126!important;--wash:#def3df!important;--brim:#236c2d}
 :root[data-mode=light][data-accent=purple] body:not(.high-contrast){--blue:#5a35b0!important;--wash:#ebe4ff!important;--brim:#6843c4}
 :root[data-mode=light][data-accent=orange] body:not(.high-contrast){--blue:#8a3b0a!important;--wash:#ffe8d8!important;--brim:#a4470f}
 :root[data-mode=light][data-accent=pink] body:not(.high-contrast){--blue:#992259!important;--wash:#ffe2ed!important;--brim:#ad2c69}
@@ -20087,7 +20121,7 @@ body:is(.reduce-motion,.reduced-motion) :is(dialog#commandOverlay,dialog#command
  --rim:color-mix(in srgb,var(--blue) 35%,var(--line));--ring:2px solid var(--blue);
  --hero:linear-gradient(108deg,var(--panel) 6%,color-mix(in srgb,var(--blue) 30%,var(--panel)) 65%,color-mix(in srgb,var(--blue) 18%,var(--well)))
 }
-:root[data-accent] body:not(.high-contrast) :is(.glassSample,.vision-shell){filter:hue-rotate(var(--turn))!important}
+:root[data-accent] body:not(.high-contrast) :is(.glassSample,.vision-shell,#mast .brand i){filter:hue-rotate(var(--turn))!important}
 
 /* Compact density. Text keeps its size, and touch screens keep 44 px controls. */
 body.compact-mode{--gap:10px!important}
@@ -20148,23 +20182,108 @@ body.compact-mode .f04-stage .fx-dial{max-width:220px}
 }
 
 @layer vision {
-.st-demo-title{position:relative;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:4px}
-.st-demo-title>:not(h2,.st-demo-d){grid-column:1/-1}
-.st-demo-d{display:grid!important;place-items:center;justify-self:start;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;margin:-6px 0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--muted)!important;cursor:pointer}
-.st-demo-d i{display:block!important;width:22px!important;height:22px!important;margin:0!important;padding:0!important;text-align:center;box-sizing:border-box;border:1px solid var(--line);border-radius:50%;font:600 calc(11px*var(--fs,1))/calc(20px*var(--fs,1)) InterPro,system-ui,sans-serif;transition:color var(--settle),border-color var(--settle)}
-.st-demo-d:hover i,.st-demo-d:focus-visible i{color:var(--ink);border-color:var(--muted)}
-#v8Today .f01-head.st-demo-title{align-items:center!important}
-#v8Today .st-demo-d{margin:-6px auto -6px -12px!important}
-.st-demo-foot{margin:18px 0 0!important;text-align:center}
-.st-demo-foot button{min-height:44px!important;padding:0 14px!important;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--muted)!important;font:400 calc(13px*var(--fs,1))/1.4 InterPro,system-ui,sans-serif!important;cursor:pointer}
-.st-demo-foot button:hover{color:var(--ink)!important;text-decoration:underline}
+/* The Apps menu of hub-nav.js in Tidy's own surface, light and dark. The other apps keep the dark one. */
+#hn-sw-popup{box-sizing:border-box!important;width:min(320px,calc(100vw - 24px))!important;min-width:0!important;padding:8px!important;border:1px solid var(--line)!important;border-radius:18px!important;background:var(--panel)!important;box-shadow:0 18px 48px -12px rgb(12 30 38/.32)!important;color:var(--ink)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;font-family:InterPro,system-ui,sans-serif!important}
+#hn-sw-popup .hn-app-row{gap:12px!important;min-height:48px!important;padding:6px 8px!important;border-radius:12px!important;background:transparent!important;color:var(--ink)!important}
+/* Ravel's thread is white, so light mode gets a dark one. */
+html[data-mode=light] .hn-glyph.hn-mark{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024'%3E%3Cdefs%3E%3ClinearGradient id='a' gradientUnits='userSpaceOnUse' x1='34.000092884984795' y1='-159.9696552432068' x2='477.7051780322962' y2='-556.4848089993576'%3E%3Cstop offset='0' stop-color='%23ff3d6e'/%3E%3Cstop offset='0.5' stop-color='%23ff6a45'/%3E%3Cstop offset='1' stop-color='%23ffb04d'/%3E%3C/linearGradient%3E%3ClinearGradient id='h' gradientUnits='userSpaceOnUse' x1='-211.19934100317482' y1='-325.3399200303726' x2='49.6' y2='161.20000000000002'%3E%3Cstop offset='0' stop-color='%232b2e3c'/%3E%3Cstop offset='1' stop-color='%2312141b'/%3E%3C/linearGradient%3E%3ClinearGradient id='s' gradientUnits='userSpaceOnUse' x1='34.000092884984795' y1='-159.9696552432068' x2='184.8598218350707' y2='-294.78480752029805'%3E%3Cstop offset='0' stop-color='%233a0d10' stop-opacity='0.75'/%3E%3Cstop offset='1' stop-color='%233a0d10' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='translate(512 512) scale(1.2271) translate(-133.3 216.2)'%3E%3Cpath d='M34 -160C226.2 -272.6 408.7 -426.6 477.7 -556.5' fill='none' stroke='url(%23a)' stroke-width='126' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M34 -160C226.2 -272.6 408.7 -426.6 477.7 -556.5' fill='none' stroke='url(%23s)' stroke-width='126' stroke-linecap='butt' stroke-linejoin='round'/%3E%3Cpath d='M-211.2 -325.3C-95.8 -292.3 -3.4 -226.9 102.8 -69.3A124 124 0 1 1 -56.3 -110.5C-27.4 -125.2 1.6 -141.1 30.4 -157.9' fill='none' stroke='url(%23h)' stroke-width='126' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E")!important}
+#hn-sw-popup a.hn-app-row:is(.hn-current,:hover){background:var(--wash)!important}
+#hn-sw-popup .hn-app-name{font-size:calc(14.5px*var(--fs,1))!important;font-weight:500!important;color:inherit!important}
+#hn-sw-popup .hn-current .hn-app-name{font-weight:600!important}
+#hn-sw-popup .hn-app-tag{padding:0 6px!important;background:none!important;color:var(--muted)!important;font:500 calc(13px*var(--fs,1))/1 InterPro,system-ui,sans-serif!important;letter-spacing:0!important;text-transform:none!important}
+#hn-sw-popup .hn-current .hn-app-tag{color:var(--blue)!important}
+#hn-sw-popup .hn-app-line>button{min-width:64px!important;min-height:44px!important;padding:0 10px!important;border:0!important;border-radius:12px!important;background:transparent!important;color:var(--muted)!important;font:500 calc(13px*var(--fs,1))/1 InterPro,system-ui,sans-serif!important}
+#hn-sw-popup .hn-off>button{color:var(--blue)!important;font-weight:600!important}
+#hn-sw-popup .hn-app-line>button:hover{background:var(--wash)!important;color:var(--ink)!important}
+#hn-sw-popup :is(button,a):focus-visible{outline:2px solid var(--blue)!important;outline-offset:-2px!important}
+#hn-sw-popup .hn-off .hn-app-row{color:var(--muted)!important}
+#hn-sw-popup .hn-sw-divider{margin:6px 8px!important;background:var(--line)!important}
+#hn-sw-popup .hn-sw-section-label{padding:6px 8px 2px!important;color:var(--muted)!important;font:500 calc(13px*var(--fs,1))/1.4 InterPro,system-ui,sans-serif!important;letter-spacing:0!important;text-transform:none!important}
+/* On a phone the menu opens under its button. */
+@media(max-width:1023px){#hn-sw-popup{top:calc(env(safe-area-inset-top) + 66px)!important;bottom:auto!important;left:auto!important;right:12px!important;max-width:none!important;max-height:calc(calc(100*var(--sh,1dvh)) - 160px)!important;transform:translateY(-6px)!important}#hn-sw-popup.hn-open{transform:none!important}}
 
-.st-demo-sheet{width:min(780px,calc(100vw - 32px))!important;max-width:none!important}
-.st-demo-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:6px 6px 12px;margin:-4px -4px 0}
-.st-demo-tabs button{flex:none;width:auto!important;min-height:44px!important;padding:0 13px!important;border:1px solid var(--line)!important;border-radius:12px!important;background:transparent!important;box-shadow:none!important;color:var(--muted)!important;font:500 calc(13px*var(--fs,1))/1 InterPro,system-ui,sans-serif!important;cursor:pointer}
+/* The search over all apps, in the same surface. */
+#hn-search-overlay{background:rgb(12 30 38/.34)!important;backdrop-filter:blur(6px)!important;-webkit-backdrop-filter:blur(6px)!important;font-family:InterPro,system-ui,sans-serif!important}
+#hn-search-box{border:1px solid var(--line)!important;border-radius:20px!important;background:var(--panel)!important;color:var(--ink)!important;box-shadow:0 24px 64px -16px rgb(12 30 38/.45)!important}
+#hn-s-inputrow{gap:12px!important;padding:10px 14px 10px 18px!important;border-bottom:1px solid var(--line)!important}
+#hn-s-inputrow:focus-within{box-shadow:inset 0 -2px 0 var(--blue)}
+#hn-s-inputrow svg{color:var(--blue)!important}
+#hn-s-inputrow #hn-s-input{min-height:44px!important;padding:0!important;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;color:var(--ink)!important;font:500 calc(16px*var(--fs,1)) InterPro,system-ui,sans-serif!important;caret-color:var(--blue)}
+#hn-s-input::placeholder{color:var(--muted)!important}
+:is(#hn-s-esc,.hn-s-hint kbd){border:1px solid var(--line)!important;background:var(--wash)!important;color:var(--muted)!important;font:500 calc(12px*var(--fs,1)) InterPro,system-ui,sans-serif!important;letter-spacing:0!important}
+#hn-s-results{padding:8px!important}
+#hn-s-results .hn-r-group-label{color:var(--muted)!important;font:500 calc(13px*var(--fs,1))/1.4 InterPro,system-ui,sans-serif!important;letter-spacing:0!important;text-transform:none!important}
+#hn-s-results .hn-result{min-height:48px!important;padding:6px 10px!important;border-radius:12px!important;color:var(--ink)!important}
+#hn-s-results .hn-result:is(:hover,.hn-focused){background:var(--wash)!important}
+#hn-s-results .hn-r-label{color:inherit!important;font-size:calc(14.5px*var(--fs,1))!important;font-weight:500!important}
+#hn-s-results .hn-r-indent{padding-left:34px!important}
+#hn-s-results .hn-r-app{color:var(--muted)!important;opacity:1!important;font:500 calc(13px*var(--fs,1)) InterPro,system-ui,sans-serif!important;letter-spacing:0!important;text-transform:none!important}
+#hn-s-results .hn-r-kind{background:var(--wash)!important;color:var(--muted)!important}
+#hn-s-results :is(.hn-s-empty,.hn-s-empty strong,.hn-r-back-arrow){color:var(--muted)!important}
+#hn-s-footer{border-top:1px solid var(--line)!important}
+#hn-s-footer .hn-s-hint{color:var(--muted)!important;font:500 calc(13px*var(--fs,1)) InterPro,system-ui,sans-serif!important;letter-spacing:0!important}
+/* The sign-in and notification windows of sync-engine.js and push-client.js, also in Tidy's surface. */
+body :is(.tsync-overlay,.tpush-sheet){background:rgb(12 30 38/.34)!important;backdrop-filter:blur(6px)!important;-webkit-backdrop-filter:blur(6px)!important;font-family:InterPro,system-ui,sans-serif!important}
+body :is(.tsync-card,.tpush-card){box-sizing:border-box!important;max-height:100%!important;overflow-y:auto!important;border:1px solid var(--line)!important;border-radius:20px!important;background:var(--panel)!important;color:var(--ink)!important;box-shadow:0 24px 64px -16px rgb(12 30 38/.45)!important}
+:is(.tsync-title,.tpush-h){color:var(--ink)!important}
+:is(.tsync-body,.tsync-or,.tsync-note,.tpush-sub,.tpush-row small){color:var(--muted)!important}
+:is(.tsync-body,.tpush-sub){font-size:calc(14px*var(--fs,1))!important}
+.tsync-body b{color:var(--ink)!important}
+:is(.tsync-input,.tpush-num){box-sizing:border-box!important;border:1px solid var(--line)!important;background:var(--wash)!important;color:var(--ink)!important}
+.tsync-input{min-height:44px!important}
+.tsync-input::placeholder{color:var(--muted)!important}
+.tsync-input:focus{border-color:var(--blue)!important}
+.tsync-err{color:var(--warm)!important}
+:is(.tsync-btn,.tpush-btn){min-height:44px!important;border:1px solid var(--line)!important;border-radius:12px!important;background:var(--wash)!important;color:var(--ink)!important;font-size:calc(14px*var(--fs,1))!important}
+:is(.tsync-primary,.tpush-btn.primary){border-color:transparent!important;background:var(--blue)!important;color:var(--panel)!important;font-weight:600!important}
+.tsync-danger{color:var(--warm)!important}
+.tpush-row{border-color:var(--line)!important}
+.tpush-sw:not([data-on="1"]){background:var(--line)!important}
+@media (max-height:640px){
+body :is(.tsync-overlay,.tpush-sheet){padding:12px!important}
+body :is(.tsync-card,.tpush-card){padding:16px 20px!important}
+}
+}
+
+@layer vision {
+.st-demo-d{display:grid!important;place-items:center;justify-self:start;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;margin:-6px 0 -6px -7px!important;transform:translateY(1px);padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--muted)!important;cursor:pointer}
+.st-demo-d i{display:block!important;width:20px!important;height:20px!important;margin:0!important;padding:0!important;text-align:center;box-sizing:border-box;border:1px solid var(--line);border-radius:50%;font:600 calc(10.5px*var(--fs,1))/calc(18px*var(--fs,1)) InterPro,system-ui,sans-serif;transition:color var(--settle),border-color var(--settle)}
+.st-demo-d.used:not(:hover,:focus-visible) i{opacity:.75}
+.st-demo-d:hover i,.st-demo-d:focus-visible i{color:var(--ink);border-color:var(--muted)}
+#mast .st-brand{display:flex;align-items:center;justify-self:start;flex:none}
+#mast .st-brand .st-demo-d{transform:none!important;position:relative!important;top:1.5px!important;flex:none;justify-content:center;margin:0 -4px 0 -4px!important}
+.st-demo-title{position:relative;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:0}
+.st-demo-title>:not(h2,.st-demo-d){grid-column:1/-1}
+.st-demo-title>.st-demo-d{margin:-8px 0!important;transform:translateY(2.5px)}
+@media(hover:hover){
+ #mast .st-brand{position:relative;isolation:isolate}
+ #mast .st-brand::before{content:'';display:block!important;position:absolute;inset:-2px 0 -2px -6px;z-index:-1;border-radius:17px;transition:background var(--settle)}
+ #mast .st-brand:has(.brand:hover)::before{background:var(--wash)}
+ #mast .st-brand button.brand:hover{background:none!important}
+ #mast .st-brand .st-demo-d{width:36px!important;min-width:36px!important;margin:0!important}
+}
+@media(max-width:479px){#mast:has(#liveFocus:not([hidden])) .st-demo-d{display:none!important}}
+@media(max-width:359px){#mast .st-brand:has(.st-demo-d) .brand span{display:none!important}}
+/* Main takes focus when a key opens a section. It is the whole page, so it shows no ring. */
+body.v8-active #main-content:focus-visible{outline:0!important}
+
+/* The window is one column of fixed height. The copy takes the room that is left, so the buttons always show. */
+.st-dialog.st-sheet.st-demo-sheet{width:min(1080px,calc(100vw - 32px))!important;max-width:none!important;height:min(900px,calc(94*var(--sh,1dvh)))!important;max-height:calc(94*var(--sh,1dvh))!important}
+
+/* The sheet keeps its own layer after the fade. Without it an iPhone can draw the tabs and the practice copy too low. */
+
+.st-demo-sheet{will-change:opacity}
+.st-demo-sheet .st-body{display:flex!important;flex-direction:column;min-height:0;overflow:hidden!important}
+.st-demo-sheet .st-body>:not(.st-demo-stage){flex:none}
+.st-demo-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px 8px 12px;margin:0 -6px}
+.st-demo-tabs button{position:relative;flex:none;width:auto!important;min-height:44px!important;padding:0 13px!important;border:1px solid var(--line)!important;border-radius:12px!important;background:transparent!important;box-shadow:none!important;color:var(--muted)!important;font:500 calc(13px*var(--fs,1))/1 InterPro,system-ui,sans-serif!important;cursor:pointer}
 .st-demo-tabs button[aria-pressed=true]{background:var(--wash)!important;border-color:var(--rim)!important;color:var(--ink)!important}
-.st-demo-tabs .seen::after{content:'✓';margin-left:6px;color:var(--blue)}
-.st-demo-stage{position:relative;height:min(480px,52dvh);overflow:hidden;border:1px solid var(--line);border-radius:16px;background:var(--paper)}
+.st-demo-tabs .seen::after{content:'✓';position:absolute;top:4px;right:3px;font-size:calc(10px*var(--fs,1));color:var(--blue)}
+/* A wide window shows every tab, on more lines if needed. A narrow one slides the row. */
+@media(min-width:820px){.st-demo-tabs{flex-wrap:wrap}}
+/* A notice stands over the practice copy, clear of the buttons. */
+body.v8-active .st-demo-sheet[open] #toastContainer{bottom:calc(200px + env(safe-area-inset-bottom))!important}
+.st-demo-stage{position:relative;flex:1 1 0;min-height:0;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:var(--paper)}
 .st-demo-stage.trying{border-color:var(--blue)}
 /* The copy is drawn a little smaller, so more of the section fits. */
 .st-demo-stage iframe{position:absolute;top:0;left:0;width:116.28%;height:116.28%;transform:scale(.86);transform-origin:0 0;border:0;opacity:0;transition:opacity .25s}
@@ -20175,14 +20294,22 @@ body.compact-mode .f04-stage .fx-dial{max-width:220px}
 .st-demo-bar{display:flex;gap:4px;margin:12px 0 10px}
 .st-demo-bar i{flex:1;height:3px;border-radius:2px;background:var(--line);transition:background .3s}
 .st-demo-bar i.on{background:var(--blue)}
-.st-demo-say{min-height:3em;margin:0!important;color:var(--ink)!important;font-size:calc(16px*var(--fs,1))!important;line-height:1.5!important;font-weight:500}
+.st-demo-say.st-unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.st-demo-say{margin:0!important;color:var(--ink)!important;font-size:calc(16px*var(--fs,1))!important;line-height:1.5!important;font-weight:500}
 .st-demo-do{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;min-height:44px}
 @media(max-width:560px){
- .st-demo-sheet{width:100vw!important}
- .st-demo-stage{height:min(460px,46dvh)}
- .st-demo-say{min-height:4.5em}
+ .st-dialog.st-sheet.st-demo-sheet{width:100vw!important;height:calc(96*var(--sh,1dvh))!important;max-height:calc(96*var(--sh,1dvh))!important}
+ .st-demo-sheet .st-body{padding:0 14px calc(12px + env(safe-area-inset-bottom))!important}
  .st-demo-do .fx-btn{flex:1 1 auto}
  .st-demo-do{min-height:96px;align-content:end}
+}
+@media(max-width:819px) and (max-height:620px){
+ .st-demo-tabs{padding-bottom:6px}
+ .st-demo-sheet .st-body{padding-bottom:calc(6px + env(safe-area-inset-bottom))!important}
+}
+@media(max-height:560px){
+ .st-demo-sheet .st-body{overflow:auto!important}
+ .st-demo-stage{flex:none;height:300px}
 }
 
 /* Inside the practice copy only the section shows. */
@@ -20190,11 +20317,21 @@ body.compact-mode .f04-stage .fx-dial{max-width:220px}
 :root.st-demo body :is(#mast,#v8SubNav,#v8SubNavWrap,#arrangeSections,.skip-links,.skip-link):not(#_#_){display:none!important}
 .st-demo #main-content{padding:16px 16px 60px!important;margin-top:0!important}
 .st-demo ::-webkit-scrollbar{display:none}
-.st-demo-dot{position:fixed;z-index:2147483647;top:-13px;left:-13px;width:26px;height:26px;border-radius:50%;background:color-mix(in srgb,var(--blue) 45%,transparent);border:2px solid var(--blue);box-shadow:0 2px 10px #0006;pointer-events:none;transition:transform .5s cubic-bezier(.3,.7,.2,1)}
-.st-demo-dot[hidden]{display:none}
+.st-demo-dot{position:fixed;z-index:2147483647;top:-13px;left:-13px;width:26px;height:26px;border-radius:50%;background:color-mix(in srgb,var(--blue) 45%,transparent);border:2px solid var(--blue);box-shadow:0 2px 10px #0006;pointer-events:none;transition:transform .55s cubic-bezier(.4,0,.2,1),opacity .3s}
+.st-demo-dot[hidden]{display:block;opacity:0}
+.st-demo-bubble{all:unset;position:fixed;inset:auto;z-index:2147483646;box-sizing:border-box;width:max-content;max-width:min(340px,calc(100vw - 24px));padding:12px 16px;border-radius:14px;background:var(--blue);color:var(--panel);font:600 calc(17px*var(--fs,1))/1.4 InterPro,system-ui,sans-serif;box-shadow:0 10px 34px #0007;opacity:0;visibility:hidden;translate:0 6px;pointer-events:none;overflow:visible;transition:opacity .25s ease,translate .25s ease,visibility .25s}
+.st-demo-bubble.on{opacity:1;translate:0 0;visibility:visible}
+.st-demo-bubble:is([data-side=below],[data-side=above])::after{content:'';position:absolute;left:calc(var(--tip,50%) - 7px);width:14px;height:14px;background:inherit;transform:rotate(45deg)}
+.st-demo-bubble[data-side=below]::after{top:-5px}
+.st-demo-bubble[data-side=above]::after{bottom:-5px}
+.st-demo-place{position:fixed;z-index:2147483646;top:12px;left:50%;translate:-50% 0;margin:0;padding:8px 18px;border-radius:999px;background:var(--blue);color:var(--panel);font:600 calc(16px*var(--fs,1)) InterPro,system-ui,sans-serif;box-shadow:0 6px 20px #0005;pointer-events:none;transition:opacity .25s;animation:st-demo-place .3s ease-out}
+.st-demo-place.gone{opacity:0}
+@keyframes st-demo-place{from{opacity:0;transform:translateY(-10px)}}
+html:has(.st-demo-dot) :focus:not(.st-demo-ring,input,textarea){outline:0!important}
 .st-demo-dot.press::after{content:'';position:absolute;inset:-8px;border-radius:50%;border:2px solid var(--blue);opacity:.7}
-.st-demo-ring{outline:2px solid var(--blue)!important;outline-offset:3px!important;border-radius:10px}
-@media(prefers-reduced-motion:reduce){.st-demo-dot,.st-demo-stage iframe{transition:none}}
+.st-demo-ring{outline:2px solid var(--blue)!important;outline-offset:3px!important;border-radius:10px;animation:st-demo-ring .35s ease}
+@keyframes st-demo-ring{from{outline-color:transparent}}
+@media(prefers-reduced-motion:reduce){.st-demo-place,.st-demo-ring{animation:none}.st-demo-bubble,.st-demo-dot,.st-demo-stage iframe{transition:none}}
 }
 </style></head>
 <body class="v8-active" data-active-tab="today">
@@ -25077,6 +25214,10 @@ function renderTodos() {}
 
         // Bring today's rituals in, pull in ticks made in the Rituals tracker, drop what's stale.
         // Returns true if the todo list changed.
+        // The person's own sleep limit from Zen Garden, or 7 hours.
+        function sleepHours() {
+            try { const n = JSON.parse(localStorage.getItem('zen_sleep_data')).limit; return n >= 4 && n <= 12 ? n : 7; } catch (_) { return 7; }
+        }
         function syncRitualTodos() {
             const R = ritualsData();
             const day = ritualToday();
@@ -25090,8 +25231,8 @@ function renderTodos() {}
             });
             // The Zen Garden, every day (its day is the calendar date)
             const zday = localDate();
-            if(localStorage.getItem('zen_garden_data') || todos.some(t=>t.ritual?.rid===ZEN_RID)) want.set(ritKey(zday, ZEN_RID, 0), { r: { id: ZEN_RID, name: 'Zen Garden — follow it today', emoji: '🌿' }, i: 0, part: null, zen: true });
-            if(localStorage.getItem('zen_sleep_data') || todos.some(t=>t.ritual?.rid===SLEEP_RID)) want.set(ritKey(zday, SLEEP_RID, 0), { r: { id: SLEEP_RID, name: 'Sleep ≤7h — stayed under today', emoji: '😴' }, i: 0, part: null, zen: true });
+            if(localStorage.getItem('zen_garden_data') || todos.some(t=>t.ritual?.rid===ZEN_RID)) want.set(ritKey(zday, ZEN_RID, 0), { r: { id: ZEN_RID, name: 'Habits — follow it today', emoji: '🌿' }, i: 0, part: null, zen: true });
+            if(localStorage.getItem('zen_sleep_data') || todos.some(t=>t.ritual?.rid===SLEEP_RID)) want.set(ritKey(zday, SLEEP_RID, 0), { r: { id: SLEEP_RID, name: 'Sleep ≤'+sleepHours()+'h — stayed under today', emoji: '😴' }, i: 0, part: null, zen: true });
 
             // 1) other days' ritual todos go; so do today's whose ritual is gone, paused or no longer due (unless already answered)
             const before = todos.length;
@@ -30693,7 +30834,7 @@ function renderTodos() {}
             
             // Announce page loaded to screen readers
             setTimeout(() => {
-                announceToScreenReader('Tidy ready');
+                announceToScreenReader('Study ready');
             }, 1000);
             
             // Clock
@@ -33363,6 +33504,7 @@ function v8RenderProgress() { window.Study?.home?.refresh(); }
                 if (v8Booted) return;
                 v8Booted = true;
                 try { boot(); } catch (e) { console.error('v8 boot error', e); }
+                try { window.Study?.home?.open?.(); } catch (e) { console.error('Today was not drawn', e); }
                 document.documentElement.classList.remove('v8-booting');
             }
 
@@ -33375,35 +33517,6 @@ function v8RenderProgress() { window.Study?.home?.refresh(); }
                 // Backup: also trigger on DOMContentLoaded after a longer delay if 'load' is slow
                 document.addEventListener('DOMContentLoaded', () => setTimeout(bootAndUnveil, 800));
             }
-            // Safety: ensure boot guard is removed even if everything above fails
-            setTimeout(() => document.documentElement.classList.remove('v8-booting'), 800);
-
-            // ── Unveil as soon as v8 is actually on screen ────────────────
-            // The guard exists to hide the old v6 layout until v8 mounts. That
-            // condition is met the instant v8's nav exists — but the code above
-            // only unveils after boot() finishes ALL its work, which measured
-            // ~950ms later. Result: a fully-built UI sat hidden behind a blank
-            // screen for most of a second on every open.
-            //
-            // boot() yields between tasks, so a light poll can catch the moment
-            // the nav appears. This can only ever reveal EARLIER, and only once
-            // v8 is genuinely rendered, so the anti-flash guarantee is intact.
-            (function unveilWhenReady() {
-                function done() { document.documentElement.classList.remove('v8-booting'); }
-                if (document.getElementById('v8Nav')) return done();
-
-                // MutationObserver, not a timer: setTimeout/setInterval are
-                // clamped to ~1s whenever the tab isn't visible, which would
-                // make this fire far too late in exactly the case it matters.
-                // Observers aren't throttled, so this reveals the instant v8
-                // mounts.
-                var mo = new MutationObserver(function () {
-                    if (document.getElementById('v8Nav')) { mo.disconnect(); done(); }
-                });
-                mo.observe(document.documentElement, { childList: true, subtree: true });
-                // Belt and braces: never leave the observer running forever.
-                setTimeout(function () { mo.disconnect(); done(); }, 3000);
-            })();
         })();
         // ============================================================
         // END v8.0
@@ -33730,12 +33843,25 @@ html body #main-content.app-container { padding-top: env(safe-area-inset-top, 0p
 <div id="safeTopCap" aria-hidden="true"></div>
 
 <script>const STUDY_REPLACED=["F02", "F04", "F07", "F08", "F11", "F03", "F05", "F06", "F09", "F10", "F01", "F12"];
-const icons={"book-open": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-book-open\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M12 5v16\" />\n  <path d=\"M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z\" />\n</svg>", "sun": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-sun\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <circle cx=\"12\" cy=\"12\" r=\"4\" />\n  <path d=\"M12 2v2\" />\n  <path d=\"M12 20v2\" />\n  <path d=\"m4.93 4.93 1.41 1.41\" />\n  <path d=\"m17.66 17.66 1.41 1.41\" />\n  <path d=\"M2 12h2\" />\n  <path d=\"M20 12h2\" />\n  <path d=\"m6.34 17.66-1.41 1.41\" />\n  <path d=\"m19.07 4.93-1.41 1.41\" />\n</svg>", "moon": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-moon\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\" />\n</svg>", "calendar-days": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-calendar-days\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M8 2v3\" />\n  <path d=\"M16 2v3\" />\n  <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" />\n  <path d=\"M3 9h18\" />\n  <path d=\"M8 13h.01\" />\n  <path d=\"M12 13h.01\" />\n  <path d=\"M16 13h.01\" />\n  <path d=\"M8 17h.01\" />\n  <path d=\"M12 17h.01\" />\n  <path d=\"M16 17h.01\" />\n</svg>", "panels-top-left": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-panels-top-left\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" />\n  <path d=\"M3 9h18\" />\n  <path d=\"M9 21V9\" />\n</svg>", "settings-2": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-settings-2\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M14 17H5\" />\n  <path d=\"M19 7h-9\" />\n  <circle cx=\"17\" cy=\"17\" r=\"3\" />\n  <circle cx=\"7\" cy=\"7\" r=\"3\" />\n</svg>", "layers": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-layers\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z\" />\n  <path d=\"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12\" />\n  <path d=\"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17\" />\n</svg>", "search": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-search\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"m21 21-4.34-4.34\" />\n  <circle cx=\"11\" cy=\"11\" r=\"8\" />\n</svg>", "bell": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-bell\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M10.268 21a2 2 0 0 0 3.464 0\" />\n  <path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\" />\n</svg>", "layout-grid": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-layout-grid\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\" />\n  <rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\" />\n  <rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\" />\n  <rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\" />\n</svg>", "graduation-cap": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-graduation-cap\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\" />\n  <path d=\"M22 10v6\" />\n  <path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\" />\n</svg>", "circle-check": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-circle-check\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <circle cx=\"12\" cy=\"12\" r=\"10\" />\n  <path d=\"m16 9-5.5 5.5L8 12\" />\n</svg>", "flame": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-flame\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4\" />\n</svg>", "timer": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-timer\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\" />\n  <line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\" />\n  <circle cx=\"12\" cy=\"14\" r=\"8\" />\n</svg>", "play": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-play\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\" />\n</svg>", "plus": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-plus\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M5 12h14\" />\n  <path d=\"M12 5v14\" />\n</svg>", "arrow-right": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-arrow-right\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M5 12h14\" />\n  <path d=\"m12 5 7 7-7 7\" />\n</svg>", "arrow-up-right": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-arrow-up-right\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M7 7h10v10\" />\n  <path d=\"M7 17 17 7\" />\n</svg>", "clock-3": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-clock-3\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <circle cx=\"12\" cy=\"12\" r=\"10\" />\n  <path d=\"M12 6v6h4\" />\n</svg>", "chevron-right": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-chevron-right\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"m9 18 6-6-6-6\" />\n</svg>", "chevron-down": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-chevron-down\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"m6 9 6 6 6-6\" />\n</svg>", "zap": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-zap\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z\" />\n</svg>", "target": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-target\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <circle cx=\"12\" cy=\"12\" r=\"10\" />\n  <circle cx=\"12\" cy=\"12\" r=\"6\" />\n  <circle cx=\"12\" cy=\"12\" r=\"2\" />\n</svg>", "notebook-pen": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-notebook-pen\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4\" />\n  <path d=\"M2 6h4\" />\n  <path d=\"M2 10h4\" />\n  <path d=\"M2 14h4\" />\n  <path d=\"M2 18h4\" />\n  <path d=\"M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z\" />\n</svg>", "chart-no-axes-column": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-chart-no-axes-column\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M5 21v-6\" />\n  <path d=\"M12 21V3\" />\n  <path d=\"M19 21V9\" />\n</svg>", "calendar-check": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-calendar-check\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M8 2v3\" />\n  <path d=\"M16 2v3\" />\n  <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" />\n  <path d=\"M3 9h18\" />\n  <path d=\"m9 15 2 2 4-4\" />\n</svg>", "list-checks": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-list-checks\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M13 5h8\" />\n  <path d=\"M13 12h8\" />\n  <path d=\"M13 19h8\" />\n  <path d=\"m3 17 2 2 4-4\" />\n  <path d=\"m3 7 2 2 4-4\" />\n</svg>", "command": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-command\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3\" />\n</svg>", "x": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-x\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M18 6 6 18\" />\n  <path d=\"m6 6 12 12\" />\n</svg>", "circle-help": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-circle-help\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <circle cx=\"12\" cy=\"12\" r=\"10\" />\n  <path d=\"M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5\" />\n  <path d=\"M12 17h.01\" />\n</svg>", "watch": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-watch\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M12 10v2.2l1.6 1\" />\n  <path d=\"m16.13 7.66-.81-4.05a2 2 0 0 0-2-1.61h-2.68a2 2 0 0 0-2 1.61l-.78 4.05\" />\n  <path d=\"m7.88 16.36.8 4a2 2 0 0 0 2 1.61h2.72a2 2 0 0 0 2-1.61l.81-4.05\" />\n  <circle cx=\"12\" cy=\"12\" r=\"6\" />\n</svg>", "maximize": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-maximize\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M8 3H5a2 2 0 0 0-2 2v3\" />\n  <path d=\"M21 8V5a2 2 0 0 0-2-2h-3\" />\n  <path d=\"M3 16v3a2 2 0 0 0 2 2h3\" />\n  <path d=\"M16 21h3a2 2 0 0 0 2-2v-3\" />\n</svg>", "audio-lines": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-audio-lines\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M2 10v3\" />\n  <path d=\"M6 6v11\" />\n  <path d=\"M10 3v18\" />\n  <path d=\"M14 8v7\" />\n  <path d=\"M18 5v13\" />\n  <path d=\"M22 10v3\" />\n</svg>", "waves": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-waves\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M2 12q2.5 2 5 0t5 0 5 0 5 0\" />\n  <path d=\"M2 19q2.5 2 5 0t5 0 5 0 5 0\" />\n  <path d=\"M2 5q2.5 2 5 0t5 0 5 0 5 0\" />\n</svg>", "cloud-rain": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-cloud-rain\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\" />\n  <path d=\"M16 14v6\" />\n  <path d=\"M8 14v6\" />\n  <path d=\"M12 16v6\" />\n</svg>", "volume-x": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-volume-x\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M11 4.702a.7.7 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.7.7 0 0 0 11 19.298z\" />\n  <path d=\"m16.5 14.5 5-5\" />\n  <path d=\"m16.5 9.5 5 5\" />\n</svg>", "sparkle": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-sparkle\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\" />\n</svg>", "coffee": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-coffee\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M10 2v2\" />\n  <path d=\"M14 2v2\" />\n  <path d=\"M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1\" />\n  <path d=\"M6 2v2\" />\n</svg>", "pencil-line": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-pencil-line\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M13 21h8\" />\n  <path d=\"m15 5 4 4\" />\n  <path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\" />\n</svg>", "equal": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-equal\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <line x1=\"5\" x2=\"19\" y1=\"9\" y2=\"9\" />\n  <line x1=\"5\" x2=\"19\" y1=\"15\" y2=\"15\" />\n</svg>", "settings": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-settings\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\" />\n  <circle cx=\"12\" cy=\"12\" r=\"3\" />\n</svg>", "library": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-library\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"m16 6 4 14\" />\n  <path d=\"M12 6v14\" />\n  <path d=\"M8 8v12\" />\n  <path d=\"M4 4v16\" />\n</svg>", "book-marked": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-book-marked\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M10 2v7.751a.25.25 0 0 0 .407.195l2.28-1.834a.5.5 0 0 1 .627 0l2.28 1.834A.25.25 0 0 0 16 9.751V2\" />\n  <path d=\"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20\" />\n</svg>", "alarm-clock": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-alarm-clock\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <circle cx=\"12\" cy=\"13\" r=\"8\" />\n  <path d=\"M12 9v4l2 2\" />\n  <path d=\"M5 3 2 6\" />\n  <path d=\"m22 6-3-3\" />\n  <path d=\"M6.38 18.7 4 21\" />\n  <path d=\"M17.64 18.67 20 21\" />\n</svg>", "circle-play": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-circle-play\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M9 9.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997A1 1 0 0 1 9 14.996z\" />\n  <circle cx=\"12\" cy=\"12\" r=\"10\" />\n</svg>", "activity": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-activity\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2\" />\n</svg>", "trending-up": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-trending-up\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M16 7h6v6\" />\n  <path d=\"m22 7-8.5 8.5-5-5L2 17\" />\n</svg>", "chart-column": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-chart-column\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M3 3v16a2 2 0 0 0 2 2h16\" />\n  <path d=\"M18 17V9\" />\n  <path d=\"M13 17V5\" />\n  <path d=\"M8 17v-3\" />\n</svg>", "check": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-check\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M20 6 9 17l-5-5\" />\n</svg>", "folder-open": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-folder-open\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2\" />\n</svg>", "keyboard": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-keyboard\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M10 8h.01\" />\n  <path d=\"M12 12h.01\" />\n  <path d=\"M14 8h.01\" />\n  <path d=\"M16 12h.01\" />\n  <path d=\"M18 8h.01\" />\n  <path d=\"M6 8h.01\" />\n  <path d=\"M7 16h10\" />\n  <path d=\"M8 12h.01\" />\n  <rect width=\"20\" height=\"16\" x=\"2\" y=\"4\" rx=\"2\" />\n</svg>", "ellipsis": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-ellipsis\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <circle cx=\"12\" cy=\"12\" r=\"1\" />\n  <circle cx=\"19\" cy=\"12\" r=\"1\" />\n  <circle cx=\"5\" cy=\"12\" r=\"1\" />\n</svg>", "chevron-left": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-chevron-left\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"m15 18-6-6 6-6\" />\n</svg>"};const icon=name=>icons[name]||"";
+const icons={"book-open": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-book-open\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M12 5v16\" />\n  <path d=\"M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z\" />\n</svg>", "sun": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-sun\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <circle cx=\"12\" cy=\"12\" r=\"4\" />\n  <path d=\"M12 2v2\" />\n  <path d=\"M12 20v2\" />\n  <path d=\"m4.93 4.93 1.41 1.41\" />\n  <path d=\"m17.66 17.66 1.41 1.41\" />\n  <path d=\"M2 12h2\" />\n  <path d=\"M20 12h2\" />\n  <path d=\"m6.34 17.66-1.41 1.41\" />\n  <path d=\"m19.07 4.93-1.41 1.41\" />\n</svg>", "moon": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-moon\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\" />\n</svg>", "calendar-days": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-calendar-days\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M8 2v3\" />\n  <path d=\"M16 2v3\" />\n  <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" />\n  <path d=\"M3 9h18\" />\n  <path d=\"M8 13h.01\" />\n  <path d=\"M12 13h.01\" />\n  <path d=\"M16 13h.01\" />\n  <path d=\"M8 17h.01\" />\n  <path d=\"M12 17h.01\" />\n  <path d=\"M16 17h.01\" />\n</svg>", "panels-top-left": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-panels-top-left\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" />\n  <path d=\"M3 9h18\" />\n  <path d=\"M9 21V9\" />\n</svg>", "settings-2": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-settings-2\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M14 17H5\" />\n  <path d=\"M19 7h-9\" />\n  <circle cx=\"17\" cy=\"17\" r=\"3\" />\n  <circle cx=\"7\" cy=\"7\" r=\"3\" />\n</svg>", "layers": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-layers\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z\" />\n  <path d=\"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12\" />\n  <path d=\"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17\" />\n</svg>", "search": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-search\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"m21 21-4.34-4.34\" />\n  <circle cx=\"11\" cy=\"11\" r=\"8\" />\n</svg>", "compass": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-compass\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <circle cx=\"12\" cy=\"12\" r=\"10\" />\n  <path d=\"m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z\" />\n</svg>", "bell": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-bell\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M10.268 21a2 2 0 0 0 3.464 0\" />\n  <path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\" />\n</svg>", "layout-grid": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-layout-grid\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\" />\n  <rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\" />\n  <rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\" />\n  <rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\" />\n</svg>", "graduation-cap": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-graduation-cap\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\" />\n  <path d=\"M22 10v6\" />\n  <path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\" />\n</svg>", "circle-check": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-circle-check\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <circle cx=\"12\" cy=\"12\" r=\"10\" />\n  <path d=\"m16 9-5.5 5.5L8 12\" />\n</svg>", "flame": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-flame\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4\" />\n</svg>", "timer": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-timer\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\" />\n  <line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\" />\n  <circle cx=\"12\" cy=\"14\" r=\"8\" />\n</svg>", "play": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-play\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\" />\n</svg>", "plus": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-plus\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M5 12h14\" />\n  <path d=\"M12 5v14\" />\n</svg>", "arrow-right": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-arrow-right\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M5 12h14\" />\n  <path d=\"m12 5 7 7-7 7\" />\n</svg>", "arrow-up-right": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-arrow-up-right\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M7 7h10v10\" />\n  <path d=\"M7 17 17 7\" />\n</svg>", "clock-3": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-clock-3\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <circle cx=\"12\" cy=\"12\" r=\"10\" />\n  <path d=\"M12 6v6h4\" />\n</svg>", "chevron-right": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-chevron-right\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"m9 18 6-6-6-6\" />\n</svg>", "chevron-down": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-chevron-down\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"m6 9 6 6 6-6\" />\n</svg>", "zap": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-zap\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z\" />\n</svg>", "target": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-target\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <circle cx=\"12\" cy=\"12\" r=\"10\" />\n  <circle cx=\"12\" cy=\"12\" r=\"6\" />\n  <circle cx=\"12\" cy=\"12\" r=\"2\" />\n</svg>", "notebook-pen": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-notebook-pen\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4\" />\n  <path d=\"M2 6h4\" />\n  <path d=\"M2 10h4\" />\n  <path d=\"M2 14h4\" />\n  <path d=\"M2 18h4\" />\n  <path d=\"M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z\" />\n</svg>", "chart-no-axes-column": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-chart-no-axes-column\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M5 21v-6\" />\n  <path d=\"M12 21V3\" />\n  <path d=\"M19 21V9\" />\n</svg>", "calendar-check": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-calendar-check\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M8 2v3\" />\n  <path d=\"M16 2v3\" />\n  <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" />\n  <path d=\"M3 9h18\" />\n  <path d=\"m9 15 2 2 4-4\" />\n</svg>", "list-checks": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-list-checks\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M13 5h8\" />\n  <path d=\"M13 12h8\" />\n  <path d=\"M13 19h8\" />\n  <path d=\"m3 17 2 2 4-4\" />\n  <path d=\"m3 7 2 2 4-4\" />\n</svg>", "command": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-command\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3\" />\n</svg>", "x": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-x\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M18 6 6 18\" />\n  <path d=\"m6 6 12 12\" />\n</svg>", "circle-help": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-circle-help\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <circle cx=\"12\" cy=\"12\" r=\"10\" />\n  <path d=\"M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5\" />\n  <path d=\"M12 17h.01\" />\n</svg>", "watch": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-watch\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M12 10v2.2l1.6 1\" />\n  <path d=\"m16.13 7.66-.81-4.05a2 2 0 0 0-2-1.61h-2.68a2 2 0 0 0-2 1.61l-.78 4.05\" />\n  <path d=\"m7.88 16.36.8 4a2 2 0 0 0 2 1.61h2.72a2 2 0 0 0 2-1.61l.81-4.05\" />\n  <circle cx=\"12\" cy=\"12\" r=\"6\" />\n</svg>", "maximize": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-maximize\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M8 3H5a2 2 0 0 0-2 2v3\" />\n  <path d=\"M21 8V5a2 2 0 0 0-2-2h-3\" />\n  <path d=\"M3 16v3a2 2 0 0 0 2 2h3\" />\n  <path d=\"M16 21h3a2 2 0 0 0 2-2v-3\" />\n</svg>", "audio-lines": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-audio-lines\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M2 10v3\" />\n  <path d=\"M6 6v11\" />\n  <path d=\"M10 3v18\" />\n  <path d=\"M14 8v7\" />\n  <path d=\"M18 5v13\" />\n  <path d=\"M22 10v3\" />\n</svg>", "waves": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-waves\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M2 12q2.5 2 5 0t5 0 5 0 5 0\" />\n  <path d=\"M2 19q2.5 2 5 0t5 0 5 0 5 0\" />\n  <path d=\"M2 5q2.5 2 5 0t5 0 5 0 5 0\" />\n</svg>", "cloud-rain": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-cloud-rain\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\" />\n  <path d=\"M16 14v6\" />\n  <path d=\"M8 14v6\" />\n  <path d=\"M12 16v6\" />\n</svg>", "volume-x": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-volume-x\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M11 4.702a.7.7 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.7.7 0 0 0 11 19.298z\" />\n  <path d=\"m16.5 14.5 5-5\" />\n  <path d=\"m16.5 9.5 5 5\" />\n</svg>", "sparkle": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-sparkle\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\" />\n</svg>", "coffee": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-coffee\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M10 2v2\" />\n  <path d=\"M14 2v2\" />\n  <path d=\"M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1\" />\n  <path d=\"M6 2v2\" />\n</svg>", "pencil-line": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-pencil-line\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M13 21h8\" />\n  <path d=\"m15 5 4 4\" />\n  <path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\" />\n</svg>", "equal": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-equal\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <line x1=\"5\" x2=\"19\" y1=\"9\" y2=\"9\" />\n  <line x1=\"5\" x2=\"19\" y1=\"15\" y2=\"15\" />\n</svg>", "settings": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-settings\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\" />\n  <circle cx=\"12\" cy=\"12\" r=\"3\" />\n</svg>", "library": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-library\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"m16 6 4 14\" />\n  <path d=\"M12 6v14\" />\n  <path d=\"M8 8v12\" />\n  <path d=\"M4 4v16\" />\n</svg>", "book-marked": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-book-marked\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M10 2v7.751a.25.25 0 0 0 .407.195l2.28-1.834a.5.5 0 0 1 .627 0l2.28 1.834A.25.25 0 0 0 16 9.751V2\" />\n  <path d=\"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20\" />\n</svg>", "alarm-clock": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-alarm-clock\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <circle cx=\"12\" cy=\"13\" r=\"8\" />\n  <path d=\"M12 9v4l2 2\" />\n  <path d=\"M5 3 2 6\" />\n  <path d=\"m22 6-3-3\" />\n  <path d=\"M6.38 18.7 4 21\" />\n  <path d=\"M17.64 18.67 20 21\" />\n</svg>", "circle-play": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-circle-play\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M9 9.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997A1 1 0 0 1 9 14.996z\" />\n  <circle cx=\"12\" cy=\"12\" r=\"10\" />\n</svg>", "activity": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-activity\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2\" />\n</svg>", "trending-up": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-trending-up\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M16 7h6v6\" />\n  <path d=\"m22 7-8.5 8.5-5-5L2 17\" />\n</svg>", "chart-column": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-chart-column\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M3 3v16a2 2 0 0 0 2 2h16\" />\n  <path d=\"M18 17V9\" />\n  <path d=\"M13 17V5\" />\n  <path d=\"M8 17v-3\" />\n</svg>", "check": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-check\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M20 6 9 17l-5-5\" />\n</svg>", "folder-open": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-folder-open\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2\" />\n</svg>", "keyboard": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-keyboard\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M10 8h.01\" />\n  <path d=\"M12 12h.01\" />\n  <path d=\"M14 8h.01\" />\n  <path d=\"M16 12h.01\" />\n  <path d=\"M18 8h.01\" />\n  <path d=\"M6 8h.01\" />\n  <path d=\"M7 16h10\" />\n  <path d=\"M8 12h.01\" />\n  <rect width=\"20\" height=\"16\" x=\"2\" y=\"4\" rx=\"2\" />\n</svg>", "ellipsis": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-ellipsis\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <circle cx=\"12\" cy=\"12\" r=\"1\" />\n  <circle cx=\"19\" cy=\"12\" r=\"1\" />\n  <circle cx=\"5\" cy=\"12\" r=\"1\" />\n</svg>", "chevron-left": "<svg aria-hidden=\"true\"\n  class=\"lucide lucide-chevron-left\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"20\"\n  height=\"20\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"m15 18-6-6 6-6\" />\n</svg>"};const icon=name=>icons[name]||"";
 /** @param {string} id */
 const byId=id=>document.getElementById(id)
+
+// iOS can report a wrong dvh to a page inside the installed app. A fixed probe gives the true height, and --sh is one percent of it.
+if(window!==window.top){
+ const probe=document.createElement('i')
+ probe.style.cssText='position:fixed;inset:0;visibility:hidden;pointer-events:none;z-index:-1'
+ probe.setAttribute('aria-hidden','true')
+ document.documentElement.append(probe)
+ const measure=()=>{const h=probe.getBoundingClientRect().height;if(h>150)document.documentElement.style.setProperty('--sh',h/100+'px')}
+ measure()
+ new ResizeObserver(measure).observe(probe)
+}
+if((/** @type {any} */(navigator)).standalone===true||window.name==='hub-app-standalone')document.documentElement.classList.add('st-installed')
+
 const topbar=document.createElement('header')
 topbar.id='mast'
-topbar.innerHTML='<div class="mast-inner"><button class="brand" aria-label="Tidy, go to Today" onclick="v8GoTo(\'today\')"><i>'+icon('book-open')+'</i><span>Tidy</span></button><div id="utilities"><button id="colorSwitch" onclick="chooseMode(currentTheme===\'dark\'?\'light\':\'dark\')"></button></div></div>'
+topbar.innerHTML='<div class="mast-inner"><button class="brand" aria-label="Study, go to Today" onclick="v8GoTo(\'today\')"><i>'+icon('book-open')+'</i><span>Study</span></button><div id="utilities"><button id="colorSwitch" onclick="chooseMode(currentTheme===\'dark\'?\'light\':\'dark\')"></button></div></div>'
 document.body.prepend(topbar)
 const nav=byId('v8Nav'), utilities=byId('utilities')
 utilities.before(nav)
@@ -33750,7 +33876,7 @@ function mountUtilities(){
   const label=btn.getAttribute('aria-label')||btn.title||'Sync'
   btn.title=label
   btn.setAttribute('aria-label',label)
-  if(btn.classList.contains('hn-injected'))btn.innerHTML=icon(label==='Apps'?'layout-grid':'search')
+  if(btn.classList.contains('hn-injected'))btn.innerHTML=icon(label==='Apps'?'layout-grid':'compass')
   if(btn.classList.contains('tpush-navbell'))btn.insertAdjacentHTML('afterbegin',icon('bell'))
   utilities.append(btn)
  }
@@ -33766,7 +33892,7 @@ function paintMode(){
  const b=byId('colorSwitch')
  b.innerHTML=icon(next==='light'?'sun':'moon')
  b.setAttribute('aria-label',b.title='Switch to '+next+' mode')
- document.querySelector('meta[name=theme-color]').content=currentTheme==='light'?'#f5f7fc':'#101420'
+ document.querySelector('meta[name=theme-color]').content=currentTheme==='light'?'#fafbfa':'#1a2029'
  for(const mode of ['Dark','Light'])byId('theme'+mode)?.classList.toggle('active',currentTheme===mode.toLowerCase())
 }
 function chooseMode(mode){
@@ -33774,9 +33900,9 @@ function chooseMode(mode){
  settings.themeMode=mode
  paintMode()
 }
-// Without a saved choice the app follows the system, and saving another setting keeps that.
-settingDefaults.themeMode='auto'
-if(!localStorage.getItem('theme')&&!JSON.parse(localStorage.getItem('settings_v4')||'{}')?.themeMode)settings.themeMode='auto'
+// Without a saved choice the app is dark, and saving another setting keeps that. A choice is kept under 'theme'.
+settingDefaults.themeMode='dark'
+if(!localStorage.getItem('theme'))settings.themeMode=preferredMode()
 paintMode()
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',paintMode)
 window.addEventListener('storage',e=>{if(e.key==='theme')paintMode()})
@@ -33816,7 +33942,7 @@ function refreshShell(tab,sub){
  refocus=false
  if(tab==='today')window.v8Render?.()
  document.dispatchEvent(new CustomEvent('studyview',{detail:sub}))
- document.title=(sub==='srs'?'Flashcards':sub[0].toUpperCase()+sub.slice(1))+' · Tidy'
+ document.title=(sub==='srs'?'Flashcards':sub[0].toUpperCase()+sub.slice(1))+' · Ravel Study'
 }
 document.addEventListener('keydown',e=>{if(!(e.target instanceof HTMLElement))return; 
  if(['Enter',' '].includes(e.key)&&e.target.matches('[role=button][tabindex="0"]:not(button,a)')){
@@ -40280,9 +40406,15 @@ const CLICK=[
  ['[data-filter]',el=>{st.filter=st.filter===el.dataset.filter?'':el.dataset.filter;draw()}],['[data-old]',el=>settleOld(el.dataset.old)],
  ['[data-habit]',el=>{const h=habits(st.date)[el.dataset.habit];always(h.date,h.b.id,h.what)}],['[data-habit-later]',el=>snooze('Hidden for today',habits(st.date)[el.dataset.habitLater].k,{until:today()})],['[data-habit-never]',el=>snooze('This will not be asked again',habits(st.date)[el.dataset.habitNever].k)]
 ]
+// A quick second tap can reach a suggestion that the first tap already used up.
+const planGone=b=>{
+ if(b.matches('[data-do=acceptAll]'))return!st.plan
+ const{accept,drop,change,save,split}=b.dataset,i=accept??drop??change??save
+ return i!=null?!st.plan?.placed[i]:split!=null&&!st.plan?.unplaced[split]
+}
 host.addEventListener('click',e=>{
  const t=/** @type {Element} */(e.target);if(st.dragged&&Date.now()-st.dragged<250)return
- const button=t.closest('button')
+ const button=t.closest('button');if(button&&planGone(button))return
  if(button)for(const[selector,run]of CLICK)if(button.matches(selector)){run(button);return}
  if(t.closest('button,a,input,select,textarea,label,.st-inline,[data-open]'))return
  const item=/** @type {any} */(t.closest('[data-ref^="block:"]'));if(item){openBlock(item.dataset.ref.slice(6));return}
@@ -41410,7 +41542,7 @@ function view(l,now=Date.now()){
  const ticks=[];let edge=0
  copy.plan.forEach((y,i)=>{edge+=i<p?spent(copy,i,now):i===p?Math.max(full,used):limit(copy,i);if(i<copy.plan.length-1)ticks.push(edge/whole)})
  const status=ended?(open?'Check in':'Complete'):copy.state==='paused'?'Paused':NAMES[s.step]
- return{l:copy,step:x.step,open,ended,over,counted:done,status,parts,ticks,clock:ended?clockText(done):open?clockText(used):clockText(Math.ceil(full-used)),
+ return{l:copy,step:x.step,open,ended,over,part:open?1:Math.min(1,used/full),counted:done,status,parts,ticks,clock:ended?clockText(done):open?clockText(used):clockText(Math.ceil(full-used)),
   sub:ended?long(done)+' counted':copy.state==='paused'?'Since '+timeOf(s.start):open?'Started '+timeOf(copy.startedAt):'Until '+timeOf(now+(full-used)*1000),
   method:runLine(l),label:quick(l)?status+(ended?'':'. '+long(Math.ceil(full-used))+' left'):status+'. '+long(done)+' counted'+(over>=60?', '+long(over)+' not confirmed':'')+(open||ended?'':', '+long(Math.ceil(full-used))+' left in this step')}
 }
@@ -41489,7 +41621,7 @@ const toggleRow=(name,label,on,o={})=>'<label class="f04-switch"><span>'+esc(lab
 function optionsHtml(){
  const p=prefs(),r=p.rules,can='wakeLock'in navigator,permission='Notification'in window?Notification.permission:'none',usual=defaultMethod(),list=[...new Set([...METHODS.map(m=>m[0]),customMethod(),'25','open',usual].filter(Boolean))]
  return'<section class="fx-panel"><details data-key="f04-options"><summary>Timer options</summary><div class="f04-options"><div><h3>Session</h3>'+
-  '<label class="f04-switch"><span>Default length</span><select class="fx-input" data-f04="default">'+list.map(m=>'<option value="'+m+'"'+(m===usual?' selected':'')+'>'+esc(methodTitle(m))+'</option>').join('')+'</select></label>'+
+  '<label class="f04-switch"><span>Default length</span><select class="fx-input" data-f04="default"><button type="button" tabindex="-1"><selectedcontent></selectedcontent></button>'+list.map(m=>'<option value="'+m+'"'+(m===usual?' selected':'')+'>'+(methodKind(m)?esc(methodKind(m))+' <small>'+esc(methodName(m))+'</small>':esc(methodTitle(m)))+'</option>').join('')+'</select></label>'+
   '<label class="f04-switch"><span>Check in on open-ended sessions after<small>Used when the task has no estimate.</small></span><input class="fx-input" type="number" data-f04="check" min="10" max="480" value="'+p.checkMin+'" aria-label="Minutes before a check-in"></label>'+
   toggleRow('wake','Keep the screen on while running',can&&p.wake,{off:!can,hint:can?'':'Not supported in this browser'})+'</div><div><h3>Alerts</h3>'+
   '<label class="f04-switch"><span>Sound at the end of a step</span><select class="fx-input" data-f04="tone">'+[['beep','Beep'],['chime','Chime'],['bell','Bell'],['none','None']].map(([v,t])=>'<option value="'+v+'"'+(v===timerSound?' selected':'')+'>'+t+'</option>').join('')+'</select></label>'+
@@ -41937,7 +42069,7 @@ function current(){
  const l=live()
  if(!l)return null
  const v=view(l),s=tail(v.l)
- return{id:l.id,state:v.l.state,step:s.step,title:plainTitle(v.l),quick:quick(v.l),...pick(s,REFS),clock:v.clock,countedSec:Math.round(v.counted),plannedSec:l.plannedSec||0,mine:mine(l),startedAt:l.startedAt,...(v.ended&&{endedAt:s.end})}
+ return{id:l.id,state:v.l.state,step:s.step,title:plainTitle(v.l),quick:quick(v.l),...pick(s,REFS),clock:v.clock,part:v.part,countedSec:Math.round(v.counted),plannedSec:l.plannedSec||0,mine:mine(l),startedAt:l.startedAt,...(v.ended&&{endedAt:s.end})}
 }
 // The live session of this device for nudges. Study before a pause or a break is included.
 function running(){
@@ -42895,9 +43027,10 @@ function nextHtml(m){
 }
 function standHtml(m){
  const{tgpa,cgpa,range,plan}=m,goal=plan.goal
- const text='TGPA so far '+tgpa.display+' '+tgpa.label+', '+tgpa.text
  const cg=marksState.semesters.length>1||plan.kind==='cgpa'
- return K.panel('<div class="f07-now">'+K.dial({value:(tgpa.value||0)/10,text:tgpa.display,sub:'TGPA so far',label:text,marks:plan.kind==='tgpa'&&goal!==null?[Math.min(1,goal/10)]:[],size:164})+
+ // Until this term has a grade, the ring shows the CGPA of the earlier terms.
+ const ring=tgpa.value==null&&cg&&cgpa.value!=null?{of:cgpa,kind:'cgpa',name:'CGPA so far'}:{of:tgpa,kind:'tgpa',name:'TGPA so far'}
+ return K.panel('<div class="f07-now">'+K.dial({value:(ring.of.value||0)/10,text:ring.of.display,sub:ring.name,label:ring.name+' '+ring.of.display+' '+ring.of.label+', '+ring.of.text,marks:plan.kind===ring.kind&&goal!==null?[Math.min(1,goal/10)]:[],size:164})+
   '<div class="f07-next">'+nextHtml(m)+
   '<div class="f07-figures"><div class="fx-stat"><small>'+esc(m.term?.name||'')+' TGPA</small><strong>'+esc(tgpa.display)+'</strong><span>'+(tgpa.graded||tgpa.credits?badge(tgpa.label)+' '+esc(credited(tgpa)):'No credits yet')+'</span>'+(tgpa.unknown?'<span class="fx-warn">'+plural(tgpa.unknown,'course')+' without credits left out</span>':'')+'</div>'+
   (cg?'<div class="fx-stat"><small>CGPA</small><strong>'+esc(cgpa.display)+'</strong><span>'+badge(cgpa.label)+' '+esc(credited(cgpa))+'</span></div>':'')+'</div></div>'+
@@ -44808,7 +44941,7 @@ function hero(all,due){
   K.button('Review '+plural(list.length,'card')+' · about '+estimate(list.length)+' min',{kind:'primary f08-go',iconName:'play',attrs:{'data-review':true,'aria-keyshortcuts':'r'}})+'</div>',{cls:'f08-hero'})
 }
 function offer(all){
- if(!all.length||timing()!=='classic'||opt('offered'))return''
+ if(!all.some(x=>x.card.reps>0)||timing()!=='classic'||opt('offered'))return''
  return'<section class="f08-strip fx-proposed" aria-label="Memory timing"><div><strong>Try Memory timing</strong><p>It estimates what you remember and sets the next review when recall nears '+Math.round(opt('target')*100)+'%. Dates change only as you rate each card.</p></div><div class="fx-actions">'+
   K.button('Accept',{kind:'primary',small:true,attrs:{'data-timing':'memory'}})+K.button('Keep Classic',{small:true,attrs:{'data-timing':'classic'}})+'</div></section>'
 }
@@ -45284,7 +45417,7 @@ const host=S.host('F11')
 const WEEKDAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],ORDER=[1,2,3,4,5,6,0]
 const COLOURS=[['#5b8def','Blue'],['#4ecdc4','Teal'],['#f0a05a','Orange'],['#ef6b6b','Coral'],['#ffd166','Yellow'],['#f472b6','Pink'],['#38bdf8','Sky'],['#e0915a','Clay'],['#a78bfa','Violet'],['#8bc34a','Green'],['#ff7eb6','Rose'],['#94a3b8','Slate']]
 // 'blue' is the stored value of the default look, which is mint.
-const ACCENTS=[['blue','Mint','#2f9c86'],['azure','Blue','#4a7fe0'],['green','Green','#1fa37a'],['purple','Purple','#8b5cf6'],['orange','Orange','#e8731f'],['pink','Pink','#db4f8b']]
+const ACCENTS=[['blue','Mint','#2f9c86'],['azure','Blue','#4a7fe0'],['purple','Purple','#8b5cf6'],['orange','Orange','#e8731f'],['pink','Pink','#db4f8b']]
 const TYPES=[['','Not set'],['theory','Theory'],['theory_practical','Theory and practical'],['practical','Practical only']]
 const SECTIONS={plan:['schedule','todos','timer','exams','attendance','marks'],review:['srs','analytics','logs']}
 const legacyKey=id=>({timer:'lobdell',exams:'exam'})[id]||id
@@ -45370,7 +45503,8 @@ function put(key,value,label){
 }
 const feature=(key,value,label)=>run(label,()=>{smartFeatures[key]=value;saveSmartFeatures();S.quietly(()=>renderTodos())})
 const access=(key,value,label)=>run(label,()=>{accessibilitySettings[key]=value;saveAccessibilitySettings();applyPrefs()})
-const motion=on=>run(on?'Motion reduced':'Motion restored',()=>{settings.reducedMotion=on;persist();accessibilitySettings.reduceMotion=on;saveAccessibilitySettings();applyVisual()})
+const setMotion=on=>{settings.reducedMotion=on;persist();accessibilitySettings.reduceMotion=on;saveAccessibilitySettings();applyVisual()}
+const motion=on=>run(on?'Motion reduced':'Motion restored',()=>setMotion(on))
 function theme(value){
  run('Theme: '+(value==='auto'?'System':value==='dark'?'Dark':'Light'),()=>{chooseMode(value);persist()})
 }
@@ -46679,10 +46813,10 @@ function targetsHtml(){
  return group('targets','Study targets','goals hours week day streak today tiers',target+days+streakRow+plan+tiersRow+factor+rules)
 }
 function appearanceHtml(){
- const theme=preferredMode(),accent=settings.accentColor||'blue'
+ const theme=preferredMode(),accent=ACCENTS.some(a=>a[0]===settings.accentColor)?settings.accentColor:'blue'
  return group('look','Appearance','theme display comfort accessibility',
   row('theme','Theme',seg('theme',[['dark','Dark'],['light','Light'],['auto','System']],theme,'Theme'),{find:'dark light mode night day system colour scheme'})+
-  row('accentColor','Accent colour','<div class="f11-accents" id="f11-accentColor" tabindex="-1" role="group" aria-label="Accent colour">'+ACCENTS.map(([v,l,c])=>'<button type="button" data-accent="'+v+'" data-k="accent:'+v+'" style="--tone:'+c+'" aria-pressed="'+(accent===v)+'" aria-label="'+l+'" title="'+l+'"></button>').join('')+'</div>',{find:'color highlight mint blue green purple orange pink'})+
+  row('accentColor','Accent colour','<div class="f11-accents" id="f11-accentColor" tabindex="-1" role="group" aria-label="Accent colour">'+ACCENTS.map(([v,l,c])=>'<button type="button" data-accent="'+v+'" data-k="accent:'+v+'" style="--tone:'+c+'" aria-pressed="'+(accent===v)+'" aria-label="'+l+'" title="'+l+'"></button>').join('')+'</div>',{find:'color highlight mint green blue purple orange pink'})+
   row('fontSize','Text size',seg('fontSize',[['small','Small'],['medium','Medium'],['large','Large']],settings.fontSize||'medium','Text size'),{find:'font bigger smaller readability zoom'})+
   row('viewMode','Density',seg('viewMode',[['normal','Normal'],['compact','Compact']],currentViewMode,'Density'),{find:'view mode compact spacing'})+
   row('motion','Reduce motion',toggle('motion',!!(settings.reducedMotion||accessibilitySettings.reduceMotion)),{find:'animation animations movement'})+
@@ -46777,7 +46911,7 @@ let drawn=''
 function draw(arriving){
  if(!host)return
  const search='<div class="f11-search">'+icon('search')+'<input type="search" class="fx-input" data-k="search" aria-label="Find a setting" placeholder="Find a setting" autocomplete="off" value="'+esc(state.query)+'"><small role="status"></small></div>'
- const html=kit.head('Settings',{sub:'Changes save as you make them.',actionsHtml:button('Keyboard shortcuts','shortcuts',{kind:'quiet',small:true})})+search+
+ const html=kit.head('Settings',{sub:'Changes save as you make them.',actionsHtml:button('Keyboard shortcuts','shortcuts',{kind:'quiet f11-keys',small:true})})+search+
   '<div class="f11-layout"><nav class="f11-index" aria-label="Settings groups">'+GROUPS.map(([id,l])=>'<button type="button" data-go="'+id+'" data-k="go:'+id+'">'+l+'</button>').join('')+'</nav><div class="f11-main">'+
   cardHtml()+(backup.due()?'<p class="f11-nudge">'+kit.button('Backup reminder: see Backup and data',{kind:'quiet flush',small:true,attrs:{'data-go':'data','data-k':'nudge'}})+'</p>':'')+
   subjectsHtml()+targetsHtml()+appearanceHtml()+alertsHtml()+timerHtml()+termHtml()+dataHtml()+sectionsHtml()+
@@ -47134,7 +47268,8 @@ window.studyImportData=window.importData=chooseFile
 window.studyClearAllData=window.clearAllData=clearAll
 window.studyExportData=download
 window.applyTheme=()=>applyVisual()
-window.toggleReduceMotion=enabled=>motion(!!enabled)
+// Called when the device asks for less motion. The person did nothing here, so no message shows.
+window.toggleReduceMotion=enabled=>setMotion(!!enabled)
 window.toggleSmartFeature=(key,enabled)=>feature(key,!!enabled,({adaptiveReminders:'Break nudges',breakReminders:'Class warnings',autoHideCompleted:'Collapse finished tasks'}[key]||'Smart option')+(enabled?' on':' off'))
 window.renderSectionLayoutManager=()=>schedule()
 window.renderSubjectsEditor=()=>schedule()
@@ -47153,6 +47288,8 @@ window.editDeskGoal=()=>goalPopover(document.activeElement)
 // The first-run card for other pages.
 S.setup={
  readSubject,
+ // Checks a pasted list in a window over the page the person is on.
+ check:text=>{state.paste=text;state.hold={};review()},
  needed:()=>!live().length&&!settings.setup?.skipped,
  open:()=>focusSetting(live().length?'next':'setup'),
  focusTarget:id=>{if(!visible())jump('settings');setTimeout(()=>focusTarget(id))},
@@ -47235,7 +47372,7 @@ const CATEGORY_SETS={study:CATEGORIES,other:[['','None'],['errand','Errand'],['h
 const categoryName=id=>Object.values(CATEGORY_SETS).flat().find(c=>c[0]===(id||''))?.[1]||id
 const categoriesOf=(kind,now)=>{const list=CATEGORY_SETS[kind]||CATEGORIES;return!now||list.some(c=>c[0]===now)?list:[...list,[now,categoryName(now)]]}
 const LISTS=[['study','Study'],['other','Other'],['shopping','Money'],['all','All']]
-const MONEY='Money is filled by the Shopping List and Budget apps. Add and change its items there.'
+const MONEY='Money is filled by the Money app. Add and change its items there.'
 const STATUS=[['open','Open','Everything still to do'],['today','Today','The due date is today'],['overdue','Overdue','Due before today, or at a set time today that has passed'],['urgent','Urgent','High priority, or due today or earlier'],['undated','No date','Open without a due date'],
  ['stale','Open over a week','Added more than a week ago'],['notdone','Not done','Marked not done'],['done','Finished','Ticked off'],['all','All tasks','Open, not done and finished']]
 const meaning=id=>STATUS.find(x=>x[0]===id)?.[2]||''
@@ -47291,7 +47428,7 @@ async function saveForm(options,write){
 // ---------- Reading a task ----------
 
 const find=id=>todos.find(t=>String(t.id)===String(id))
-const hub=t=>t.ritual?(t.ritual.rid==='__zen'||t.ritual.rid==='__sleep'?'Zen Garden':'Rituals'):t.shopping?'Shopping List':t.budget?'Budget':''
+const hub=t=>t.ritual?(t.ritual.rid==='__zen'||t.ritual.rid==='__sleep'?'Habits':'Care'):t.shopping||t.budget?'Money':''
 // Ritual and shopping bridges store escaped names.
 const plainText=s=>String(s??'').replace(/&(amp|lt|gt);/g,(_,k)=>({amp:'&',lt:'<',gt:'>'}[k]))
 const titleOf=t=>t.ritual||t.shopping?plainText(t.task):String(t.task??'')
@@ -48787,7 +48924,7 @@ function remind(){
  try{saveTodosState()}catch(error){console.warn('[Study] reminder not noted',error)}
  const text=due.length===1?'Reminder. '+titleOf(due[0])+(due[0].dueDate?' is due '+ui.due(due[0].dueDate):''):plural(due.length,'reminder')+'. '+due.map(titleOf).join(', ')
  showToast(text,'warning',{label:'Open',fn:()=>S.open({kind:'task',id:due[0].id})})
- if('Notification'in window&&Notification.permission==='granted')try{new Notification('Tidy',{body:text})}catch{}
+ if('Notification'in window&&Notification.permission==='granted')try{new Notification('Ravel Study',{body:text})}catch{}
 }
 
 // ---------- Start ----------
@@ -52581,7 +52718,12 @@ function promptDaily(){
  const date=today()
  if(new Date().getHours()<21||prompted===date||localStorage.getItem('lastDailyReview')===date||dailyFor(date))return
  prompted=date
- setTimeout(()=>showToast('Ready to reflect on today?','info',{label:'Daily review',fn:()=>openDaily()}),5000)
+ // An open window, menu or text field comes first. The message waits until it is done.
+ const show=()=>{
+  if(document.querySelector('dialog[open],[popover]:popover-open,.tsync-overlay,.tpush-sheet')||document.activeElement?.matches('input,textarea,select'))return void setTimeout(show,2000)
+  showToast('Ready to reflect on today?','info',{label:'Daily review',fn:()=>openDaily()})
+ }
+ setTimeout(show,5000)
 }
 
 // ---------- Weekly review ----------
@@ -53375,11 +53517,11 @@ function model(){
 
 // ---------- Page ----------
 
-host.innerHTML='<header class="f01-head"><h2 data-f01="date"></h2><p data-f01="hello"></p></header><div data-f01="since"></div>'+
+host.innerHTML='<header class="f01-head"><div class="f01-name"><h2 data-f01="date"></h2></div><p data-f01="hello"></p></header><div data-f01="since"></div><div data-f01="setup"></div>'+
  '<div class="f01-top"><section class="fx-panel f01-hero" data-f01="hero" tabindex="0" aria-labelledby="f01-title"><div class="f01-lead" data-f01="lead"></div><div class="f01-clock" data-f01="clock"></div><div class="f01-main" data-f01="main"></div></section>'+
  '<section class="fx-panel f01-queue" data-f01="queue" aria-label="Up next"><div data-f01="queue-head"></div><ol class="fx-list" data-f01="list"></ol><div data-f01="queue-foot"></div></section>'+
  '<div class="f01-facts" data-f01="facts"></div></div>'+
- '<div data-f01="setup"></div><div data-f01="capture"></div>'+
+ '<div data-f01="capture"></div>'+
  '<div class="f01-pair"><section class="fx-panel f01-plan" data-f01="plan" aria-label="Today’s plan"></section><section class="fx-panel f01-goal" data-f01="goal" aria-label="Daily goal"></section></div>'+
  '<div class="f01-pair even" data-f01="trends"></div>'
 /** @param {string} name @returns {HTMLElement} */
@@ -53609,9 +53751,33 @@ function drawTrends(){
   (aimed.length+free.length?aimed.slice(0,6-kept).map(r=>'<button type="button" class="f01-share" data-open="subject:'+esc(r.x.id)+'"><strong>'+esc(r.x.code)+'</strong>'+K.meter({value:r.done,target:r.goal,max:Math.max(r.goal,r.done),color:r.x.color||'',label:ui.hours(r.done)+' of '+ui.hours(r.goal)})+'<span class="fx-num">'+ui.hours(r.done)+' / '+ui.hours(r.goal)+'</span></button>').join('')+free.slice(0,kept).map(r=>'<div class="f01-share none"><button type="button" class="f01-link" data-open="subject:'+esc(r.x.id)+'">'+esc(r.x.code)+'</button><span class="fx-note">'+ui.hours(r.done)+', no target set</span>'+act('target','Set target',{small:true,attrs:{'data-subject':r.x.id,'aria-label':'Set a weekly target for '+r.x.code}})+'</div>').join('')+(left>0?'<p class="fx-note">'+left+' more in Analytics</p>':''):K.empty('Weekly targets show your balance here.',act('subjects','Set targets',{small:true})))+'</section>')
 }
 const wantsSetup=()=>S.setup?S.setup.needed():!subjects().length
+const paste='<textarea class="fx-input" rows="3" data-paste aria-label="Paste your subjects or portal marks" placeholder="Paste your course list, one per line. For example:&#10;CSE205: Data Structures 4"></textarea>'
+// A new person is led through three steps. Each one ticks itself off when its data is there.
+const guideSteps=()=>[
+ {done:subjects().length>0,title:'Add your subjects',note:'Paste the list or add them one by one.',body:()=>paste+'<div class="fx-actions">'+act('paste','Check list',{kind:'primary'})+act('addone','Add one by one')+'</div>'},
+ {done:P.hasTimetable(),title:'Add your classes',note:'Then the app knows when you are free and can plan your week.',body:()=>'<div class="fx-actions">'+act('classes','Add classes',{kind:'primary'})+'</div>'},
+ {done:S.sessions.list().length>0||!!live(),title:'Study for 25 minutes',note:'Your time is saved, and Today starts to suggest what is next.',body:()=>'<div class="fx-actions">'+act('firstrun','Start 25 min',{kind:'primary'})+'</div>'}
+]
+const guiding=()=>!!S.demos?.guided?.()&&!settings.setup?.skipped&&guideSteps().some(s=>!s.done)
+const canSample=()=>!live()&&!!/** @type {any} */(window).hubTidyEmpty?.()&&!/** @type {any} */(window).STUDY_DEMO
+const tried=()=>{try{return!!sessionStorage.getItem('hub_sample_seen')}catch(_){return false}}
+const trySample=()=>canSample()?'<div class="fx-actions">'+act('trysample',tried()?'See the sample again':'Try with sample data first',{kind:'quiet'})+'</div>':''
+function drawGuide(){
+ const steps=guideSteps(),at=steps.findIndex(s=>!s.done)
+ put('setup','<section class="fx-panel f01-setup f01-guide" aria-label="Set up Study"><header class="f01-bar"><div><h3>Set up Study in 3 steps</h3><p class="fx-note">'+(at?steps.filter(s=>s.done).length+' of 3 done':'You can change everything later.')+'</p></div>'+act('skipsetup','Skip',{kind:'quiet',small:true})+'</header><ol>'+
+  steps.map((s,i)=>'<li class="'+(s.done?'done':i===at?'now':'')+'"'+(i===at?' aria-current="step"':'')+'><i aria-hidden="true">'+(s.done?'✓':i+1)+'</i><div><strong>'+s.title+(s.done?'<span class="sr-only">, done</span>':'')+'</strong>'+(i===at?'<p class="fx-note">'+s.note+'</p>'+s.body():'')+'</div></li>').join('')+'</ol>'+(at?'':trySample())+'</section>')
+}
+// Classes are added in Schedule, so the way back to the last step is offered there.
+let hadClasses=null
+function guideNext(){
+ if(!ready)return
+ const has=P.hasTimetable(),fresh=hadClasses===false&&has;hadClasses=has
+ if(fresh&&guiding()&&!visible())window.showToast?.('Classes added. Next, start your first session.','success',{label:'Go to Today',fn:()=>jump('today')})
+}
 function drawSetup(){
- put('setup',wantsSetup()?'<section class="fx-panel f01-setup"><header class="f01-bar"><div><h3>Set up your term</h3><p class="fx-note">Suggestions follow your subjects, tasks and exams.</p></div></header><textarea class="fx-input" rows="3" data-paste aria-label="Paste your subjects or portal marks" placeholder="Paste your course list, one per line. For example:&#10;CSE205: Data Structures 4"></textarea><div class="fx-actions">'+
-  act('paste','Check list')+act('addone','Add one by one')+(S.setup?act('skipsetup','Skip',{kind:'quiet'}):'')+'</div></section>':'')
+ if(guiding())return drawGuide()
+ put('setup',wantsSetup()?'<section class="fx-panel f01-setup"><header class="f01-bar"><div><h3>Set up your term</h3><p class="fx-note">Suggestions follow your subjects, tasks and exams.</p></div></header>'+paste+'<div class="fx-actions">'+
+  act('paste','Check list')+act('addone','Add one by one')+(S.setup?act('skipsetup','Skip',{kind:'quiet'}):'')+'</div>'+trySample()+'</section>':canSample()?tried()?trySample():'<section class="fx-panel f01-setup"><header class="f01-bar"><div><h3>New here?</h3><p class="fx-note">Look around with made-up data first.</p></div>'+act('trysample','Try with sample data',{small:true})+'</header></section>':'')
 }
 
 // ---------- Drawing ----------
@@ -53645,7 +53811,7 @@ function badges(){
 function draw(){
  queued=false
  if(!ready)return
- guard(badges)
+ guard(badges);guard(guideNext)
  if(!visible()){late=true;return}
  if(pressed){late=true;return}
  late=false
@@ -53754,6 +53920,7 @@ function streak(el){
 function pasteList(){
  const text=/** @type {HTMLTextAreaElement} */(part('setup').querySelector('[data-paste]')),found=/** @type {HTMLTextAreaElement|null} */(document.getElementById('subjectPasteText'))
  if(!text.value.trim())return text.focus()
+ if(guiding()&&S.setup?.check)return S.setup.check(text.value)
  // Setup reads the list from its own field, which exists only while Setup is drawn.
  const field=found||Object.assign(document.createElement('textarea'),{id:'subjectPasteText',hidden:true})
  if(!found)document.body.append(field)
@@ -53777,7 +53944,7 @@ const DO={
  replan:()=>S.open({feature:'schedule',action:'plan'}),timetable:()=>S.open({feature:'schedule',action:'add'}),
  goal:(_,el)=>S.setup?.goal?S.setup.goal(el):window.editDeskGoal(),sessions:(_,el)=>{anchorIn=false;sessions(el,el.dataset.date)},streak:(_,el)=>{anchorIn=false;streak(el)},
  target:(_,el)=>{const id=el.dataset.subject;if(S.setup?.focusTarget)S.setup.focusTarget(id);else S.open({feature:'settings',action:id?'subjects':'weeklyTarget'})},
- log:()=>S.logbook.open(),subjects:()=>window.openSubjects(),paste:pasteList,addone:addOne,skipsetup:()=>S.settings.set('setup',{...settings.setup,skipped:true},'Term setup skipped')
+ log:()=>S.logbook.open(),subjects:()=>window.openSubjects(),trysample:()=>/** @type {any} */(window).hubSample?.(),paste:pasteList,addone:addOne,classes:()=>{jump('schedule');setTimeout(()=>{const line=document.getElementById('f02-line');line?.scrollIntoView({block:'center'});line?.focus({preventScroll:true})},120)},firstrun:()=>window.v8Quick25(),skipsetup:()=>S.settings.set('setup',{...settings.setup,skipped:true},'Term setup skipped')
 }
 K.on(host,'click','[data-do]',el=>{const[name,arg]=el.dataset.do.split(':');DO[name]?.(find(el),el,arg)})
 host.addEventListener('pointerdown',()=>{pressed=true})
@@ -53865,8 +54032,10 @@ S.on(null,refresh);S.onRefresh([...window.studyKeys],refresh);S.tick(refresh);S.
 S.on('study_subjects_v1',deskTips)
 document.addEventListener('studyview',()=>{if(visible()){force=true;refresh()}})
 // The stored timetable and settings are read while the page loads, so the first drawing waits.
-const open=()=>setTimeout(()=>{ready=true;refresh()},0)
-if(document.readyState==='complete')open();else addEventListener('load',open)
+// The cover lifts right after this call, so it draws at once.
+const open=()=>{ready=true;queued=true;guard(draw)}
+S.home.open=open
+if(document.readyState==='complete')setTimeout(open,0);else addEventListener('load',()=>setTimeout(open,0))
 rank();deskTips()
 })()
 
@@ -54757,7 +54926,7 @@ function labelTheme(){
  labelTheme()
 }
 const syncWords=text=>text.replace(/ · (\d+) pending/,(_,n)=>'. '+ui.plural(+n,'change')+' waiting to sync')
-// The Hub's magnifier searches every tracker, so its name says so beside "Search study".
+// The compass searches every app, so its name says so beside "Search study".
 const HUB_SEARCH='Search all apps'
 function labelSync(){
  for(const el of document.querySelectorAll('.tsync-navdot'))for(const name of['title','aria-label']){const t=el.getAttribute(name),next=t&&syncWords(t);if(next&&next!==t)el.setAttribute(name,next)}
@@ -55002,7 +55171,7 @@ function demoData(){
 // ---------- Demos ----------
 
 // Each section holds short demos. A demo is a list of steps, and a step is [caption, ...actions].
-// Actions: 'tap SEL', 'look SEL', 'type SEL | text', 'pick SEL | value', 'key NAME', 'wait MS', 'open search'. 'SEL ~ words' takes the control that shows those words.
+// Actions: 'tap SEL', 'look SEL', 'type SEL | text', 'pick SEL | value', 'key NAME', 'wait MS', 'open search', 'go SECTION'. 'SEL ~ words' takes the control that shows those words.
 ;(()=>{
 const S=Study,inside=!!/** @type {any} */(window).STUDY_DEMO,ui=S.ui,esc=S.esc||(t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')),KEY='study_demos_v1'
 const PLACE={today:'v8Today',schedule:'scheduleSection',todos:'todosSection',timer:'lobdellSection',exams:'examSection',attendance:'attendanceSection',marks:'marksSection',srs:'srsSection',analytics:'analyticsSection',logs:'logsSection',settings:'settingsSection'}
@@ -55017,7 +55186,9 @@ const demo=id=>Object.values(sections).flatMap(s=>s.list).find(d=>d.id===id)
 if(inside){
  const tell=m=>window.parent.postMessage({tidyDemo:m},'*')
  let held=false,manual=false,next=null,last=null
- const pause=async ms=>{for(let left=ms;left>0||held;){await nap(40);if(!held)left-=40}}
+ // A demo plays a little slower than its times are written for.
+ const SLOW=1.05
+ const pause=async ms=>{for(let left=manual?ms:ms*SLOW;left>0||held;){await nap(40);if(!held)left-=40}}
  const dot=document.createElement('i');dot.className='st-demo-dot';dot.setAttribute('aria-hidden','true')
  const shown=e=>e instanceof HTMLElement&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden'
  async function find(target){
@@ -55030,34 +55201,57 @@ if(inside){
   }
   throw new Error('Nothing on screen matches '+target)
  }
- async function reach(target){
+ // The words of a step sit in a bubble beside the thing they are about. They come first, and the finger moves once they are read.
+ const bubble=document.createElement('div');bubble.className='st-demo-bubble';bubble.setAttribute('aria-hidden','true');if(bubble.showPopover)bubble.popover='manual'
+ const quiet=()=>bubble.classList.remove('on')
+ function speak(text,el){
+  if(bubble.showPopover){if(!bubble.isConnected)document.body.append(bubble);if(bubble.matches(':popover-open'))bubble.hidePopover();bubble.showPopover()}else(el?.closest('dialog[open]')||document.body).append(bubble)
+  bubble.textContent=text
+  const w=bubble.offsetWidth,h=bubble.offsetHeight,box=el?.isConnected?el.getBoundingClientRect():null,r=box&&box.bottom>0&&box.top<innerHeight?box:null
+  const below=r&&r.bottom+h+28<innerHeight,above=r&&!below&&r.top-h-28>0
+  const x=Math.max(12,Math.min(r?r.left+r.width/2-w/2:(innerWidth-w)/2,innerWidth-w-12))
+  bubble.style.left=x+'px';bubble.style.top=(below?r.bottom+16:above?r.top-h-16:innerHeight-h-16)+'px';bubble.dataset.side=below?'below':above?'above':''
+  if(r)bubble.style.setProperty('--tip',Math.max(18,Math.min(r.left+r.width/2-x,w-18))+'px')
+  bubble.classList.add('on')
+ }
+ const readTime=text=>250+text.split(' ').length*200
+ async function bring(el){const r=el.getBoundingClientRect();if(r.top<60||r.bottom>innerHeight-60){el.scrollIntoView({block:'center',behavior:manual?'auto':'smooth'});await pause(manual?60:300);for(let y,i=0;i<12&&y!==(y=Math.round(el.getBoundingClientRect().top));i++)await pause(manual?20:60)}}
+ // The dot stands for a finger, so it hides while a step only shows something.
+ async function reach(target,only=false){
   const el=await find(target)
   // A sheet covers the page, so the dot has to sit inside it to be seen.
   const box=el.closest('dialog')||document.body;if(dot.parentElement!==box)box.append(dot)
-  const seen=el.getBoundingClientRect()
-  if(seen.top<60||seen.bottom>innerHeight-60)el.scrollIntoView({block:'center',behavior:manual?'auto':'smooth'}),await pause(manual?60:420)
+  await bring(el)
   const r=el.getBoundingClientRect(),x=r.left+Math.min(r.width/2,r.width>260?120:r.width/2),y=r.top+Math.min(r.height/2,60)
-  dot.hidden=false;dot.style.transform='translate('+x+'px,'+y+'px)'
+  dot.hidden=only;if(only)return el.isConnected?el:find(target)
+  dot.style.transform='translate('+x+'px,'+y+'px)'
   await pause(manual?60:560)
   // The page may have redrawn while the dot moved.
   return el.isConnected?el:find(target)
  }
+ // The copy leaves the menu out, so a label names the tab a demo moves to.
+ const place=document.createElement('p');place.className='st-demo-place';place.setAttribute('aria-hidden','true')
+ async function arrive(id){
+  place.textContent=sections[id]?.name||'';if(manual||!place.textContent)return
+  document.body.append(place);await pause(612);place.classList.add('gone');await pause(244);place.remove();place.classList.remove('gone')
+ }
  const ring=async(el,ms)=>{el.classList.add('st-demo-ring');await pause(ms);el.classList.remove('st-demo-ring')}
  const changed=(el,type)=>el.dispatchEvent(new Event(type,{bubbles:true}))
- async function act(line){
+ async function act(line,say){
   const cut=line.indexOf(' '),verb=line.slice(0,cut),[target,value='']=line.slice(cut+1).split(' | ')
   if(verb==='wait')return pause(+target)
   // Search is opened from the menu, which the copy leaves out.
   if(verb==='open'){window.openCommandPalette();return pause(600)}
+  if(verb==='go'){dot.hidden=true;/** @type {HTMLDialogElement|null} */(document.querySelector('dialog[open]'))?.close();jump(target);await nap(manual?60:260);window.scrollTo(0,0);return arrive(target)}
   if(verb==='key'){// The copy cannot hold the focus while it plays, so a key goes to the control used last.
    ;(last?.isConnected?last:document.body).dispatchEvent(new window.KeyboardEvent('keydown',{key:target,bubbles:true,cancelable:true}));return pause(350)}
-  let el=await reach(target);last=el
-  if(verb==='look')return ring(el,1100)
+  let el=await reach(target,verb==='look');last=el
+  if(verb==='look'){if(say&&!manual)speak(say,el);return ring(el,manual?60:say?Math.max(1500,readTime(say)):1500)}
   if(verb==='pick'){el.focus({preventScroll:true});el.value=value;if(el.value!==value)throw new Error('No choice '+value);changed(el,'input');changed(el,'change');return pause(500)}
-  dot.classList.add('press');await pause(140);dot.classList.remove('press')
-  if(verb==='tap'){el.focus({preventScroll:true});el.click();return pause(500)}
+  dot.classList.add('press');await pause(140);dot.classList.remove('press');quiet()
+  if(verb==='tap'){const at=document.body.dataset.activeSub;el.focus({preventScroll:true});el.click();await pause(500);const now=document.body.dataset.activeSub;return now!==at?arrive(now):undefined}
   el.focus({preventScroll:true});if('value'in el)el.value=''
-  for(const c of value){if(!el.isConnected){last=el=await find(target);el.focus({preventScroll:true})}if('value'in el)el.value+=c;else el.textContent+=c;changed(el,'input');await pause(manual?0:42)}
+  for(const c of value){if(!el.isConnected){last=el=await find(target);el.focus({preventScroll:true})}if('value'in el)el.value+=c;else el.textContent+=c;changed(el,'input');await pause(manual?0:20)}
   changed(el,'change')
   return pause(450)
  }
@@ -55065,11 +55259,17 @@ if(inside){
   manual=still;document.body.append(dot);dot.hidden=true
   jump(view);await nap(350);window.scrollTo(0,0)
   for(let i=0;i<list.length;i++){
-   const[say,...acts]=list[i],start=performance.now();let paused=0
-   tell({step:i,say});await pause(manual?80:650)
-   for(const a of acts)await act(a)
-   // A caption stays long enough to be read.
-   const left=500+say.split(' ').length*260-(performance.now()-start-paused);if(!manual&&left>0)await pause(left)
+   const[say,...acts]=list[i];let said=manual
+   tell({step:i,say});quiet();await pause(manual?80:265)
+   for(const a of acts){
+    const[,verb,target]=a.match(/^(tap|type|pick|look) (.*?)(?: \| .*)?$/)||[]
+    // Each line shows once, so the result that follows stays in view.
+    const first=!!verb&&!said
+    if(first){said=true;if(verb!=='look'){const el=await find(target);dot.hidden=true;await bring(el);speak(say,el);await pause(readTime(say))}}
+    await act(a,first?say:'')
+   }
+   if(manual)speak(say,last?.isConnected&&shown(last)?last:null)
+   else if(!said){speak(say,null);await pause(readTime(say))}
    if(manual&&i<list.length-1){tell({wait:i});await new Promise(r=>{next=r})}
   }
   dot.hidden=true;tell({done:true})
@@ -55080,6 +55280,7 @@ if(inside){
   if(m.play)play(m.play).catch(x=>tell({fail:x.message}))
   if('held'in m)held=m.held
   if(m.next)next?.()
+  if(m.quiet)quiet()
  })
  D.ready=()=>tell({ready:true})
  setTimeout(D.ready,0)
@@ -55087,13 +55288,24 @@ if(inside){
 
 // ---------- The player ----------
 
-const read=()=>({v:1,seen:{},shut:{},...S.read(KEY,{})})
+// The sample is a practice copy too, and it still offers the demos. The copy inside a demo does not.
+const sample=!!/** @type {any} */(window).STUDY_DEMO?.trial,quiet=inside&&!sample
+
+const read=()=>({v:1,seen:{},shut:{},hello:0,...S.read(KEY,{})})
 const save=fn=>{const v=read();fn(v);S.write(KEY,v)}
 let source=null
+const strip=t=>t&&t.replace(/<script\b[^>]*\bsrc=[^>]*><\/script>/g,'').replace(/env\(safe-area-inset-[a-z]+(?:,[^()]*)?\)/g,'0px')
+// The sample has no address and no network, so the page around it hands over the text.
+const asked=()=>new Promise(yes=>{
+ const hear=e=>{if(e.source!==window.parent||!e.data?.samplePage)return;removeEventListener('message',hear);yes(e.data.samplePage.text)}
+ addEventListener('message',hear);window.parent.postMessage({tidyDemo:{page:{menu:false}}},'*')
+})
 // The practice copy is the same page. Its text comes through the page's own cache, so it also opens offline.
+// It sits inside a window, so it leaves no room for the clock or the swipe bar.
 async function pageText(){
+ if(sample)return source??=strip(await asked())
  if(!/^https?:$/.test(location.protocol))return null
- return source??=fetch(location.pathname).then(r=>r.ok?r.text():Promise.reject(r.status)).then(t=>t.replace(/<script\b[^>]*\bsrc=[^>]*><\/script>/g,'')).catch(()=>{source=null;return null})
+ return source??=fetch(location.pathname).then(r=>r.ok?r.text():Promise.reject(r.status)).then(strip).catch(()=>{source=null;return null})
 }
 async function frame(){
  const f=document.createElement('iframe'),mine=S.read('settings_v4',{}),data=demoData()
@@ -55107,12 +55319,21 @@ async function frame(){
 }
 const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||!!S.read('settings_v4',{}).reducedMotion
 let box=null
-D.open=(section,id)=>{
- const s=sections[section];if(!s||inside||box)return
+/** @param {string} section @param {string} [id] @param {boolean} [hello] true when the tour opened by itself */
+D.open=(section,id,hello)=>{
+ const s=sections[section];if(!s||quiet||box)return
  let at=Math.max(0,s.list.findIndex(d=>id?d.id===id:!read().seen[d.id])),f=null,state='load',run=0,timer=0
- const sheet=ui.sheet({title:'How '+s.name+' works',kind:'sheet',onClose:()=>{box=null;clearTimeout(timer);removeEventListener('message',hear);save(v=>{v.shut[section]=Date.now()});place()},
+ const sheet=ui.sheet({title:hello?'Welcome to Study':'How '+s.name+' works',kind:'sheet',onClose:()=>{
+   box=null;clearTimeout(timer);removeEventListener('message',hear)
+   const kept=hello&&!s.list.some(d=>read().seen[d.id])
+   if(!kept)save(v=>{v.shut[section]=Date.now()})
+   place()
+   if(kept)window.showToast?.('The D beside Study opens this tour again.','info')
+  },
   content:'<div class="st-demo-tabs" role="group" aria-label="Demos">'+s.list.map((d,i)=>'<button type="button" data-demo="'+i+'">'+esc(d.title)+'</button>').join('')+'</div><div class="st-demo-stage"><p class="st-demo-wait">Opening the practice copy</p></div><div class="st-demo-bar" aria-hidden="true"></div><p class="st-demo-say" role="status"></p><div class="st-demo-do"></div>'})
  box=sheet;sheet.el.classList.add('st-demo-sheet')
+ // A tour that opened by itself was not reached by keyboard, so its first button shows no focus ring.
+ if(hello)/** @type {HTMLElement} */(sheet.body.querySelector('[data-demo]')).focus({preventScroll:true,focusVisible:false})
  const $=q=>sheet.body.querySelector(q),stage=$('.st-demo-stage'),say=$('.st-demo-say'),bar=$('.st-demo-bar'),act=$('.st-demo-do')
  const send=m=>f?.contentWindow?.postMessage({tidyDo:m},'*')
  const button=(label,run,primary)=>{const b=document.createElement('button');b.type='button';b.className='fx-btn'+(primary?' primary':' quiet');b.innerHTML='<span>'+label+'</span>';b.onclick=run;return b}
@@ -55121,15 +55342,18 @@ D.open=(section,id)=>{
   sheet.body.querySelectorAll('[data-demo]').forEach((b,i)=>{b.setAttribute('aria-pressed',String(i===at));b.classList.toggle('seen',!!read().seen[s.list[i].id])})
   if(f){f.inert=state!=='try';f.tabIndex=state==='try'?0:-1}
   stage.classList.toggle('trying',state==='try')
-  const more=at<s.list.length-1&&button('Next: '+esc(s.list[at+1].title),()=>start(at+1),true)
-  act.replaceChildren(...({load:[],play:[button('Pause',()=>{state='held';send({held:true});draw()})],held:[button('Play',()=>{state='play';send({held:false});draw()},true)],
-   step:[button('Next step',()=>{state='play';send({next:true});draw()},true)],fail:[button('Try again',()=>start(at)),more],
-   done:[button('Replay',()=>start(at)),button('Try it yourself',()=>{state='try';say.textContent='Try anything here. Nothing touches your own data.';draw()},!more),more],try:[button('Replay',()=>start(at)),more]}[state]).filter(Boolean))
+  // The words show inside the copy. This line is for messages, and for screen readers.
+  say.classList.toggle('st-unseen',!['try','fail'].includes(state))
+  const skip=hello&&button('Skip to setup',()=>sheet.close()),more=at<s.list.length-1&&button('Next: '+esc(s.list[at+1].title),()=>start(at+1),true)
+  act.replaceChildren(...({load:[skip],play:[skip,button('Pause',()=>{state='held';send({held:true});draw()})],held:[skip,button('Play',()=>{state='play';send({held:false});draw()},true)],
+   step:[skip,button('Next step',()=>{state='play';send({next:true});draw()},true)],fail:[button('Try again',()=>start(at)),more],
+   done:[button('Replay',()=>start(at)),button('Try it yourself',()=>{state='try';send({quiet:true});say.textContent='Try anything here. Nothing touches your own data.';draw()},!more&&section!=='app'),hello&&more&&button('Set up now',()=>sheet.close()),more||section==='app'&&button(hello?'Set up now':'Start using Study',()=>sheet.close(),true)],try:[button('Replay',()=>start(at)),more]}[state]).filter(Boolean))
   if(had)(act.querySelector('.primary')||act.querySelector('button'))?.focus({preventScroll:true})
  }
  async function start(i){
   const mine=++run;at=i;state='load';clearTimeout(timer);f?.remove();f=null;say.textContent=s.list[at].steps[0][0];bar.innerHTML=s.list[at].steps.map(()=>'<i></i>').join('');draw()
-  const tab=sheet.body.querySelector('[data-demo="'+at+'"]');tab.parentElement.scrollTo({left:tab.offsetLeft-40,behavior:still()?'auto':'smooth'})
+  const tab=sheet.body.querySelector('[data-demo="'+at+'"]');if(document.activeElement?.matches('[data-demo]'))tab.focus({preventScroll:true})
+  tab.parentElement.scrollTo({left:tab.offsetLeft-40,behavior:still()?'auto':'smooth'})
   const made=await frame();if(mine!==run||!box)return
   f=made;stage.classList.remove('ready');stage.append(f);draw()
   timer=setTimeout(()=>{if(state==='load'){state='fail';say.textContent='The demo did not open.';draw()}},20000)
@@ -55150,30 +55374,68 @@ D.open=(section,id)=>{
  start(at)
 }
 
-// ---------- The D button and where it goes afterwards ----------
+// ---------- The D button ----------
 
-// The button sits beside the section title until its demos were opened once. After that a quiet line at the end of the section keeps them.
+// The D beside the name opens the tour of the whole app. Each section has its own D beside its title.
+// A D stays and fades once its demos were closed.
 D.place=place
+// True for a person who met Tidy through the tour. Today guides them through the setup.
+D.guided=()=>!quiet&&!!read().hello
 function place(){
- if(inside)return
- const shut=read().shut
+ if(quiet||!sections.app)return
+ const make=()=>{const d=document.createElement('button');d.type='button';d.className='st-demo-d';d.innerHTML='<i aria-hidden="true">D</i>';return d}
+ const aim=(d,to)=>{const how='how '+(to==='app'?'Study':sections[to].name)+' works';d.dataset.demos=to;d.classList.toggle('used',!!read().shut[to]);d.setAttribute('aria-label','Demo: '+how);d.title='See '+how}
+ const brand=document.querySelector('#mast .brand')
+ let d=/** @type {HTMLButtonElement|null} */(document.querySelector('#mast .st-demo-d'))
  for(const s of Object.values(sections)){
-  const host=document.getElementById(PLACE[s.id]);if(!host)continue
-  const title=host.querySelector('.fx-head h2,.f01-head h2'),old=host.querySelector('.st-demo-d'),foot=host.querySelector(':scope>.st-demo-foot'),label='Demos: how '+s.name+' works'
-  if(shut[s.id]||!title)old?.remove()
-  else if(!old){const b=document.createElement('button');b.type='button';b.className='st-demo-d';b.dataset.demos=s.id;b.setAttribute('aria-label',label);b.title='See how '+s.name+' works';b.innerHTML='<i aria-hidden="true">D</i>';title.after(b);title.parentElement.classList.add('st-demo-title')}
-  if(!shut[s.id])foot?.remove()
-  else if(!foot){const p=document.createElement('p');p.className='st-demo-foot';p.innerHTML='<button type="button" data-demos="'+s.id+'">How '+esc(s.name)+' works</button>';host.append(p)}
+  const title=document.getElementById(PLACE[s.id])?.querySelector('.fx-head h2,.f01-head h2');if(!title)continue
+  let own=/** @type {HTMLButtonElement|null} */(title.parentElement.querySelector(':scope>.st-demo-d'))
+  if(!own){own=make();title.after(own);title.parentElement.classList.add('st-demo-title')}
+  aim(own,s.id)
  }
+ if(brand&&!d){d=make();let pair=brand.parentElement;if(!pair.matches('.st-brand')){pair=document.createElement('div');pair.className='st-brand';brand.before(pair);pair.append(brand)}pair.append(d)}
+ if(!d)return
+ aim(d,'app')
 }
-if(!inside){
+// A new person has no data and no paired device. The tour opens for them once.
+const LINKED=['init','connecting','online']
+function welcome(){
+ const v=read()
+ if(box||v.hello||v.shut.app||document.querySelector('dialog[open]')||document.body.dataset.activeSub!=='today')return
+ if(!document.querySelector('#v8Today .fresh')||!document.querySelector('.f01-setup'))return
+ if(LINKED.includes(/** @type {any} */(window).__TRACKERS_SYNC__?.status().status))return
+ save(x=>{x.hello=Date.now()});S.home?.refresh();D.open('app',undefined,true)
+}
+if(!quiet){
+ // A page that is hidden draws no frames, so the tour waits until the page is on screen.
+ addEventListener('load',()=>setTimeout(()=>requestAnimationFrame(welcome),1200))
  document.addEventListener('click',e=>{const b=e.target instanceof Element&&e.target.closest('[data-demos]');if(b instanceof HTMLElement)D.open(b.dataset.demos)})
+ document.addEventListener('studyview',place)
  // Sections redraw their title, so the button is put back in the same frame.
- for(const id of Object.values(PLACE)){const host=document.getElementById(id);if(host)new MutationObserver(list=>{if(list.some(m=>[...m.addedNodes,...m.removedNodes].some(n=>n instanceof Element&&!n.matches('.st-demo-d,.st-demo-foot'))))place()}).observe(host,{childList:true,subtree:true})}
- for(const[id,name]of Object.entries({today:'Today',schedule:'Schedule',todos:'Tasks',timer:'Timer',exams:'Exams',attendance:'Attendance',marks:'Marks',srs:'Flashcards',analytics:'Analytics',logs:'Logs',settings:'Settings'}))
+ for(const id of Object.values(PLACE)){const host=document.getElementById(id);if(host)new MutationObserver(list=>{if(list.some(m=>[...m.addedNodes,...m.removedNodes].some(n=>n instanceof Element&&!n.matches('.st-demo-d'))))place()}).observe(host,{childList:true,subtree:true})}
+ for(const[id,name]of Object.entries({app:'Study',today:'Today',schedule:'Schedule',todos:'Tasks',timer:'Timer',exams:'Exams',attendance:'Attendance',marks:'Marks',srs:'Flashcards',analytics:'Analytics',logs:'Logs',settings:'Settings'}))
   S.commands.register({id:'demo-'+id,title:'How '+name+' works',words:['demo','demos','how to use '+name,'help '+name,'tutorial','guide'],icon:'play',preview:()=>'See how '+name+' works',run:()=>D.open(id)})
 }
 })()
+
+Study.demos.add('app','Study',[
+ {id:'app-day',title:'Your day',view:'today',steps:[
+  ['Today picks what to do next and says why.','look .f01-hero'],
+  ['Type a task in one line. Fit today finds time for it.','go todos','look #todoInput','look [data-act="fit"]'],
+  ['Timer saves your study time to the right subject.','go timer','look [data-f04-do="begin"]']]},
+ {id:'app-course',title:'Your courses',view:'attendance',steps:[
+  ['See how many classes you can still miss.','look [data-expand="1"]'],
+  ['See the marks you need to pass or reach a grade.','go marks','look button[data-do="why"][data-id="22"]'],
+  ['Exams plans your study time before each paper.','go exams','look [data-plan="21"]']]},
+ {id:'app-back',title:'Your progress',view:'analytics',steps:[
+  ['Analytics shows which subject is behind.','look .f09-sentence'],
+  ['Logs keeps every session. Fix one or add one.','go logs','look [data-act="log"]'],
+  ['Search finds any task, exam, card or note.','open search','type #commandInput | matr','look #commandResults']]},
+ {id:'app-use',title:'Use it well',view:'settings',steps:[
+  ['Add your subjects first.','look [data-act="add"]'],
+  ['Then your timetable, so the app knows when you are free.','go schedule','look #f02-line'],
+  ['Each day, open Today and start the top card.','go today','look .f01-hero']]}
+])
 
 Study.demos.add('today','Today',[
  {id:'today-next',title:'Start what’s next',steps:[
@@ -55183,13 +55445,13 @@ Study.demos.add('today','Today',[
   ['Type a thought in one line, so it is out of your head in seconds.','type #v8CaptureInput | cse205 stacks 45m'],
   ['Run saves it as a task, and it joins the list above.','tap #v8CaptureGo','look [data-open^="task:"] ~ stacks','wait 2500']]},
  {id:'today-subject',title:'Pick another subject',steps:[
-  ['Not in the mood for this one? Change subject shows how far you are in each.','tap [data-do="change"]','wait 600'],
+  ['Change subject shows how far you are in each one.','tap [data-do="change"]','wait 600'],
   ['Pick one and the top card switches to it.','tap .st-popover button ~ PHY110','look #f01-title'],
-  ['Quick 25 starts a short round when a long one feels like too much.','tap [data-do="quick"]','look [data-f04-do="toggle"]']]},
+  ['Quick 25 starts a short round instead.','tap [data-do="quick"]','look [data-f04-do="toggle"]']]},
  {id:'today-why',title:'Why this order',steps:[
   ['This button shows the rules behind the suggestions.','look [data-do="why"]'],
   ['Untick anything you don’t want suggested, such as Flashcards.','tap [data-do="why"]','tap .st-popover label ~ Flashcards','wait 500','look .st-popover label ~ Flashcards','wait 1800']]},
- {id:'today-log',title:'Log missed time',steps:[
+ {id:'today-log',title:'Add forgotten time',steps:[
   ['Studied away from your phone? Log it so your totals stay right.','tap .f01-links [data-do="log"]','tap [data-min="45"]','pick select[name="subject"] | PHY110'],
   ['Save, and the time counts for that subject.','tap button ~ Save','look [data-open="subject:s-phy110"]']]},
  {id:'today-search',title:'Find anything',steps:[
@@ -55204,10 +55466,10 @@ Study.demos.add('schedule','Schedule',[
  {id:'schedule-plan',title:'Plan my week',steps:[
   ['Don’t know when to study? This fills your free time, most urgent work first.','tap [data-do="plan"]','look [data-accept="0"]'],
   ['Nothing is saved until you accept, so change what you like first.','tap button ~ Accept all','look [data-open="task:1"]','wait 1800']]},
- {id:'schedule-fit',title:'Use a gap',steps:[
+ {id:'schedule-fit',title:'Fill a free gap',steps:[
   ['A free gap offers a task that fits in it.','look [data-fit="1"]'],
   ['One tap books it, so the gap doesn’t slip away.','tap [data-fit="1"]','look [data-open="task:1"]','wait 4000']]},
- {id:'schedule-move',title:'Skip or move',steps:[
+ {id:'schedule-move',title:'Skip or move a block',steps:[
   ['Class cancelled? Skip frees that time for today, and you can restore it.','tap [data-skip="2027-01-13~w3"]','look [data-skip="2027-01-13~w3"]'],
   ['Running late? The three dots push a block back without typing times.','tap [data-pop="2027-01-13~w4"]','tap [data-p="by:30"]','tap button ~ Close','look [data-edit="block:2027-01-13~w4:time"]']]},
  {id:'schedule-copy',title:'Copy a day',steps:[
@@ -55219,19 +55481,19 @@ Study.demos.add('todos','Tasks',[
  {id:'todos-add',title:'Add a task',steps:[
   ['Type a task the way you would say it. Subject, day and length are read for you.','type #todoInput | cse205 stack lab fri 90m'],
   ['Tap Add or press Enter, and it finds its place in the list.','tap .task-add','look .f03-row ~ stack lab']]},
- {id:'todos-fit',title:'Fit today',steps:[
+ {id:'todos-fit',title:'Fit tasks into today',steps:[
   ['Fit today finds free time for the work that is due.','tap [data-act="fit"]','wait 800'],
   ['Check the times, then add them to your schedule in one tap.','tap button ~ Add 3 blocks','look [data-act="why"][data-factor="Due later"]','wait 3000']]},
- {id:'todos-start',title:'Start from here',steps:[
+ {id:'todos-start',title:'Time a task',steps:[
   ['Press play on a task, and the time you spend is saved to it.','tap [data-act="play"]'],
   ['Pause or stop it here without leaving your list.','look [data-act="stop"]','wait 4000']]},
- {id:'todos-edit',title:'Fix any detail',steps:[
+ {id:'todos-edit',title:'Edit a task',steps:[
   ['Open a task to see and change every detail.','tap [data-more="task:4"]','tap .st-popover button ~ See and change'],
-  ['More urgent now? Tap the priority and pick a new one. The other details work too.','tap [data-edit="task:4:priority"]','pick #st-edit | High','wait 600','look [data-edit="task:4:priority"]','wait 1500']]},
+  ['Tap the priority and pick a new one. Other details work the same way.','tap [data-edit="task:4:priority"]','pick #st-edit | High','wait 600','look [data-edit="task:4:priority"]','wait 1500']]},
  {id:'todos-steps',title:'Break it down',steps:[
-  ['A big task feels easier in small steps. Open it first.','tap [data-more="task:4"]','tap .st-popover button ~ See and change'],
-  ['Type a step and press Enter. Then tick them off one by one.','type [data-newstep="4"] | Read pages 40 to 52','key Enter','type [data-newstep="4"] | Do the examples','key Enter','tap [data-act="step"] ~ Read pages','look [data-act="step"] ~ Do the examples']]},
- {id:'todos-select',title:'Change many',steps:[
+  ['Small steps make a big task easier. Open it.','tap [data-more="task:4"]','tap .st-popover button ~ See and change'],
+  ['Type a step, press Enter, and tick it off later.','type [data-newstep="4"] | Read pages 40 to 52','key Enter','type [data-newstep="4"] | Do the examples','key Enter','tap [data-act="step"] ~ Read pages','look [data-act="step"] ~ Do the examples']]},
+ {id:'todos-select',title:'Finish several at once',steps:[
   ['Select lets you pick several tasks at once.','tap [data-act="select"]','tap .f03-row ~ Linked list','tap .f03-row ~ Read chapter'],
   ['One tap finishes them all, and Undo brings them back.','tap [data-act="bulkdone"]','look button ~ Undo','wait 2200']]}
 ])
@@ -55244,13 +55506,13 @@ Study.demos.add('timer','Timer',[
   ['Start a session as usual.','tap [data-f04-do="begin"]'],
   ['Phone buzzed? Tap Distraction and carry on. The clock keeps running.','tap [data-f04-do="distract"]','look [data-f04-do="distract"]'],
   ['Each one is listed, so you can see what keeps pulling you away.','look [data-edit^="distraction:"]']]},
- {id:'timer-methods',title:'Other methods',steps:[
+ {id:'timer-methods',title:'Pick a timer style',steps:[
   ['Long or short, there are ready study and break patterns.','tap summary ~ More methods','look [data-f04-do="method:25/0/5"]'],
   ['Pick one, and its name and total time show under Start.','tap [data-f04-do="method:50/0/10"]','look [data-f04-do="begin"]','wait 2200']]},
  {id:'timer-break',title:'Take a break',steps:[
   ['Tired halfway through? Start the session first.','tap [data-f04-do="begin"]'],
   ['Break gives you five minutes, then your study carries on.','tap [data-f04-do="break"]','look [data-f04-do="toggle"]','wait 4200']]},
- {id:'timer-goal',title:'Set a goal',steps:[
+ {id:'timer-goal',title:'Set a session goal',steps:[
   ['Write one thing to finish, so you know what this session is for.','type [data-f04="goal"] | Solve 5 stack questions'],
   ['Start, and your goal stays on the timer while you work.','tap [data-f04-do="begin"]','look [data-f04="goal"]','wait 1800']]}
 ])
@@ -55263,16 +55525,16 @@ Study.demos.add('exams','Exams',[
   ['Tap Plan to fit the work left into your free time before the exam.','tap [data-plan="21"]'],
   ['Check the steps, then apply them. They go into your days, so you know what to do when.','tap dialog button ~ Apply','look button ~ plan tasks']]},
  {id:'exams-topics',title:'Track your topics',steps:[
-  ['Open the topics to see what you still have to study.','tap [data-topics="21"]'],
-  ['Say how sure you feel. A shaky topic gets more time.','tap [data-conf="x2"]','tap button ~ Medium'],
-  ['Add any topic you missed, so the time left is honest.','type input[data-newtopic="21"] | Vector spaces','tap [data-addtopic="21"]','look button ~ Vector spaces']]},
+  ['Topics show what you still have to study.','tap [data-topics="21"]'],
+  ['Say how sure you feel. Shaky topics get more time.','tap [data-conf="x2"]','tap button ~ Medium'],
+  ['Add any topic you missed.','type input[data-newtopic="21"] | Vector spaces','tap [data-addtopic="21"]','look button ~ Vector spaces']]},
  {id:'exams-paste',title:'Paste a datesheet',steps:[
   ['Got a whole datesheet? Open this and save yourself the typing.','tap [data-sheet]'],
   ['Paste it with one exam on each line, and check what was read.','pick #f05-paste | PHY110 Mid Term 28 Jan 2027 10:00\nCSE205 Mid Term 30 Jan 2027 14:00'],
   ['Add them all together.','tap dialog button ~ Add 2','look button[data-edit] ~ Jan 30']]},
- {id:'exams-why',title:'Are you ready',steps:[
+ {id:'exams-why',title:'Is there enough time?',steps:[
   ['Not sure you have enough time? Tap the line under the exam.','tap [data-why="21"]'],
-  ['It sets the work left against your free time, so you can see early if you are cutting it close.','look button ~ Close']]}
+  ['It sets the work left against your free time, so you can see early if you are cutting it close.','look .f05-why dl']]}
 ])
 
 Study.demos.add('attendance','Attendance',[
@@ -55280,7 +55542,7 @@ Study.demos.add('attendance','Attendance',[
   ['Missed one? Tap Absent on that class first.','tap [data-set="absent"]'],
   ['Then confirm the rest as present, all in one tap.','tap [data-do="confirm"]'],
   ['Your percentage and the classes you can miss update at once, so you always know where you stand.','look [data-expand="1"]']]},
- {id:'attendance-skip',title:'Skip a day',steps:[
+ {id:'attendance-skip',title:'Plan a day off',steps:[
   ['Thinking of missing classes? Open this before you decide.','tap [data-do="plan"]'],
   ['See what it costs you before anything is saved.','look dialog [data-pick]'],
   ['Save it if you are sure. You can still undo it.','tap dialog button ~ Save plan','look [data-do="undo"]']]},
@@ -55291,7 +55553,7 @@ Study.demos.add('attendance','Attendance',[
  {id:'attendance-goal',title:'Set your goal',steps:[
   ['Some courses matter more to you. Tap one to open it.','tap [data-expand="2"]'],
   ['Each goal shows how many classes you could still miss. Pick the one you want to hold on to.','tap [data-goal="2|85"]','look [data-goal="2|85"]']]},
- {id:'attendance-past',title:'Catch up days',steps:[
+ {id:'attendance-past',title:'Mark a forgotten day',steps:[
   ['Forgot to mark a day? It waits here for you, so nothing gets lost.','tap button[data-day="2027-01-12"] ~ unmarked'],
   ['Your timetable has filled it in, so one tap confirms it and your count is right again.','tap [data-do="confirm"]','look [data-do="undo"]']]}
 ])
@@ -55303,10 +55565,10 @@ Study.demos.add('marks','Marks',[
  {id:'marks-aim',title:'Aim for a grade',steps:[
   ['Raise the aim to see what a better grade would take from you.','tap [data-do="aim:up"][data-id="23"]'],
   ['The end term mark you need changes with it, so you know the target before you start studying.','tap #toastContainer .toast button:not(.toast-action)','look button[data-do="why"][data-id="23"]']]},
- {id:'marks-why',title:'See the sum',steps:[
+ {id:'marks-why',title:'How it adds up',steps:[
   ['Wondering where a number on your plan comes from? Tap Why next to it.','tap [data-do="why"][data-id="22"]'],
-  ['Here is the working, one line at a time, so you can trust it and check it yourself.','look button ~ Change rules']]},
- {id:'marks-goal',title:'Set a goal',steps:[
+  ['Here is the working, one line at a time, so you can trust it and check it yourself.','look .f07-sum']]},
+ {id:'marks-goal',title:'Aim for a TGPA',steps:[
   ['Type the TGPA you want this term.','type input[data-goalvalue] | 8','key Enter'],
   ['Each course gets an aim that works towards it.','look button[data-do="why"][data-id="22"]'],
   ['Save the plan to compare it with another one later.','tap [data-do="savePlan"]','tap dialog button ~ Save plan','look summary ~ Saved plans']]},
@@ -55338,7 +55600,7 @@ Study.demos.add('analytics','Analytics',[
   ['The top line says how far behind you are, and in which subject.','look .f09-sentence'],
   ['One tap puts a catch-up block into a free slot, so you need not plan it.','tap [data-f09="accept"]'],
   ['Changed your mind? Undo takes the block out again.','look .toast-action']]},
- {id:'analytics-why',title:'Why behind',steps:[
+ {id:'analytics-why',title:'Why you’re behind',steps:[
   ['Tap a subject’s gap to see how it was worked out.','tap [data-f09="formula"][data-id="s-phy110"]'],
   ['Your weekly target and daily goals decide what should be done by now.','look .f09-pop'],
   ['So the number is never a mystery, and you can fix whichever part feels wrong.','wait 1800']]},
@@ -55357,7 +55619,7 @@ Study.demos.add('analytics','Analytics',[
 ])
 
 Study.demos.add('logs','Logs',[
- {id:'logs-add',title:'Log missed time',steps:[
+ {id:'logs-add',title:'Add forgotten time',steps:[
   ['Studied without the timer? Add it here so your week stays honest.','tap [data-act="log"]'],
   ['Pick how long and which subject, then save.','tap [data-min="45"]','pick select[name=subject] | MTH174','tap button ~ Save'],
   ['Your week total at the top now counts it.','look .fx-head']]},
@@ -55370,13 +55632,13 @@ Study.demos.add('logs','Logs',[
   ['Later, search finds it along with your sessions and reviews.','type input[name=query] | heap'],
   ['Only the matching note is left.','look [data-edit] ~ heap deletion']]},
  {id:'logs-daily',title:'Daily review',steps:[
-  ['Two short lines at night help tomorrow start easier.','tap [data-act="daily"]'],
-  ['Write what worked and what to change, then save.','type #reviewWentWell | Started before lunch','type #reviewToImprove | Phone in another room','tap button ~ Save review'],
+  ['Two short lines at night make tomorrow easier.','tap [data-act="daily"]'],
+  ['Write what worked and what to change.','type #reviewWentWell | Started early','type #reviewToImprove | Phone away','tap button ~ Save review'],
   ['All your reviews are kept under this filter.','tap [data-kind="reviews"]','look [data-kind="reviews"]']]},
  {id:'logs-weekly',title:'Weekly review',steps:[
-  ['The weekly review suggests next week’s targets from how this one went.','look [data-act="accept"][data-key="target:s-cse205:2027-01-18"]'],
+  ['It suggests next week’s targets from this week.','look [data-act="accept"][data-key="target:s-cse205:2027-01-18"]'],
   ['Accept one if it feels right.','tap [data-act="accept"][data-key="target:s-cse205:2027-01-18"]'],
-  ['Then name one thing to focus on and save.','type textarea[name=focus] | Physics before Friday','wait 1200','tap [data-save="week"]','look [data-save="week"] ~ Save changes']]}
+  ['Then name one thing to focus on and save.','type textarea[name=focus] | Physics first','tap [data-save="week"]','look [data-save="week"] ~ Save changes']]}
 ])
 
 Study.demos.add('settings','Settings',[
@@ -55384,15 +55646,15 @@ Study.demos.add('settings','Settings',[
   ['Add each subject once and the whole app knows it.','type [data-add="code"] | INT108','type [data-add="hours"] | 3'],
   ['The hours are your weekly target, so Analytics can tell when you fall behind.','tap [data-act="add"]'],
   ['You can edit the code or hours right here any time.','look [aria-label="INT108 hours a week"]']]},
- {id:'settings-look',title:'Make it yours',steps:[
+ {id:'settings-look',title:'Change the look',steps:[
   ['Pick an accent colour you like looking at.','tap [data-accent="purple"]'],
   ['Dark is easier on your eyes late at night.','tap [data-seg-theme="dark"]'],
   ['Compact fits more on a small screen.','tap [data-seg-viewmode="compact"]','look [data-seg-viewmode="compact"]']]},
- {id:'settings-alerts',title:'Fewer alerts',steps:[
-  ['Jump straight to Reminders from the row at the top.','tap [data-go="alerts"]'],
+ {id:'settings-alerts',title:'Set reminders',steps:[
+  ['Open Reminders from the row at the top.','tap [data-go="alerts"]'],
   ['One alert for each study block means your phone buzzes less.','tap [data-seg-blockalerts="one"]','look [data-row="blockAlerts"]'],
   ['Choose how many minutes early you want the warning.','type #f11-reminderBefore | 10','look #f11-reminderBefore']]},
- {id:'settings-sections',title:'Tidy the sections',steps:[
+ {id:'settings-sections',title:'Arrange the menu',steps:[
   ['Move the sections you use most to the front.','tap [aria-label="Move Tasks up"]','look [aria-label="Move Tasks down"]'],
   ['Switch off one you never use, so the menu stays short. You can bring it back here.','tap .f11-toggleLine ~ Exams','look .f11-toggleLine ~ Exams']]},
  {id:'settings-backup',title:'Back up data',steps:[

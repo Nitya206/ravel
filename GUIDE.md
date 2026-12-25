@@ -1,9 +1,9 @@
-# How to Use Trackers Hub
+# How to use Ravel
 
 ## Setup
-Open [trackers-hub.vercel.app](https://trackers-hub.vercel.app). On iPhone, tap Share → Add to Home Screen to install it. On desktop, use the browser's install button. Everything saves to the device straight away.
+Open [myravel.vercel.app](https://myravel.vercel.app). On iPhone, tap Share → Add to Home Screen to install it. On desktop, use the browser's install button. Everything saves to the device straight away.
 
-To sync across devices, tap the sync dot in any app and paste your pairing code. `SYNC-SETUP.md` explains how to make one.
+To sync across devices, tap Sign up on the first page and continue with Google on each device.
 
 ---
 
@@ -15,7 +15,7 @@ To sync across devices, tap the sync dot in any app and paste your pairing code.
 
 ---
 
-## Study Schedule Pro
+## Study
 
 **First time**
 - Settings → set your daily study goal and add your subjects
@@ -25,13 +25,14 @@ To sync across devices, tap the sync dot in any app and paste your pairing code.
 - Today shows your current class, the best next thing to study, and a quick-capture box
 - Type `mth 30` to start a 30-minute session, or `phy: derive lens due tue` to add a todo
 - Attendance → mark Present, Absent or Duty Leave. Undo puts everything back
-- Todos → the Study, Other and Shopping tabs, plus rituals and sleep, all land here
+- Todos → the Study, Other and Shopping tabs, plus care routines and sleep, all land here
 
 ---
 
-## PROC//HUB
+## Breaks
 
-- Break time unlocks as you study: 3.5 hours earns 1 hour, and there's a free hour daily
+- Break time opens as you study. New people start at 2.5 hours of study for a 1 hour break, plus a free hour each day
+- Settings → Break times changes all three. Easier times start the next day
 - Library → add a series and tick episodes as you watch
 - Mood Queue → pick a mood and get something to watch
 - Graveyard → where dropped series go
@@ -47,16 +48,16 @@ To sync across devices, tap the sync dot in any app and paste your pairing code.
 
 ---
 
-## Zen Garden
+## Habits
 
-- Two tabs, **No PMO** and **Sleep ≤ 7h**, each with its own streak
+- Keep a habit you name yourself and a sleep goal, each with its own streak
 - Tap today to mark it, and add a note if you want
 - Milestones come at 30, 100 and 365 days
-- Both streaks change your break time in PROC//HUB
+- Both streaks change your break time in Breaks
 
 ---
 
-## Rituals
+## Care
 
 - Routines → add one with an emoji, colour, times of day, and weekdays or every N days
 - Today → tick, skip or add a note to each slot
@@ -64,7 +65,7 @@ To sync across devices, tap the sync dot in any app and paste your pairing code.
 
 ---
 
-## Budget
+## Money
 
 **First time**
 - Today → Set my money. Enter the month's money and how much to save first (20% by default)
@@ -75,7 +76,7 @@ To sync across devices, tap the sync dot in any app and paste your pairing code.
 - Tap a usual (like lunch) to log it in one tap. The ones you log around this time come first
 - 📋 Paste SMS reads a bank or UPI payment message and fills it in for you
 - Tap any expense to fix it
-- On the Hub, the ＋ on the Budget tile logs spending without opening the app
+- On the Hub, the ＋ on the Money tile logs spending without opening the app
 - An evening notification reminds you to log the day's spending
 
 **Money in and out**
@@ -99,15 +100,15 @@ To sync across devices, tap the sync dot in any app and paste your pairing code.
 
 ---
 
-## Hub Dashboard
+## The first page
 
 | Today row | Shows |
 |------|-------|
 | Study | Hours studied against today's goal |
-| Break time | Minutes left, or how much study unlocks it |
-| Zen | Current streak |
-| Rituals | Kept today, and the next one due |
-| Budget | Free to spend today |
+| Breaks | Minutes left, or how much study unlocks it |
+| Habits | Current streak |
+| Care | Kept today, and the next one due |
+| Money | Free to spend today |
 
 The cards below have more detail, and everything refreshes every 3 seconds.
 
@@ -115,5 +116,5 @@ The cards below have more detail, and everything refreshes every 3 seconds.
 
 ## Your Data
 - It's saved on each device and works offline
-- With sync on, it's also kept in your Supabase account and shared between your devices
+- With sync on, it's also kept in Ravel's Supabase database and shared between your devices
 - Without sync, clearing browser data erases it, so use Export in Study's settings as a backup

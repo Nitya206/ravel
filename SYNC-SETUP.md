@@ -1,4 +1,6 @@
-# Trackers Hub — Cross-Device Sync
+# Ravel: sync for your own copy
+
+> People using [myravel.vercel.app](https://myravel.vercel.app) just sign in with Google. This guide is for hosting your own copy, and it covers the older pairing code.
 
 Your three trackers now sync across every device in real time. This is the
 one-time setup: about 10 minutes, all free tier.

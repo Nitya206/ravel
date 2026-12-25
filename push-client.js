@@ -116,7 +116,7 @@
       throw new Error('On iPhone you must first add this site to your Home Screen — Safari tabs never receive notifications.');
     }
     if (!client() || !userId()) {
-      throw new Error('Pair this device for sync first — notifications are delivered to your synced account.');
+      throw new Error('Sign in first. Notifications go to your synced account.');
     }
 
     var perm = await Notification.requestPermission();
@@ -350,8 +350,8 @@
         // The streak of a later evening depends on days that have not happened yet.
         var streak = 0, cur = dayAt(-1);
         if (day === 0) while (marked[localDate(cur)]) { streak++; cur.setDate(cur.getDate() - 1); }
-        put(p.zenHour, streak ? { say: 'keep your ' + streak + '-day Zen streak', title: 'Keep your ' + streak + '-day Zen streak', body: 'Mark today before midnight.', url: './zen-garden-tracker.html' }
-          : { say: 'mark today in Zen', title: 'How did today go?', body: 'Mark it in Zen before midnight.', url: './zen-garden-tracker.html' });
+        put(p.zenHour, streak ? { say: 'keep your ' + streak + '-day habit streak', title: 'Keep your ' + streak + '-day habit streak', body: 'Mark today before midnight.', url: './zen-garden-tracker.html' }
+          : { say: 'mark today in Habits', title: 'How did today go?', body: 'Mark it in Habits before midnight.', url: './zen-garden-tracker.html' });
       }
       Object.keys(hours).forEach(function (hour) {
         var when = atHour(day, +hour), list = hours[hour];
@@ -472,7 +472,18 @@
     }
   }
 
+  // An app that a person hid sends nothing. Their switches stay as they were.
+  function withoutHidden(p) {
+    var off = (LS('hub_apps_v1', {}) || {}).hidden || [], q = Object.assign({}, p);
+    if (off.indexOf('zen') >= 0) q.zenStreak = false;
+    if (off.indexOf('rituals') >= 0) q.rituals = false;
+    if (off.indexOf('shopping') >= 0) q.budget = false;
+    if (off.indexOf('proc') >= 0) q.gate = false;
+    return q;
+  }
+
   function build(p) {
+    p = withoutHidden(p);
     var rows = [], taken = {};
     planMorning(rows, p, taken);
     planEvening(rows, p, taken);
@@ -600,7 +611,7 @@
     enable: enable, disable: disable, test: test, plan: plan, diagnose: diagnose,
     // The messages these settings would book, without sending any.
     preview: function (p) { return build(Object.assign(prefs(), p)); },
-    prefs: prefs, setPrefs: function (p) { setPrefs(p); schedulePlan(); },
+    replan: schedulePlan, prefs: prefs, setPrefs: function (p) { setPrefs(p); schedulePlan(); },
     isStandalone: isStandalone, isIOS: isIOS,
     permission: function () { return (typeof Notification !== 'undefined') ? Notification.permission : 'unsupported'; },
     status: async function () {
@@ -645,10 +656,10 @@ justify-content:center;padding:20px;font-family:"Space Grotesk","DM Sans",system
 .tpush-card{width:100%;max-width:420px;background:#12141c;border:1px solid rgba(255,255,255,.1);\
 border-radius:18px;padding:22px;color:#e8eef8;max-height:86vh;overflow-y:auto}\
 .tpush-h{font-size:16px;font-weight:600;margin:0 0 4px}\
-.tpush-sub{font-size:12px;color:rgba(232,238,248,.55);line-height:1.6;margin-bottom:16px}\
+.tpush-sub{font-size:13px;color:rgba(232,238,248,.66);line-height:1.6;margin-bottom:16px}\
 .tpush-row{display:flex;align-items:center;justify-content:space-between;gap:12px;\
 padding:10px 0;border-top:1px solid rgba(255,255,255,.06);font-size:13px}\
-.tpush-row small{display:block;color:rgba(232,238,248,.4);font-size:11px;margin-top:2px}\
+.tpush-row small{display:block;color:rgba(232,238,248,.66);font-size:12px;margin-top:2px}\
 .tpush-sw{width:38px;height:22px;border-radius:100px;background:rgba(255,255,255,.12);\
 position:relative;flex-shrink:0;cursor:pointer;transition:background .2s;border:none}\
 .tpush-sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;\
@@ -677,10 +688,10 @@ border-radius:7px;color:#fff;padding:5px 7px;font-size:12px;font-family:inherit;
     ['digest',     'Morning digest',      'One message with what is due, late and ready to review'],
     ['attendance', 'Low attendance',      'Added to the morning message. Alone on Mondays only'],
     ['exams',      'Exam countdown',      'In the morning message 7, 3 and 1 days before, and on the day'],
-    ['zenStreak',  'Zen streak',          'In the evening message if the day is unmarked'],
+    ['zenStreak',  'Habit streak',          'In the evening message if the day is unmarked'],
     ['gate',       'Break unlocked',      'When you earn procrastination budget'],
     ['timers',     'Timer alerts',        'When a timer ends'],
-    ['rituals',    'Ritual reminders',    'As each Rituals window opens — skipped once ticked'],
+    ['rituals',    'Ritual reminders',    'As each part of the day opens — skipped once ticked'],
     ['windows',    'Planned times',       'Todos and sessions you put in a window (as it opens) or at an exact time (when it is due)'],
     ['budget',     'Money check-in',      'In the evening message, plus alerts at 80% and 100% of the month']
   ];
@@ -698,7 +709,7 @@ border-radius:7px;color:#fff;padding:5px 7px;font-size:12px;font-family:inherit;
     } else if (!st.vapidConfigured) {
       blocked = 'vapidPublicKey is missing from sync-config.js.';
     } else if (!st.syncedAccount) {
-      blocked = 'Pair this device for sync first — notifications go to your synced account.';
+      blocked = 'Sign in first. Notifications go to your synced account.';
     } else if (st.permission === 'denied') {
       blocked = 'Notifications are blocked for this site in your browser settings. You will need to allow them there first.';
     }
@@ -724,12 +735,14 @@ border-radius:7px;color:#fff;padding:5px 7px;font-size:12px;font-family:inherit;
           '<input class="tpush-num" id="tpush-bh" type="number" min="0" max="23" value="' + p.budgetHour + '"></div></div>' +
           '<button class="tpush-btn primary" id="tpush-test">Send a test notification</button>' +
           '<button class="tpush-btn" id="tpush-check">Check setup</button>') +
+        (!st.syncedAccount && /^Sign in/.test(blocked) && window.TrackersSync && window.TrackersSync.signIn ? '<button class="tpush-btn primary" id="tpush-signin">Sign in</button>' : '') +
         '<button class="tpush-btn" id="tpush-close">Close</button>' +
         '<div class="tpush-msg" id="tpush-msg"></div>' +
       '</div>';
 
     document.body.appendChild(el);
-    var msg = el.querySelector('#tpush-msg');
+    var msg = el.querySelector('#tpush-msg'), signIn = el.querySelector('#tpush-signin');
+    if (signIn) signIn.onclick = function () { el.querySelector('#tpush-close').click(); window.TrackersSync.signIn(); };
     function say(kind, text) { msg.className = 'tpush-msg show ' + kind; msg.innerHTML = text; }
 
     el.addEventListener('click', function (e) { if (e.target === el) el.remove(); });
@@ -842,7 +855,7 @@ border-radius:7px;color:#fff;padding:5px 7px;font-size:12px;font-family:inherit;
       } else {
         bell = document.createElement('div');
         bell.className = 'bn-item tpush-navbell';
-        bell.innerHTML = '<div class="bn-tip">Alerts</div><div class="bn-icon-wrap">🔔</div>';
+        bell.innerHTML = '<div class="bn-tip">Alerts</div><div class="bn-icon-wrap"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5V7a4 4 0 0 1 8 0v4.500l1 1H3zM6.500 14.200h3"/></svg></div>';
       }
       bell.setAttribute('role', 'button');
       bell.setAttribute('aria-haspopup', 'dialog');

@@ -1,7 +1,7 @@
 {
-  "name": "Trackers Hub",
-  "short_name": "Trackers",
-  "description": "Study, procrastination and wellness trackers — synced across every device.",
+  "name": "Ravel",
+  "short_name": "Ravel",
+  "description": "Study, breaks, habits, care and money in one place, synced across your devices.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -34,8 +34,8 @@
   ],
   "shortcuts": [
     {
-      "name": "Tidy",
-      "short_name": "Tidy",
+      "name": "Study",
+      "short_name": "Study",
       "url": "./Study-Schedule-Pro.html",
       "icons": [
         {
@@ -45,8 +45,8 @@
       ]
     },
     {
-      "name": "Procrastination Tracker",
-      "short_name": "Procrastination",
+      "name": "Breaks",
+      "short_name": "Breaks",
       "url": "./Procrastination-Hub.html",
       "icons": [
         {
@@ -56,8 +56,8 @@
       ]
     },
     {
-      "name": "Zen Garden",
-      "short_name": "Zen",
+      "name": "Habits",
+      "short_name": "Habits",
       "url": "./zen-garden-tracker.html",
       "icons": [
         {
@@ -67,8 +67,8 @@
       ]
     },
     {
-      "name": "Rituals",
-      "short_name": "Rituals",
+      "name": "Care",
+      "short_name": "Care",
       "url": "./rituals-tracker.html",
       "icons": [
         {
@@ -78,8 +78,8 @@
       ]
     },
     {
-      "name": "Budget",
-      "short_name": "Budget",
+      "name": "Money",
+      "short_name": "Money",
       "url": "./Shopping-List.html",
       "icons": [
         {

@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Budget</title>
+<title>Ravel Money</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0d12">
-<meta name="apple-mobile-web-app-title" content="Budget">
+<meta name="apple-mobile-web-app-title" content="Ravel Money">
 
 <!-- PWA · same service-worker setup as the other trackers -->
 <script>
@@ -41,7 +41,7 @@ if ('serviceWorker' in navigator) {
     b.type = 'button';
     b.textContent = '✨ Updated — tap to refresh';
     b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:2147483646;' +
-      'padding:10px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(18,20,28,.94);color:#fff;' +
+      'white-space:nowrap;padding:10px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(18,20,28,.94);color:#fff;' +
       'font:600 13px system-ui,-apple-system,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.45);cursor:pointer;';
     b.onclick = function () { location.reload(); };
     document.body.appendChild(b);
@@ -50,6 +50,7 @@ if ('serviceWorker' in navigator) {
 </script>
 
 <!-- Cross-device sync. Must load before any app script. -->
+<script src="hub-demos.js?v=20260926a"></script>
 <script src="sync-config.js?v=20260926a"></script>
 <script src="sync-engine.js?v=20260926a"></script>
 <script src="push-client.js?v=20260926a"></script>
@@ -65,7 +66,7 @@ if ('serviceWorker' in navigator) {
     --border: #262b38;
     --text: #e7e9ee;
     --text-dim: #8b94a8;
-    --text-faint: #565f74;
+    --text-faint: #858fa6;
     --accent: #f2b84b;
     --accent-dim: #5c4a26;
     --accent-glow: rgba(242, 184, 75, 0.15);
@@ -102,7 +103,7 @@ if ('serviceWorker' in navigator) {
         radial-gradient(ellipse 700px 600px at 100% 100%, rgba(127,217,154,.035), transparent 55%),
         var(--bg);
     }
-    .app { max-width: 760px; padding-top: 56px; }
+    .app { max-width: 760px; padding-top: 20px; }
   }
 
   /* ── Header ──
@@ -111,13 +112,13 @@ if ('serviceWorker' in navigator) {
   .header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
   .header-icon {
     width: 38px; height: 38px; border-radius: 10px;
-    background: var(--accent-glow); border: 1px solid var(--accent-dim);
+    background: rgb(250, 187, 65); color: #0b0f18;
     display: flex; align-items: center; justify-content: center;
-    font-size: 18px; flex-shrink: 0;
+    flex-shrink: 0;
   }
   .header-text { flex: 1; min-width: 0; }
   .header-text h1 { font-size: 19px; font-weight: 700; letter-spacing: -0.01em; }
-  .header-text span { font-size: 12px; color: var(--text-faint); }
+  .header-text span { display: block; font-size: 12px; color: var(--text-faint); text-wrap: balance; }
   .header-icons { display: flex; gap: 8px; flex-shrink: 0; }
   .icon-chip {
     flex-shrink: 0; width: 34px; height: 34px;
@@ -126,6 +127,7 @@ if ('serviceWorker' in navigator) {
     color: var(--text-dim); border-radius: 50%; cursor: pointer; font-size: 13px;
   }
   .icon-chip:hover { color: var(--text); border-color: var(--accent-dim); }
+  .icon-chip > svg { width: 16px; height: 16px; }
   .tsync-dot { width: 8px; height: 8px; border-radius: 50%; background: #4a5568; flex-shrink: 0; }
 
   /* ── Tabs ── */
@@ -154,7 +156,7 @@ if ('serviceWorker' in navigator) {
   }
   .link-btn {
     background: none; border: none; color: var(--text-dim);
-    font-family: inherit; font-size: 11px; font-weight: 600; cursor: pointer;
+    font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
     text-transform: none; letter-spacing: normal; padding: 2px 4px;
   }
   .link-btn:hover { color: var(--accent); }
@@ -173,13 +175,14 @@ if ('serviceWorker' in navigator) {
   .btn.ghost { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
   .btn.danger { background: var(--danger-dim); color: var(--danger); border: 1px solid rgba(226,114,111,.35); }
 
-  input.field, select.field {
+  input.field, select.field, textarea.field {
     width: 100%; background: var(--surface2); border: 1px solid var(--border); color: var(--text);
     border-radius: 10px; padding: 11px 12px; font-family: inherit; font-size: 14.5px; min-width: 0;
     color-scheme: dark;
   }
-  input.field:focus, select.field:focus { outline: none; border-color: var(--accent-dim); }
-  input.field::placeholder { color: var(--text-faint); }
+  input.field:focus, select.field:focus, textarea.field:focus { outline: none; border-color: var(--accent-dim); }
+  textarea.field { resize: vertical; line-height: 1.5; }
+  input.field::placeholder, textarea.field::placeholder { color: var(--text-faint); }
 
   /* ── Today hero ── */
   .hero { text-align: center; padding: 22px 16px 18px; position: relative; overflow: hidden; }
@@ -215,7 +218,7 @@ if ('serviceWorker' in navigator) {
   .usual .amt { color: var(--good); font-weight: 500; font-size: 12px; }
   .usual.logged { border-color: rgba(127,217,154,.4); background: var(--good-dim); }
   .usual.logged::after { content: '✓'; color: var(--good); font-size: 11px; }
-  .usual .daily { font-size: 9.5px; color: var(--accent); border: 1px solid var(--accent-dim); border-radius: 99px; padding: 0 5px; }
+  .usual .daily { font-size: 11px; color: var(--accent); border: 1px solid var(--accent-dim); border-radius: 99px; padding: 0 5px; }
   .usual.add { color: var(--text-dim); border-style: dashed; padding: 8px 13px; }
   .hint { font-size: 11px; color: var(--text-faint); margin-top: 8px; }
 
@@ -414,7 +417,15 @@ if ('serviceWorker' in navigator) {
   }
   .toast button { background: none; border: none; color: var(--accent); font-weight: 700; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
 
+  /* A finger gets a larger area than the text it sees. */
+  @media (pointer: coarse) {
+    .link-btn, .x { position: relative; }
+    .link-btn::after, .x::after { content: ''; position: absolute; inset: 50% auto auto 50%; min-width: 44px; width: 100%; height: 40px; transform: translate(-50%, -50%); }
+  }
+
   @media (max-width: 420px) {
+    .header { gap: 10px; }
+    .header-icons { gap: 4px; }
     .header-text h1 { font-size: 17px; }
     .hero-num { font-size: 40px; }
     .tab { font-size: 12px; }
@@ -843,7 +854,7 @@ function openSheet({ title, desc, body, saveLabel, onSave, onDelete }) {
   if (onDelete) bg.querySelector('[data-del]').onclick = () => { onDelete(); closeSheet(); };
   form.onsubmit = e => { e.preventDefault(); if (onSave(form) !== false) closeSheet(); };
   document.body.appendChild(bg);
-  const first = form.querySelector('input, select');
+  const first = form.querySelector('input, select, textarea');
   if (first && matchMedia('(pointer:fine)').matches) first.focus();
 }
 function closeSheet() { const s = document.getElementById('sheet'); if (s) s.remove(); }
@@ -1591,20 +1602,20 @@ function usualsByTime(b) {
 function header(sub) {
   return `
     <div class="header">
-      <div class="header-icon">💰</div>
+      <div class="header-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.500 7.500V5a1.500 1.500 0 0 0-1.500-1.500H5a2 2 0 0 0 0 4h14a1.500 1.500 0 0 1 1.500 1.500v10A1.500 1.500 0 0 1 19 20.500H5a2 2 0 0 1-2-2v-13"/><path d="M16.500 14h.01"/></svg></div>
       <div class="header-text">
-        <h1>Budget</h1>
+        <h1>Money</h1>
         <span>${sub}</span>
       </div>
       <div class="header-icons">
-        <button class="icon-chip" onclick="window.hubNavSwitch && window.hubNavSwitch(event)" title="Switch app" aria-label="Switch app">⬡</button>
-        <button class="icon-chip" onclick="window.hubNavSearch && window.hubNavSearch()" title="Search (⌘K)" aria-label="Search">🔍</button>
+        <button class="icon-chip" onclick="window.hubNavSwitch && window.hubNavSwitch(event)" title="Switch app" aria-label="Switch app"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="2"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="2"/><rect x="13" y="13" width="7.5" height="7.5" rx="2"/></svg></button>
+        <button class="icon-chip" onclick="window.hubNavSearch && window.hubNavSearch()" title="Search all apps (⌘K)" aria-label="Search all apps"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2 5.6-5.6 2 2-5.6z"/></svg></button>
         <button class="icon-chip" data-tsync data-tsync-baked title="Sync status — click to sync now"
                 onclick="window.TrackersSync && window.TrackersSync.forceSync()">
           <span class="tsync-dot"></span>
         </button>
         <button class="icon-chip" data-tpush-baked title="Notification settings" aria-label="Notification settings"
-                onclick="window.TrackersPush && window.TrackersPush.openSettings()">🔔</button>
+                onclick="window.TrackersPush && window.TrackersPush.openSettings()"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5V7a4 4 0 0 1 8 0v4.5l1 1.5H3l1-1.5z"/><path d="M6.6 14.5a1.6 1.6 0 0 0 2.8 0"/></svg></button>
       </div>
     </div>
     <div class="tabs">

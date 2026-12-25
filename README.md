@@ -1,67 +1,47 @@
-# Trackers Hub
+# Ravel
 
-Most productivity apps solve one problem. This is five apps that share data with each other.
+**Untangle your day.** Five connected apps for a student's whole day: classes, breaks, habits, daily care and money.
 
-**→ [Live app](https://trackers-hub.vercel.app)** · installable on iPhone and desktop
+**[Open Ravel](https://myravel.vercel.app)** · **[Try it with sample data](https://myravel.vercel.app/#sample)** (free, no sign-up)
 
----
+## Why
 
-## The Problem
+My classes, tasks, habits, routines and spending were all in different places, and none of them knew about each other. Ravel puts them in one place and connects them.
 
-Keeping up with college means juggling a study planner, an attendance sheet, a habit tracker, a pile of unwatched episodes, and your money. Most people use five separate apps for this, and none of them talk to each other.
+- Study enough and a break opens.
+- Keep a habit for 7 days and that break gets longer.
+- Plan to buy something and it shows up in your tasks.
 
-Trackers Hub puts all of it in one place, and each app reacts to what the others know.
+## The five apps
 
----
+| App | What it does |
+|---|---|
+| **Study** | Timetable, tasks, focus timer, exams, attendance, marks and CGPA, flashcards |
+| **Breaks** | Keeps your shows locked until you have studied, and tracks every series by episode |
+| **Habits** | Daily streaks that earn extra break time |
+| **Care** | Body care and chores by time of day |
+| **Money** | What you can spend today, savings goals, planned payments and shopping lists |
 
-## Apps
+You choose which apps you see. You also set how long you study before a break, and how long the break is.
 
-### Study Schedule Pro
-Knows your college timetable, not just a blank calendar. Shows the current class block with a countdown to the next one. Tracks study hours per subject, attendance with duty leave and make-up classes, marks, and exam countdowns. Has todos, spaced-repetition flashcards, a Lobdell timer, and analytics. Rituals, sleep and shopping items show up as todos automatically.
+## How it works
 
-### PROC//HUB
-A content budget that doesn't pretend you don't watch things. Break time is earned by studying, so the gate stays locked until you put the hours in. The library tracks every series down to the episode. The Mood Queue picks something for how you feel, and dropped series go to the Graveyard.
+- **Local first.** Everything is saved on your device, so it opens without internet.
+- **Sync is optional.** Sign in with Google and Supabase keeps your devices in step. Edits from two devices are merged.
+- **Reminders** arrive through web push, even when the app is closed.
+- **Installable** on iPhone, Android and desktop as a web app.
+- **Plain HTML, CSS and JavaScript**, hosted on Vercel.
 
-### Zen Garden
-Two streaks, No PMO and Sleep ≤ 7h. Milestones scale from 30 days to 100 to 365. Both streaks feed the break-time rules, so keeping them earns extra break time and breaking them costs some.
-
-### Rituals
-Body-care and chore routines by time of day. Each routine can run on set weekdays or every N days, have several times a day, and carry a checklist. Tracks streaks and adherence.
-
-### Budget
-Pay-yourself-first budgeting. Savings come off the month first, and the app shows what you can spend today. One-tap "usuals" like a daily lunch are set aside ahead of time, so the daily number stays honest. Also has savings goals, an emergency fund, spending insights, and the shopping list and wishlist.
-
----
-
-## Architecture
-
-- **Hub dashboard.** A "today" row shows one live number per app, above a card for each app.
-- **`hub-nav.js`.** Every app shares an app switcher and a ⌘K search that indexes each app's sections.
-- **Sync.** `sync-engine.js` mirrors `localStorage` to Supabase in real time, so every device stays in step. A device can be logged out remotely.
-- **Push.** `push-client.js` and a Supabase Edge Function send reminders even when the app is closed.
-- **Offline.** A service worker caches everything, so the apps open with no network.
-- **Shared rules.** `zen-rules.js` and `day-parts.js` hold logic that more than one app relies on.
-
----
-
-## Technical Details
-
-- Plain HTML, CSS and JavaScript, with no framework and no build step
-- Installable PWA on iOS, Android and desktop
-- Data lives in `localStorage` first, and sync is optional
-- Supabase handles sync, auth and push, and is set up in `SYNC-SETUP.md` and `PUSH-SETUP.md`
-- Deployed on Vercel
-
-## Getting Started
+## Run it yourself
 
 ```bash
-# No install needed
-# Open index.html in a browser, or serve the folder:
 npx serve .
 ```
 
-To sync between devices, follow `SYNC-SETUP.md`.
+Then open the address it prints. Sync and reminders need your own Supabase project.
 
----
+## About
 
-*Built by a first-year CSE student as a personal productivity suite. Open source — fork it, use it, improve it.*
+I'm a second year BTech student. I started this in April for myself and it kept growing. AI did most of the coding. I designed how the apps connect and set up the database, login and hosting.
+
+Something will probably break. When it does, please open an issue. If you like Ravel, a star would mean a lot.

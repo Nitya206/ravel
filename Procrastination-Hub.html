@@ -63,11 +63,11 @@
 </script>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>PROC//HUB</title>
+  <title>Ravel Breaks</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#060812">
-<meta name="apple-mobile-web-app-title" content="Procrastination">
+<meta name="apple-mobile-web-app-title" content="Ravel Breaks">
 
 <!-- ══ PWA · installable web app ═══════════════════════════════════════════
      iOS only treats a site as a real app — and only ever permits web push —
@@ -110,7 +110,7 @@ if ('serviceWorker' in navigator) {
     b.type = 'button';
     b.textContent = '✨ Updated — tap to refresh';
     b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:2147483646;' +
-      'padding:10px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(18,20,28,.94);color:#fff;' +
+      'white-space:nowrap;padding:10px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(18,20,28,.94);color:#fff;' +
       'font:600 13px system-ui,-apple-system,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.45);cursor:pointer;';
     b.onclick = function () { location.reload(); };
     document.body.appendChild(b);
@@ -122,11 +122,12 @@ if ('serviceWorker' in navigator) {
      Must load before any app script so localStorage writes are captured
      from the very first one. Remove these two lines to disable sync
      entirely; the app then behaves exactly as it did before. -->
+<script src="hub-demos.js?v=20260926a"></script>
 <script src="sync-config.js?v=20260926a"></script>
 <script src="sync-engine.js?v=20260926a"></script>
 <script src="push-client.js?v=20260926a"></script>
 <script src="day-parts.js?v=20260926a"></script>
-<script src="zen-rules.js?v=20260926a"></script>
+<script src="zen-rules.js?v=20261225a"></script>
 <script>
 /* Reading-type helpers, shared by every script block below.
    All reading types count chapters. Light novels group them into volumes,
@@ -316,6 +317,13 @@ window.phubTypeLabel = function (t) {
     .nav-transitioning *::before,
     .nav-transitioning *::after {
       transition: none !important;
+    }
+    /* Only the page being replaced stops its animations. The bar and the background
+       stay on screen, and stopping theirs would replay the entrance on every switch. */
+    .nav-transitioning #app-main,
+    .nav-transitioning #app-main *,
+    .nav-transitioning #app-main *::before,
+    .nav-transitioning #app-main *::after {
       animation: none !important;
     }
 
@@ -392,7 +400,7 @@ window.phubTypeLabel = function (t) {
       /* ── TEXT — MUCH BRIGHTER ── */
       --text-1: #eef0ff;
       --text-2: rgba(200,210,255,0.75);
-      --text-3: rgba(150,170,255,0.45);
+      --text-3: rgba(165,182,255,0.68);
       --success: #00ffaa;
       --danger:  #ff3b6b;
 
@@ -484,9 +492,8 @@ window.phubTypeLabel = function (t) {
       background-size: 200px;
     }
 
-    /* All interactive elements use custom cursor */
-    a, button, [role=button], .bn-item, .card,
-    input, select, textarea, label { cursor: none; }
+    a, button, [role=button], .bn-item, .card, select, label { cursor: pointer; }
+    input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file], [type=button]), textarea { cursor: text !important; }
 
     /* ════════════════════════════════════════════════════════════════
        BASE COMPONENT LIBRARY
@@ -557,7 +564,7 @@ window.phubTypeLabel = function (t) {
       letter-spacing: 0.12em;
       text-transform: uppercase;
       border: none;
-      cursor: none;
+      cursor: pointer;
       text-decoration: none;
       box-shadow: 0 0 28px rgba(0,229,255,0.45), 0 0 70px rgba(168,85,247,0.22), 0 4px 24px rgba(0,0,0,0.55);
       transition: all 250ms var(--ease-snap), background-position 400ms var(--ease-out);
@@ -599,7 +606,7 @@ window.phubTypeLabel = function (t) {
       font: 500 13px var(--font-mono);
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      cursor: none;
+      cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
       
@@ -628,7 +635,7 @@ window.phubTypeLabel = function (t) {
       font: 500 13px var(--font-mono);
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      cursor: none;
+      cursor: pointer;
       
       transition: all 200ms var(--ease-snap);
       -webkit-user-select: none;
@@ -681,11 +688,11 @@ window.phubTypeLabel = function (t) {
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
+      justify-content: flex-start;
       gap: var(--space-2);
       text-align: center;
-      backdrop-filter: blur(40px) saturate(220%);
-      -webkit-backdrop-filter: blur(40px) saturate(220%);
+      backdrop-filter: blur(16px) saturate(220%);
+      -webkit-backdrop-filter: blur(16px) saturate(220%);
       box-shadow: var(--glow-card), inset 0 1px 0 rgba(130,180,255,0.1);
       transition: all 350ms var(--ease-out);
       position: relative;
@@ -766,7 +773,10 @@ window.phubTypeLabel = function (t) {
       color: var(--text-1);
       letter-spacing: 0.01em;
       padding-bottom: 4px;
+      margin-top: auto;
     }
+
+    .debt-note { margin: 0 0 6px; font: 400 13px/1.5 var(--font-mono); color: var(--text-2); }
 
     /* ── .modal-overlay ── */
     .modal-overlay {
@@ -844,9 +854,9 @@ window.phubTypeLabel = function (t) {
     /* ── .section-header ── */
     .section-header {
       font: 700 11px var(--font-mono);
-      color: rgba(100,200,255,0.55);
+      color: rgba(130,212,255,0.9);
       text-transform: uppercase;
-      letter-spacing: 0.28em;
+      letter-spacing: 0.2em;
       padding-bottom: var(--space-3);
       border-bottom: 1px solid var(--border);
       margin-bottom: var(--space-5);
@@ -860,45 +870,6 @@ window.phubTypeLabel = function (t) {
       background: var(--accent-cool);
       opacity: 0.6;
       box-shadow: 0 0 8px var(--accent-cool);
-    }
-
-    /* ════════════════════════════════════════════════════════════════
-       CUSTOM CURSOR
-    ════════════════════════════════════════════════════════════════ */
-    .cursor-dot {
-      position: fixed;
-      top: 0; left: 0;
-      width: 3px; height: 3px;
-      background: #fff;
-      border-radius: 50%;
-      pointer-events: none;
-      z-index: 2147483647;
-      will-change: transform;
-      transform: translate(calc(var(--cx, -300px) - 1.5px), calc(var(--cy, -300px) - 1.5px));
-      box-shadow: 0 0 6px #fff, 0 0 14px var(--accent-cool), 0 0 30px rgba(168,85,247,0.3);
-    }
-    .cursor-ring {
-      position: fixed;
-      top: 0; left: 0;
-      width: 26px; height: 26px;
-      border: 1px solid rgba(0,229,255,0.4);
-      border-radius: 50%;
-      pointer-events: none;
-      z-index: 2147483647;
-      will-change: transform;
-      transform: translate(calc(var(--rx, -300px) - 13px), calc(var(--ry, -300px) - 13px)) scale(1);
-      transition: transform 0ms, border-color 150ms var(--ease-snap), width 200ms var(--ease-spring), height 200ms var(--ease-spring);
-      animation: ringPulse 3s ease-in-out infinite;
-    }
-    .cursor-ring.hovering {
-      border-color: var(--accent-cool);
-      transform: translate(calc(var(--rx, -300px) - 13px), calc(var(--ry, -300px) - 13px)) scale(1.5);
-      animation-play-state: paused;
-      box-shadow: 0 0 16px rgba(0,229,255,0.25), 0 0 32px rgba(168,85,247,0.1);
-    }
-    @keyframes ringPulse {
-      0%,100% { opacity: 0.35; box-shadow: 0 0 0 0 rgba(0,229,255,0); }
-      50% { opacity: 0.85; box-shadow: 0 0 10px rgba(0,229,255,0.25), 0 0 20px rgba(168,85,247,0.1); }
     }
 
     /* ════════════════════════════════════════════════════════════════
@@ -920,7 +891,7 @@ window.phubTypeLabel = function (t) {
       inset: 0;
       pointer-events: none;
       z-index: 100;
-      background: radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,0.5) 100%);
+      background: radial-gradient(ellipse 100% 100% at 50% 15%, transparent 72%, rgba(0,0,0,0.28) 100%);
     }
 
     /* ── SESSION FULLSCREEN OVERLAY ── */
@@ -1289,7 +1260,7 @@ window.phubTypeLabel = function (t) {
       display: flex;
       align-items: center;
       justify-content: center;
-      cursor: none;
+      cursor: pointer;
       -webkit-user-select: none;
       user-select: none;
       transition: transform 240ms var(--ease-spring), background 180ms var(--ease-snap);
@@ -1324,7 +1295,7 @@ window.phubTypeLabel = function (t) {
       width: 15px;
       height: 15px;
       fill: none;
-      stroke: rgba(110,150,255,0.32);
+      stroke: rgba(170,195,255,0.78);
       stroke-width: 1.5;
       stroke-linecap: round;
       stroke-linejoin: round;
@@ -1332,13 +1303,15 @@ window.phubTypeLabel = function (t) {
       position: relative;
       z-index: 1;
     }
-    .bn-item:hover {
-      transform: translateY(-3px) scale(1.08);
-      background: rgba(0,229,255,0.07);
-    }
-    .bn-item:hover svg {
-      stroke: rgba(0,229,255,0.85);
-      filter: drop-shadow(0 0 5px rgba(0,229,255,0.6));
+    @media (hover: hover) {
+      .bn-item:hover {
+        transform: translateY(-3px) scale(1.08);
+        background: rgba(0,229,255,0.07);
+      }
+      .bn-item:hover svg {
+        stroke: rgba(0,229,255,0.85);
+        filter: drop-shadow(0 0 5px rgba(0,229,255,0.6));
+      }
     }
     .bn-item:active { transform: scale(0.93); }
 
@@ -1478,20 +1451,6 @@ window.phubTypeLabel = function (t) {
 
     /* ── PART 6: IMMERSION LAYER ── */
 
-    /* ── 01. CURSOR TRAIL ── */
-    .cursor-trail-dot {
-      position: fixed;
-      top: 0;
-      left: 0;
-      border-radius: 50%;
-      pointer-events: none;
-      z-index: 20000;
-      background: var(--accent-cool);
-      transition: background 400ms var(--ease-out);
-      will-change: transform;
-    }
-    .cursor-trail-dot.warm { background: var(--accent-warm); }
-
     /* ── 02. SECTION HEADER GLITCH ── */
     .section-header {
       position: relative;
@@ -1542,12 +1501,6 @@ window.phubTypeLabel = function (t) {
     }
     .section-header.glitching::after {
       animation: glitch-after 400ms steps(1) forwards;
-    }
-
-    /* ── 03. MUTE BUTTON ── */
-    #p6-mute-btn {
-      background: transparent;
-      border: none;
     }
 
     /* ── 05. HOLOGRAPHIC CARD SHEEN ── */
@@ -1717,7 +1670,6 @@ window.phubTypeLabel = function (t) {
       margin-top: var(--space-2);
       letter-spacing: 0.28em;
       text-transform: uppercase;
-      opacity: 0.7;
     }
 
     /* Stat grid */
@@ -1843,7 +1795,7 @@ window.phubTypeLabel = function (t) {
       color: var(--text-2);
       font: 500 12px var(--font-mono);
       text-align: left;
-      cursor: none;
+      cursor: pointer;
       letter-spacing: 0.06em;
       transition: all 150ms var(--ease-snap);
       opacity: 0;
@@ -1874,7 +1826,7 @@ window.phubTypeLabel = function (t) {
       border: none;
       color: var(--text-3);
       font: var(--text-lg) var(--font-mono);
-      cursor: none;
+      cursor: pointer;
       padding: 0;
       line-height: 1;
       transition: color 150ms var(--ease-snap);
@@ -1911,7 +1863,7 @@ window.phubTypeLabel = function (t) {
       border: none;
       color: var(--accent-cool);
       font: var(--text-xs) var(--font-mono);
-      cursor: none;
+      cursor: pointer;
       padding: 0;
       text-decoration: underline;
       text-underline-offset: 3px;
@@ -1923,7 +1875,7 @@ window.phubTypeLabel = function (t) {
       border: none;
       color: var(--text-3);
       font: var(--text-xs) var(--font-mono);
-      cursor: none;
+      cursor: pointer;
       padding: 0;
       margin-top: var(--space-3);
       display: block;
@@ -1991,7 +1943,8 @@ window.phubTypeLabel = function (t) {
       background: transparent;
       border: none;
       color: var(--text-3);
-      cursor: none;
+      cursor: pointer;
+      min-width: 44px;
       padding: 0;
       font-size: 14px;
       line-height: 1;
@@ -2023,7 +1976,7 @@ window.phubTypeLabel = function (t) {
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
       padding: var(--space-6) var(--space-5);
-      cursor: none;
+      cursor: pointer;
       
       box-shadow: var(--glow-card), inset 0 1px 0 rgba(100,180,255,0.13);
       transition: all 350ms var(--ease-out);
@@ -2126,7 +2079,7 @@ window.phubTypeLabel = function (t) {
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
       padding: var(--space-6) var(--space-5);
-      cursor: none;
+      cursor: pointer;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -2265,7 +2218,7 @@ window.phubTypeLabel = function (t) {
     .mq-retry-link {
       background: none; border: none;
       color: var(--text-2); font: var(--text-sm) var(--font-mono);
-      cursor: none; padding: 0;
+      cursor: pointer; padding: 0;
       transition: color 150ms var(--ease-snap);
     }
     .mq-retry-link:hover { color: var(--text-1); }
@@ -2340,7 +2293,7 @@ window.phubTypeLabel = function (t) {
     .mq-new-search-btn {
       background: none; border: none;
       color: var(--text-2); font: var(--text-sm) var(--font-mono);
-      cursor: none; margin-top: var(--space-3);
+      cursor: pointer; margin-top: var(--space-3);
       padding: var(--space-2) var(--space-4);
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
@@ -2421,7 +2374,7 @@ window.phubTypeLabel = function (t) {
       font: 500 11px var(--font-mono);
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      cursor: none;
+      cursor: pointer;
       transition: color 150ms var(--ease-snap);
       -webkit-user-select: none;
       user-select: none;
@@ -2493,7 +2446,7 @@ window.phubTypeLabel = function (t) {
       font: 500 10px var(--font-mono);
       letter-spacing: 0.1em;
       text-transform: uppercase;
-      cursor: none;
+      cursor: pointer;
       text-align: left;
       transition: background 120ms var(--ease-snap), color 120ms var(--ease-snap);
       -webkit-user-select: none;
@@ -2534,7 +2487,7 @@ window.phubTypeLabel = function (t) {
       color: var(--text-3);
       font: 500 12px var(--font-mono);
       padding: 5px 14px;
-      cursor: none;
+      cursor: pointer;
       text-transform: uppercase;
       letter-spacing: 0.14em;
       transition: all 200ms var(--ease-snap);
@@ -2809,7 +2762,7 @@ window.phubTypeLabel = function (t) {
       color: var(--text-3);
       font: 600 11px var(--font-mono);
       padding: 7px 18px;
-      cursor: none;
+      cursor: pointer;
       letter-spacing: 0.1em;
       transition: all 200ms var(--ease-snap);
       white-space: nowrap;
@@ -2828,7 +2781,7 @@ window.phubTypeLabel = function (t) {
       color: var(--accent-cool);
       font: 700 10px var(--font-mono);
       padding: 7px 14px;
-      cursor: none;
+      cursor: pointer;
       letter-spacing: 0.12em;
       transition: all 200ms var(--ease-snap);
       white-space: nowrap;
@@ -2922,7 +2875,7 @@ window.phubTypeLabel = function (t) {
       font: 400 14px var(--font-mono);
       padding: 11px 14px;
       outline: none;
-      cursor: none;
+      cursor: pointer;
       margin-bottom: 18px;
       appearance: none;
       -webkit-appearance: none;
@@ -2946,7 +2899,7 @@ window.phubTypeLabel = function (t) {
       color: var(--text-3);
       font: 600 10px var(--font-mono);
       padding: 5px 12px;
-      cursor: none;
+      cursor: pointer;
       transition: all 150ms var(--ease-snap);
       letter-spacing: 0.1em;
       text-transform: uppercase;
@@ -3111,7 +3064,7 @@ window.phubTypeLabel = function (t) {
       display: flex; align-items: center; gap: 10px;
       padding: 11px 14px; background: color-mix(in srgb, var(--surface-2) 92%, transparent);
       border: 1px solid var(--border); border-radius: var(--radius-sm);
-      cursor: none; transition: border-color 150ms, background 150ms;
+      cursor: pointer; transition: border-color 150ms, background 150ms;
       position: relative;
     }
     @supports not (background: color-mix(in srgb, red 50%, transparent)) {
@@ -3128,14 +3081,14 @@ window.phubTypeLabel = function (t) {
     }
     .social-video-check {
       width: 20px; height: 20px; border-radius: 5px; border: 1px solid var(--border);
-      background: transparent; cursor: none; flex-shrink: 0; display: flex;
+      background: transparent; cursor: pointer; flex-shrink: 0; display: flex;
       align-items: center; justify-content: center; font-size: 12px; color: var(--success);
       transition: all 150ms;
     }
     .social-video-check.done { background: rgba(0,255,136,0.12); border-color: var(--success); }
     .social-video-del {
       background: transparent; border: none; color: var(--text-3); font-size: 13px;
-      cursor: none; padding: 2px 4px; transition: color 150ms; flex-shrink: 0;
+      cursor: pointer; padding: 2px 4px; transition: color 150ms; flex-shrink: 0;
     }
     .social-video-del:hover { color: var(--danger); }
     .social-add-row {
@@ -3214,7 +3167,7 @@ window.phubTypeLabel = function (t) {
       display: inline-flex;
       align-items: center;
       gap: var(--space-2);
-      cursor: none;
+      cursor: pointer;
       transition: border-color 150ms;
     }
     .detail-personal-rating-btn:hover {
@@ -3249,7 +3202,7 @@ window.phubTypeLabel = function (t) {
       display: inline-flex; align-items: center; justify-content: center;
       background: none; border: none;
       color: var(--text-3); font-size: 15px;
-      width: 22px; height: 22px; cursor: none; flex-shrink: 0;
+      width: 22px; height: 22px; cursor: pointer; flex-shrink: 0;
       transition: color 150ms var(--ease-snap); line-height: 1; padding: 0;
     }
     .detail-tags-edit-btn:hover { color: var(--accent-cool); }
@@ -3264,7 +3217,7 @@ window.phubTypeLabel = function (t) {
       color: var(--text-2);
       font: 500 14px var(--font-mono);
       padding: 5px 12px;
-      cursor: none;
+      cursor: pointer;
       letter-spacing: 0.1em;
       text-transform: uppercase;
       transition: all 200ms var(--ease-snap);
@@ -3469,7 +3422,7 @@ window.phubTypeLabel = function (t) {
       letter-spacing: 0.08em;
       text-transform: uppercase;
       padding: 6px 10px;
-      cursor: none;
+      cursor: pointer;
       transition: all 140ms var(--ease-snap);
     }
     .detail-bulk-select-btn:hover {
@@ -3483,7 +3436,7 @@ window.phubTypeLabel = function (t) {
       color: var(--text-3);
       font: 500 12px var(--font-mono);
       padding: var(--space-2) var(--space-3);
-      cursor: none;
+      cursor: pointer;
       transition: all 150ms var(--ease-snap);
       margin-bottom: -1px;
       letter-spacing: 0.04em;
@@ -3507,7 +3460,7 @@ window.phubTypeLabel = function (t) {
       align-items: center;
       justify-content: space-between;
       padding: var(--space-3) var(--space-4);
-      cursor: none;
+      cursor: pointer;
       background: var(--surface);
       transition: background 150ms var(--ease-snap);
     }
@@ -3597,7 +3550,7 @@ window.phubTypeLabel = function (t) {
       justify-content: center;
       position: relative;
       overflow: hidden;
-      cursor: none;
+      cursor: pointer;
       transition: border-color 180ms var(--ease-snap), background 180ms var(--ease-snap), transform 180ms var(--ease-spring), box-shadow 180ms var(--ease-snap);
       -webkit-user-select: none;
       user-select: none;
@@ -3680,7 +3633,7 @@ window.phubTypeLabel = function (t) {
       -webkit-appearance: none;
       appearance: none;
       color: var(--text-3);
-      cursor: none;
+      cursor: pointer;
       padding: 0;
       opacity: 0;
       transition: opacity 100ms;
@@ -3700,7 +3653,7 @@ window.phubTypeLabel = function (t) {
       100% { background: var(--accent-cool-dim); }
     }
     /* Select mode ring */
-    .ep-tile.select-mode { cursor: none; }
+    .ep-tile.select-mode { cursor: pointer; }
     .ep-tile.tile-selected {
       border-color: var(--accent-warm);
       box-shadow: inset 0 0 0 2px var(--accent-warm);
@@ -3917,7 +3870,7 @@ window.phubTypeLabel = function (t) {
       font: var(--text-xs) var(--font-mono);
       padding: var(--space-2) var(--space-2);
       outline: none;
-      cursor: none;
+      cursor: pointer;
       transition: border-color 150ms var(--ease-snap);
       appearance: none;
       -webkit-appearance: none;
@@ -3969,7 +3922,7 @@ window.phubTypeLabel = function (t) {
       color: var(--text-3);
       font: 500 12px var(--font-mono);
       padding: 5px 12px;
-      cursor: none;
+      cursor: pointer;
       white-space: nowrap;
       letter-spacing: 0.08em;
       text-transform: uppercase;
@@ -3987,7 +3940,7 @@ window.phubTypeLabel = function (t) {
       align-items: center;
       gap: var(--space-3);
       padding: var(--space-3) 0;
-      cursor: none;
+      cursor: pointer;
       border-top: 1px solid var(--border);
       margin-top: var(--space-4);
       -webkit-user-select: none;
@@ -4068,7 +4021,7 @@ window.phubTypeLabel = function (t) {
       color: var(--text-2);
       font: var(--text-xs) var(--font-mono);
       padding: 3px var(--space-3);
-      cursor: none;
+      cursor: pointer;
       text-transform: uppercase;
       letter-spacing: 0.07em;
       transition: all 150ms var(--ease-snap);
@@ -4098,7 +4051,7 @@ window.phubTypeLabel = function (t) {
       gap: var(--space-3);
       padding: var(--space-2) var(--space-3);
       border-left: 2px solid transparent;
-      cursor: none;
+      cursor: pointer;
       transition: background 100ms var(--ease-snap), border-color 100ms var(--ease-snap);
       opacity: 0;
       transform: translateX(-8px);
@@ -4400,7 +4353,7 @@ window.phubTypeLabel = function (t) {
       align-items: center;
       gap: var(--space-3);
       padding: var(--space-2) 0;
-      cursor: none;
+      cursor: pointer;
       -webkit-user-select: none;
       user-select: none;
     }
@@ -4487,10 +4440,10 @@ window.phubTypeLabel = function (t) {
     .modal-input.field-error { border-color: rgba(255,59,107,0.5); }
     .modal-field-error { font: 400 13px var(--font-mono); color: var(--danger); margin-top: calc(-1 * var(--space-3)); margin-bottom: var(--space-3); display: none; }
     .modal-field-error.visible { display: block; }
-    .modal-select { width: 100%; background: rgba(0,229,255,0.03); border: 1px solid rgba(100,160,255,0.14); border-radius: var(--radius-sm); color: var(--text-1); font: 400 13px var(--font-ui); padding: 10px var(--space-3); outline: none; cursor: none; margin-bottom: var(--space-4); appearance: none; -webkit-appearance: none; transition: all 200ms var(--ease-snap); }
+    .modal-select { width: 100%; background: rgba(0,229,255,0.03); border: 1px solid rgba(100,160,255,0.14); border-radius: var(--radius-sm); color: var(--text-1); font: 400 13px var(--font-ui); padding: 10px var(--space-3); outline: none; cursor: pointer; margin-bottom: var(--space-4); appearance: none; -webkit-appearance: none; transition: all 200ms var(--ease-snap); }
     .modal-select:focus { border-color: rgba(0,200,255,0.35); }
     .modal-mood-grid { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
-    .modal-mood-toggle { background: rgba(255,255,255,0.03); border: 1px solid rgba(100,160,255,0.15); border-radius: var(--radius-pill); color: var(--text-3); font: 500 14px var(--font-mono); padding: 5px 14px; cursor: none; letter-spacing: 0.1em; text-transform: uppercase; transition: all 200ms var(--ease-snap); }
+    .modal-mood-toggle { background: rgba(255,255,255,0.03); border: 1px solid rgba(100,160,255,0.15); border-radius: var(--radius-pill); color: var(--text-3); font: 500 14px var(--font-mono); padding: 5px 14px; cursor: pointer; letter-spacing: 0.1em; text-transform: uppercase; transition: all 200ms var(--ease-snap); }
     .modal-mood-toggle:hover { border-color: rgba(255,255,255,0.14); color: var(--text-1); }
     .modal-mood-toggle.active { background: rgba(0,200,255,0.08); border-color: rgba(0,200,255,0.35); color: var(--accent-cool); }
     .modal-footer { display: flex; gap: var(--space-3); justify-content: flex-end; margin-top: var(--space-2); }
@@ -4693,7 +4646,7 @@ window.phubTypeLabel = function (t) {
       border-radius: var(--radius-sm);
       color: var(--text-2);
       font: 500 11px var(--font-mono);
-      text-align: left; cursor: none;
+      text-align: left; cursor: pointer;
       opacity: 0; transform: translateX(-10px);
       transition: all 200ms var(--ease-snap);
       letter-spacing: 0.08em;
@@ -4720,7 +4673,7 @@ window.phubTypeLabel = function (t) {
       color: var(--text-3);
       font: 600 11px var(--font-mono);
       padding: 8px 20px;
-      cursor: none;
+      cursor: pointer;
       text-transform: uppercase;
       letter-spacing: 0.14em;
       transition: all 250ms var(--ease-snap);
@@ -4784,7 +4737,7 @@ window.phubTypeLabel = function (t) {
       color: var(--text-2);
       font: 600 12px var(--font-mono);
       padding: 6px 16px;
-      cursor: none;
+      cursor: pointer;
       text-transform: uppercase;
       letter-spacing: 0.14em;
       transition: all 250ms;
@@ -5011,7 +4964,7 @@ window.phubTypeLabel = function (t) {
       -webkit-appearance: none;
       appearance: none;
       color: var(--text-3);
-      cursor: none;
+      cursor: pointer;
       padding: 0;
       opacity: 0;
       transition: opacity 100ms;
@@ -5080,7 +5033,7 @@ window.phubTypeLabel = function (t) {
       border: none;
       color: rgba(180,190,220,0.55);
       font-size: 14px;
-      cursor: none;
+      cursor: pointer;
       padding: 4px;
       transition: color 100ms, transform 100ms;
       line-height: 1;
@@ -5857,7 +5810,7 @@ window.phubTypeLabel = function (t) {
     border-left: 3px solid var(--accent-cool);
     border-radius: var(--radius-sm);
     padding: 6px 8px;
-    cursor: none;
+    cursor: pointer;
     transition: border-color 200ms var(--ease-snap), background 200ms var(--ease-snap);
     position: relative;
   }
@@ -5911,7 +5864,7 @@ window.phubTypeLabel = function (t) {
     font: 700 13px var(--font-mono);
     letter-spacing: 0.15em;
     text-transform: uppercase;
-    cursor: none;
+    cursor: pointer;
     transition: all 200ms var(--ease-snap);
   }
   .what-now-btn:hover {
@@ -5932,7 +5885,7 @@ window.phubTypeLabel = function (t) {
     border-radius: 10px;
     color: var(--text-2);
     font: 700 12px var(--font-mono);
-    cursor: none;
+    cursor: pointer;
     transition: all 160ms var(--ease-snap);
     text-align: center;
   }
@@ -5948,7 +5901,7 @@ window.phubTypeLabel = function (t) {
     border: 1px solid rgba(0,229,255,0.2);
     border-radius: 10px;
     margin-top: 8px;
-    cursor: none;
+    cursor: pointer;
     transition: all 160ms var(--ease-snap);
   }
   .what-now-result:hover {
@@ -6022,7 +5975,7 @@ window.phubTypeLabel = function (t) {
     border-radius: 10px;
     color: var(--text-2);
     font: 700 18px var(--font-mono);
-    cursor: none;
+    cursor: pointer;
     transition: all 160ms var(--ease-snap);
     text-align: center;
     position: relative;
@@ -6063,7 +6016,7 @@ window.phubTypeLabel = function (t) {
     font: 600 10px var(--font-mono);
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    cursor: none;
+    cursor: pointer;
     padding: 6px 0;
     transition: color 150ms;
   }
@@ -6141,7 +6094,7 @@ window.phubTypeLabel = function (t) {
     padding: 8px 12px;
     outline: none;
     transition: border-color 200ms var(--ease-snap);
-    cursor: none;
+    cursor: pointer;
   }
   .sched-modal-input:focus { border-color: var(--accent-cool); box-shadow: 0 0 0 3px rgba(0,229,255,0.06); }
   .sched-modal-input::placeholder { color: var(--text-3); }
@@ -6156,7 +6109,7 @@ window.phubTypeLabel = function (t) {
     letter-spacing: 0.1em;
     text-transform: uppercase;
     padding: 10px 20px;
-    cursor: none;
+    cursor: pointer;
     transition: opacity 200ms;
   }
   .sched-modal-save:hover { opacity: 0.85; }
@@ -6167,7 +6120,7 @@ window.phubTypeLabel = function (t) {
     border-radius: var(--radius-pill);
     font: 600 11px var(--font-mono);
     padding: 10px 16px;
-    cursor: none;
+    cursor: pointer;
     transition: all 150ms;
   }
   .sched-modal-cancel:hover { border-color: var(--danger); color: var(--danger); }
@@ -6196,7 +6149,7 @@ window.phubTypeLabel = function (t) {
   .sched-entry-eps  { color: var(--accent-warm); flex: 1; }
   .sched-entry-del  {
     background: transparent; border: none; color: var(--text-3);
-    cursor: none; font-size: 13px; padding: 0 2px;
+    cursor: pointer; font-size: 13px; padding: 0 2px;
     transition: color 150ms;
   }
   .sched-entry-del:hover { color: var(--danger); }
@@ -6208,7 +6161,7 @@ window.phubTypeLabel = function (t) {
     border-radius: var(--radius-sm);
     color: var(--text-3);
     padding: 6px 12px;
-    cursor: none;
+    cursor: pointer;
     text-transform: uppercase;
     letter-spacing: 0.1em;
     width: 100%;
@@ -6225,18 +6178,7 @@ window.phubTypeLabel = function (t) {
   .detail-stat-grid-3col { grid-template-columns: repeat(3, 1fr); }
   .detail-stat-grid-2col { grid-template-columns: repeat(2, 1fr); }
 
-  /* Restore cursors on touch devices — custom cursor doesn't work on touch */
   @media (hover: none), (pointer: coarse) {
-    /* Hide custom cursor elements */
-    .cursor-dot, .cursor-ring, .cursor-trail-dot { display: none !important; }
-
-    /* Restore default cursors */
-    *, *::before, *::after { cursor: auto !important; }
-    a, button, [role=button], .bn-item, .card,
-    input, select, textarea, label,
-    .btn-primary, .btn-ghost, .btn-danger,
-    [onclick], [data-section], [data-tab] { cursor: pointer !important; }
-
     /* Ensure minimum touch target sizes */
     .bn-item { min-width: 44px; min-height: 44px; }
     .btn-primary, .btn-ghost, .btn-danger { min-height: 44px; }
@@ -6268,7 +6210,7 @@ window.phubTypeLabel = function (t) {
     .hn-bn-sep { flex-shrink: 0; }
 
     /* Stat cards: 2-column on mobile */
-    .dash-stats-grid { grid-template-columns: repeat(2, 1fr) !important; }
+    .dash-stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 10px !important; }
 
     /* Dashboard nav cards: 2 columns on mobile, text wraps properly */
     .dash-nav-grid { grid-template-columns: repeat(2, 1fr) !important; gap: var(--space-3) !important; }
@@ -6300,7 +6242,8 @@ window.phubTypeLabel = function (t) {
     }
 
     /* Detail hero: stack on mobile */
-    .detail-hero { grid-template-columns: 1fr !important; }
+    .detail-hero { grid-template-columns: minmax(0, 1fr) !important; }
+    .sched-entry-row { flex-wrap: wrap; }
 
     /* app-main padding: less horizontal padding on small screens */
     #app-main { padding: 20px 16px 100px; }
@@ -6700,10 +6643,6 @@ window.phubTypeLabel = function (t) {
 </head>
 <body>
 
-<!-- ═══ CUSTOM CURSOR ═══ -->
-  <div class="cursor-dot"  id="cursor-dot"></div>
-  <div class="cursor-ring" id="cursor-ring"></div>
-
   <!-- ═══ HEX-GRID — polygon soup generated by JS ═══ -->
   <svg id="hex-grid" xmlns="http://www.w3.org/2000/svg"></svg>
 
@@ -6720,7 +6659,7 @@ window.phubTypeLabel = function (t) {
     <div class="session-overlay-corner br"></div>
     <div class="session-overlay-shell">
       <div class="session-overlay-top">
-        <div class="session-init-label">// PROC//HUB SESSION ACTIVE //</div>
+        <div class="session-init-label">// RAVEL//BREAKS SESSION ACTIVE //</div>
       </div>
       <div class="session-overlay-main">
         <div class="session-overlay-copy">
@@ -6778,7 +6717,7 @@ window.phubTypeLabel = function (t) {
   </script>
 
   <!-- ═══ APP SHELL ═══ -->
-  <!-- Budget/mute container kept for JS compatibility, visually hidden -->
+  <!-- Budget container kept for JS compatibility, visually hidden -->
   <div id="sidebar-budget" style="display:none;">
     <div class="sidebar-budget-bar-fill" id="sb-bar-fill"></div>
     <div class="sidebar-budget-text" id="sb-bar-text">— / —</div>
@@ -6842,6 +6781,7 @@ window.phubTypeLabel = function (t) {
      STORAGE KEYS
   ───────────────────────────────────────────────────────────────── */
   const KEYS = {
+    gate:       'phub_gate_v1',
     library:    'phub_library',
     tasks:      'phub_tasks',
     log:        'phub_log',
@@ -6985,6 +6925,9 @@ window.phubTypeLabel = function (t) {
                .replace(/[^a-z0-9-]/g, '')
            + '-' + Date.now() + rand
   }
+
+  // Log times are saved as local time with a Z at the end, so the Z is dropped before reading them.
+  window.phubLogDate = function(ts) { return new Date(String(ts).replace(/Z$/, '')) }
 
   function logEvent(text) {
     const log = loadData(KEYS.log, [])
@@ -7333,7 +7276,7 @@ window.phubTypeLabel = function (t) {
     // A new visitor starts with an empty library
     if (!localStorage.getItem(KEYS.library)) {
       saveData(KEYS.library, [])
-      logEvent('System initialized — welcome to PROC//HUB')
+      logEvent('System initialized — welcome to RAVEL//BREAKS')
     }
 
     // Migration: clean up lastActivityAt from items that have never been watched
@@ -7553,7 +7496,7 @@ window.phubTypeLabel = function (t) {
     const sectionNavMap = { detail: 'library' }
     const target = sectionNavMap[section] || section
 
-    // Only select .bn-item elements that have a data-section attribute (exclude mute button, etc.)
+    // Only select .bn-item elements that have a data-section attribute (exclude settings and others)
     const items = document.querySelectorAll('.bn-item[data-section]')
 
     items.forEach(el => {
@@ -7664,6 +7607,12 @@ window.phubTypeLabel = function (t) {
   /* ─────────────────────────────────────────────────────────────────
      PART 2: DASHBOARD — renderDashboard()
   ───────────────────────────────────────────────────────────────── */
+  // What the entries of a library are made of.
+  function partWord(library) {
+    const kinds = new Set(library.map(i => ['manga','manhwa','novel','lightnovel','webnovel','book'].includes(i.type) ? 'chapters' : i.type === 'social' ? 'videos' : 'episodes'))
+    return kinds.size > 1 ? 'parts' : [...kinds][0] || 'episodes'
+  }
+
   function renderDashboard() {
     fixSocialStatuses()
     const main    = document.getElementById('app-main')
@@ -7695,6 +7644,8 @@ window.phubTypeLabel = function (t) {
       greetText = `${timeGreeting} — ${totalScheduled} thing${totalScheduled > 1 ? 's' : ''} on deck today.`
     } else if (_streak >= 3) {
       greetText = `${timeGreeting} — ${_streak}-day streak. Don't break it.`
+    } else if (hour < 6) {
+      greetText = 'Still up? Nothing is scheduled.'
     } else if (hour < 12) {
       greetText = `Good morning — nothing scheduled. Productive day or tactical avoidance?`
     } else {
@@ -7806,8 +7757,8 @@ window.phubTypeLabel = function (t) {
 
     // [BLOCK 1] Greeting
     const b1 = makeBlock()
-    b1.style.paddingTop = '28px'
     b1.innerHTML = `
+      <div class="app-brand">${APP_LOGO}<b>Breaks</b></div>
       <div class="dash-greeting">${greetText}</div>
       <div class="dash-date" style="display:flex;align-items:center;gap:12px;">
         <span>${dateStr}</span>
@@ -7820,17 +7771,17 @@ window.phubTypeLabel = function (t) {
       <div class="dash-stats-grid">
         <div class="stat-card">
           <div class="stat-card-number" id="stat-0" data-target="${totalItems}">0</div>
-          <div style="font:500 11px var(--font-mono);color:var(--text-3);letter-spacing:0.08em;margin-top:-4px;margin-bottom:2px;">${totalEpsInLib} entries total</div>
+          <div style="font:500 11px var(--font-mono);color:var(--text-3);letter-spacing:0.08em;margin-top:-4px;margin-bottom:2px;">${totalEpsInLib} ${partWord(library)} in all</div>
           <div class="stat-card-label">In Library</div>
         </div>
         <div class="stat-card">
           <div class="stat-card-number" id="stat-2" data-target="${totalComplete}">0</div>
-          <div style="font:500 11px var(--font-mono);color:var(--text-3);letter-spacing:0.08em;margin-top:-4px;margin-bottom:2px;">${totalEpsDone} entries done</div>
+          <div style="font:500 11px var(--font-mono);color:var(--text-3);letter-spacing:0.08em;margin-top:-4px;margin-bottom:2px;">${totalEpsDone} ${partWord(library)} done</div>
           <div class="stat-card-label">Completed</div>
         </div>
         <div class="stat-card">
           <div class="stat-card-number" id="stat-3">${library.filter(i=>i.status==='watching').length}</div>
-          <div style="font:500 11px var(--font-mono);color:var(--text-3);letter-spacing:0.08em;margin-top:-4px;margin-bottom:2px;">${totalComplete} finished</div>
+          <div style="font:500 11px var(--font-mono);color:var(--text-3);letter-spacing:0.08em;margin-top:-4px;margin-bottom:2px;">${totalEpsInLib - totalEpsDone} left to watch</div>
           <div class="stat-card-label">Watching</div>
         </div>
       </div>`
@@ -7867,7 +7818,7 @@ window.phubTypeLabel = function (t) {
       var missedHdr = document.createElement('div')
       missedHdr.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--space-3);'
       missedHdr.innerHTML = '<div style="font:700 11px var(--font-mono);color:var(--danger);letter-spacing:0.12em;">⚠ MISSED SCHEDULE · ' + missed.length + ' EPISODE' + (missed.length > 1 ? 'S' : '') + '</div>' +
-        '<button id="dash-clear-missed" style="background:transparent;border:1px solid var(--border);color:var(--text-3);font:600 10px var(--font-mono);padding:3px 10px;border-radius:var(--radius-pill);cursor:none;transition:color 150ms,border-color 150ms;">CLEAR ALL</button>'
+        '<button id="dash-clear-missed" style="background:transparent;border:1px solid var(--border);color:var(--text-3);font:600 10px var(--font-mono);padding:3px 10px;border-radius:var(--radius-pill);cursor:pointer;transition:color 150ms,border-color 150ms;">CLEAR ALL</button>'
       missedFrag.appendChild(missedHdr)
       var missedList = document.createElement('div')
       missedList.style.cssText = 'display:flex;flex-direction:column;gap:6px;'
@@ -7875,7 +7826,7 @@ window.phubTypeLabel = function (t) {
         var _dago = Math.round((new Date(localDateStr()) - new Date(m.dateKey+'T00:00:00')) / 86400000)
         var _dagoStr = _dago === 1 ? 'yesterday' : (_dago + 'd ago')
         var row = document.createElement('div')
-        row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--surface-2);border:1px solid rgba(255,59,107,0.2);border-radius:var(--radius-sm);cursor:none;transition:background 150ms;'
+        row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--surface-2);border:1px solid rgba(255,59,107,0.2);border-radius:var(--radius-sm);cursor:pointer;transition:background 150ms;'
         row.innerHTML = '<span style="font:600 10px var(--font-mono);color:var(--danger);min-width:60px;">' + _dagoStr + '</span>' +
           '<span style="font:600 12px var(--font-mono);color:var(--text-1);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + m.entry.title + '</span>' +
           (m.entry.eps ? '<span style="font:700 10px var(--font-mono);color:var(--accent-warm);background:rgba(255,96,64,0.1);padding:1px 6px;border-radius:4px;">' + m.entry.eps + '</span>' : '')
@@ -7911,6 +7862,7 @@ window.phubTypeLabel = function (t) {
 
     // [BLOCK 3] Next mission
     const b3 = makeBlock()
+    b3.id = 'dash-show-block'
     if (mission) {
       const _mc       = phubCounts(mission)
       const remaining = _mc.isSocial ? 0 : _mc.left          // a channel has no "next episode" line
@@ -7942,7 +7894,7 @@ window.phubTypeLabel = function (t) {
         }
       }
       b3.innerHTML = `
-        <div class="next-mission-card" style="cursor:none;" onclick="if(!event.target.closest('button'))navigateTo('detail','${mission.id}')">
+        <div class="next-mission-card" style="cursor:pointer;" onclick="if(!event.target.closest('button'))navigateTo('detail','${mission.id}')">
           <div style="flex:1;min-width:0;">
             <div class="next-mission-label">${missionIsSuggested ? 'SUGGESTED · Nothing scheduled' : 'Next Mission · ' + today}</div>
             <div class="next-mission-title">${mission.title}</div>
@@ -7960,7 +7912,7 @@ window.phubTypeLabel = function (t) {
                 : ''
             }
           </div>
-          <button class="btn-primary" onclick="navigateTo('detail','${mission.id}')">OPEN FILE →</button>
+          <button class="btn-primary" onclick="navigateTo('detail','${mission.id}')">OPEN →</button>
         </div>`
     } else {
       b3.innerHTML = `
@@ -7982,7 +7934,7 @@ window.phubTypeLabel = function (t) {
     b4.innerHTML = `
       <div class="dash-two-col">
         <div class="card" id="mood-widget-card">
-          <div class="mood-widget-header">Mood Engine</div>
+          <div class="mood-widget-header">Pick by mood</div>
           <div id="mood-widget-body"></div>
         </div>
         <div class="card" id="dash-budget-card">
@@ -7997,9 +7949,9 @@ window.phubTypeLabel = function (t) {
         icon:`<svg width="24" height="24" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><ellipse cx="8" cy="3.5" rx="5" ry="1.5"/><path d="M3 3.5v2.5c0 .83 2.24 1.5 5 1.5s5-.67 5-1.5V3.5"/><path d="M3 6v2.5c0 .83 2.24 1.5 5 1.5s5-.67 5-1.5V6"/><path d="M3 8.5V11c0 .83 2.24 1.5 5 1.5s5-.67 5-1.5V8.5"/></svg>` },
       { section:'moodqueue',  name:'Mood Queue',  desc:'Algorithmic watching recommendations',
         icon:`<svg width="24" height="24" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 8.5h1.5l2-5 2.5 9 2-7 2 5 1.5-3.5H15"/></svg>` },
-      { section:'overview',   name:'Overview',    desc:'Full operations manifest',
+      { section:'overview',   name:'Overview',    desc:'Your week and everything in your library',
         icon:`<svg width="24" height="24" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6.5"/><circle cx="8" cy="8" r="3"/><line x1="8" y1="8" x2="11.8" y2="4.2"/></svg>` },
-      { section:'graveyard',  name:'Graveyard',   desc:'What you started and stopped',
+      { section:'graveyard',  name:'Dropped',     desc:'What you started and stopped',
         icon:`<svg width="24" height="24" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 14V8.5a3.5 3.5 0 0 1 7 0V14"/><line x1="2" y1="14" x2="14" y2="14"/><line x1="8" y1="5" x2="8" y2="9"/><line x1="6" y1="7" x2="10" y2="7"/></svg>` },
       { section:'sessionlog', name:'Session Log',  desc:'Your actual procrastination history',
         icon:`<svg width="24" height="24" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6.5"/><polyline points="8,4.5 8,8 10.5,10.5"/></svg>` }
@@ -8150,7 +8102,7 @@ window.phubTypeLabel = function (t) {
         const _lastMoodDef = MOOD_DEFS.find(m => m.key === _lastMoodKey)
         if (_lastMoodDef) {
           const quickBtn = document.createElement('button')
-          quickBtn.style.cssText = 'width:100%;padding:6px 12px;background:var(--accent-cool-dim);border:1px solid rgba(0,229,255,0.3);border-radius:var(--radius-pill);color:var(--accent-cool);font:600 10px var(--font-mono);letter-spacing:0.1em;text-transform:uppercase;cursor:none;margin-bottom:8px;transition:all 150ms;'
+          quickBtn.style.cssText = 'width:100%;padding:6px 12px;background:var(--accent-cool-dim);border:1px solid rgba(0,229,255,0.3);border-radius:var(--radius-pill);color:var(--accent-cool);font:600 10px var(--font-mono);letter-spacing:0.1em;text-transform:uppercase;cursor:pointer;margin-bottom:8px;transition:all 150ms;'
           quickBtn.textContent = '↻ Again: ' + _lastMoodDef.label
           quickBtn.addEventListener('click', () => setMoodWidgetState(container, 'result', _lastMoodKey, []))
           wrap.appendChild(quickBtn)
@@ -8192,13 +8144,13 @@ window.phubTypeLabel = function (t) {
         const remaining = _rc.left
         const unit      = _rc.isSocial ? 'video' + (remaining === 1 ? '' : 's') : (phubIsRead(result.type)) ? 'ch' : 'ep'
         wrap.innerHTML = `
-          <div class="mood-result-card" style="cursor:none;" onclick="if(!event.target.closest('button'))navigateTo('detail','${result.id}')">
+          <div class="mood-result-card" style="cursor:pointer;" onclick="if(!event.target.closest('button'))navigateTo('detail','${result.id}')">
             <span class="badge" data-type="${result.type}">${phubTypeLabel(result.type)}</span>
             <div class="mood-result-title">${result.title}</div>
             <div class="mood-result-remaining">${remaining} ${unit} remaining</div>
             <div class="mood-result-actions">
               <button class="btn-ghost" style="font-size:var(--text-xs);padding:4px 10px;"
-                onclick="navigateTo('detail','${result.id}')">Open File →</button>
+                onclick="navigateTo('detail','${result.id}')">Open →</button>
               <button class="mood-link" id="mw-retry">Try again →</button>
             </div>
           </div>
@@ -8277,10 +8229,10 @@ window.phubTypeLabel = function (t) {
             style="transition:stroke-dashoffset 800ms cubic-bezier(0.16,1,0.3,1),stroke 400ms cubic-bezier(0.16,1,0.3,1)"/>
           <!-- Center text -->
           <text x="${CX}" y="${CY - 8}" class="budget-arc-center"
-            font-family="'Courier New',monospace" font-size="26" fill="var(--text-1)" font-weight="700"
+            style="font-family:var(--font-mono)" font-size="26" fill="var(--text-1)" font-weight="700"
             id="dash-arc-used-label">${usedLabel}</text>
           <text x="${CX}" y="${CY + 12}" class="budget-arc-center"
-            font-family="'Courier New',monospace" font-size="14" fill="var(--text-3)"
+            style="font-family:var(--font-mono)" font-size="14" fill="var(--text-3)"
             id="dash-arc-total-label">of ${totalHrs}h today</text>
         </svg>
         <div class="budget-below">
@@ -8389,7 +8341,7 @@ window.phubTypeLabel = function (t) {
       if (el0 && el0.closest('.stat-card')) {
         var card = el0.closest('.stat-card')
         card.innerHTML = `<div class="stat-card-number" id="stat-0">${totalItems}</div>` +
-                         `<div style="font:500 11px var(--font-mono);color:var(--text-3);letter-spacing:0.08em;margin-top:-4px;margin-bottom:2px;">${totalEpsInLib} entries total</div>` +
+                         `<div style="font:500 11px var(--font-mono);color:var(--text-3);letter-spacing:0.08em;margin-top:-4px;margin-bottom:2px;">${totalEpsInLib} ${partWord(library)} in all</div>` +
                          `<div class="stat-card-label">In Library</div>`
       }
 
@@ -8397,7 +8349,7 @@ window.phubTypeLabel = function (t) {
       if (el2 && el2.closest('.stat-card')) {
         var card2 = el2.closest('.stat-card')
         card2.innerHTML = `<div class="stat-card-number" id="stat-2" data-target="${totalComplete}">${totalComplete}</div>` +
-                          `<div style="font:500 11px var(--font-mono);color:var(--text-3);letter-spacing:0.08em;margin-top:-4px;margin-bottom:2px;">${totalEpsDone} entries done</div>` +
+                          `<div style="font:500 11px var(--font-mono);color:var(--text-3);letter-spacing:0.08em;margin-top:-4px;margin-bottom:2px;">${totalEpsDone} ${partWord(library)} done</div>` +
                           `<div class="stat-card-label">Completed</div>`
       }
 
@@ -8405,7 +8357,7 @@ window.phubTypeLabel = function (t) {
       if (el3 && el3.closest('.stat-card')) {
         var card3 = el3.closest('.stat-card')
         card3.innerHTML = `<div class="stat-card-number" id="stat-3">${nowWatching}</div>` +
-                          `<div style="font:500 11px var(--font-mono);color:var(--text-3);letter-spacing:0.08em;margin-top:-4px;margin-bottom:2px;">${totalComplete} finished</div>` +
+                          `<div style="font:500 11px var(--font-mono);color:var(--text-3);letter-spacing:0.08em;margin-top:-4px;margin-bottom:2px;">${totalEpsInLib - totalEpsDone} left to watch</div>` +
                           `<div class="stat-card-label">Watching</div>`
       }
 
@@ -8424,7 +8376,7 @@ window.phubTypeLabel = function (t) {
             top2.map(function(item) {
               var pct2 = Math.round((item.timerMinutes / maxMins2) * 100)
               var ac2 = (item.themeStyles && item.themeStyles['--accent-cool']) ? item.themeStyles['--accent-cool'] : 'var(--accent-cool)'
-              return '<div style="cursor:none;" onclick="navigateTo(\'detail\',\'' + item.id + '\')">' +
+              return '<div style="cursor:pointer;" onclick="navigateTo(\'detail\',\'' + item.id + '\')">' +
                 '<div style="display:flex;justify-content:space-between;margin-bottom:3px;">' +
                   '<span style="font:600 11px var(--font-mono);color:var(--text-1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:70%;">' + item.title + '</span>' +
                   '<span style="font:600 11px var(--font-mono);color:' + ac2 + ';">' + fmtMins(item.timerMinutes) + '</span>' +
@@ -8467,7 +8419,7 @@ window.phubTypeLabel = function (t) {
     // Section header
     const header = document.createElement('div')
     header.className   = 'section-header'
-    header.textContent = 'MOOD ENGINE // RECOMMENDATION SYSTEM'
+    header.textContent = 'PICK BY MOOD'
     main.appendChild(header)
 
     // Mood picker grid
@@ -8545,14 +8497,14 @@ window.phubTypeLabel = function (t) {
       const CIRC2 = 2 * Math.PI * R2
 
       wrap.innerHTML = `
-        <div class="mq-result-card" style="cursor:none;" onclick="if(!event.target.closest('button'))navigateTo('detail','${result.id}')">
+        <div class="mq-result-card" style="cursor:pointer;" onclick="if(!event.target.closest('button'))navigateTo('detail','${result.id}')">
           <div class="mq-result-left">
             <span class="badge" data-type="${result.type}">${phubTypeLabel(result.type)}</span>
             <div class="mq-result-title">${result.title}</div>
             <div class="mq-result-rating">${ratingStr}</div>
             <div class="mq-result-tags">${tagsHTML}</div>
             <div class="mq-result-actions">
-              <button class="btn-primary" onclick="navigateTo('detail','${result.id}')">OPEN FILE</button>
+              <button class="btn-primary" onclick="navigateTo('detail','${result.id}')">OPEN</button>
               <button class="mq-retry-link" id="mq-retry-btn">Not feeling it →</button>
               <span class="mq-suggestion-counter">Suggestion ${suggestionN} of ${totalMatches}</span>
             </div>
@@ -8615,7 +8567,7 @@ window.phubTypeLabel = function (t) {
           const _ic  = phubCounts(i)
           const unit = _ic.isSocial ? 'video' + (_ic.left === 1 ? '' : 's') : (phubIsRead(i.type)) ? 'ch' : 'ep'
           const rem  = _ic.left
-          return `<div class="mq-history-item" style="cursor:none;" onclick="navigateTo('detail','${i.id}')">
+          return `<div class="mq-history-item" style="cursor:pointer;" onclick="navigateTo('detail','${i.id}')">
             <span class="badge" data-type="${i.type}">${phubTypeLabel(i.type)}</span>
             <span class="mq-history-title">${i.title}</span>
             <span class="mq-history-time">${rem} ${unit} left</span>
@@ -8749,8 +8701,8 @@ window.phubTypeLabel = function (t) {
     row1.className = 'lib-topbar-row1'
     row1.innerHTML =
       '<div class="lib-topbar-row1-left">' +
-        '<div class="section-header" style="margin-bottom:0;padding-bottom:0;border-bottom:none;">CONTENT MATRIX</div>' +
-        '<span class="lib-count-badge" id="lib-file-count">[' + library.filter(function(i){return i.status!=='graveyard' && i.status!=='on-hold'}).length + ' FILES]</span>' +
+        '<div class="section-header" style="margin-bottom:0;padding-bottom:0;border-bottom:none;">LIBRARY</div>' +
+        '<span class="lib-count-badge" id="lib-file-count">[' + library.filter(function(i){return i.status!=='graveyard' && i.status!=='on-hold'}).length + ' TITLES]</span>' +
       '</div>' +
       '<div class="lib-topbar-row1-actions">' +
         '<button type="button" class="btn-ghost" id="lib-settings-btn" style="font-size:var(--text-xs);">Settings</button>' +
@@ -8763,7 +8715,7 @@ window.phubTypeLabel = function (t) {
             '</button>' +
           '</div>' +
         '</div>' +
-        '<button type="button" class="btn-ghost" id="lib-new-btn" style="font-size:var(--text-xs);">+ New Content</button>' +
+        '<button type="button" class="btn-ghost" id="lib-new-btn" style="font-size:var(--text-xs);">+ Add a title</button>' +
       '</div>'
     topbar.appendChild(row1)
 
@@ -8778,7 +8730,7 @@ window.phubTypeLabel = function (t) {
 
     function makeSegBtn(label, isActive, color) {
       var btn = document.createElement('button')
-      btn.style.cssText = 'font:700 9px var(--font-mono);letter-spacing:0.14em;text-transform:uppercase;padding:5px 14px;border-radius:var(--radius-pill);border:none;cursor:none;transition:all 150ms var(--ease-snap);white-space:nowrap;'
+      btn.style.cssText = 'font:700 9px var(--font-mono);letter-spacing:0.14em;text-transform:uppercase;padding:5px 14px;border-radius:var(--radius-pill);border:none;cursor:pointer;transition:all 150ms var(--ease-snap);white-space:nowrap;'
       btn.textContent = label
       function setActive(on) {
         btn.style.background = on ? (color || 'rgba(0,229,255,0.15)') : 'transparent'
@@ -8820,6 +8772,7 @@ window.phubTypeLabel = function (t) {
 
     // ── Row B: Type pills ──
     var typePillRow = document.createElement('div')
+    typePillRow.className = 'lib-type-row'
     typePillRow.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;'
     const TYPES = ['all','anime','manga','manhwa','show','movie','novel','lightnovel','book','social']
     TYPES.forEach(function(t) {
@@ -8850,7 +8803,7 @@ window.phubTypeLabel = function (t) {
     searchInput.className = 'lib-search-input'
     searchInput.id = 'lib-search'
     searchInput.type = 'text'
-    searchInput.placeholder = 'Search files...'
+    searchInput.placeholder = 'Search your library...'
     searchInput.autocomplete = 'off'
     searchWrap.appendChild(searchInput)
 
@@ -8916,7 +8869,7 @@ window.phubTypeLabel = function (t) {
       empty.innerHTML =
         '<div class="lib-empty-state">' +
           '<div class="lib-empty-icon">\u25c8</div>' +
-          '<div class="lib-empty-title">CONTENT MATRIX EMPTY</div>' +
+          '<div class="lib-empty-title">YOUR LIBRARY IS EMPTY</div>' +
           '<div class="lib-empty-sub">No files on record. Add your first mission.</div>' +
         '</div>'
       grid.appendChild(empty)
@@ -9018,7 +8971,7 @@ window.phubTypeLabel = function (t) {
         noResults.innerHTML = '<div style="color:var(--text-3);font:400 12px var(--font-mono);">No results for <span style="color:var(--text-2);">&ldquo;' + searchQuery + '&rdquo;</span>' + (activeType!=='all'?' in '+activeType:'') + '</div>'
         var _clrBtn = document.createElement('button')
         _clrBtn.textContent = 'Clear search'
-        _clrBtn.style.cssText = 'margin-top:8px;background:transparent;border:1px solid var(--border);color:var(--text-3);font:600 10px var(--font-mono);padding:4px 12px;border-radius:var(--radius-pill);cursor:none;letter-spacing:0.1em;text-transform:uppercase;'
+        _clrBtn.style.cssText = 'margin-top:8px;background:transparent;border:1px solid var(--border);color:var(--text-3);font:600 10px var(--font-mono);padding:4px 12px;border-radius:var(--radius-pill);cursor:pointer;letter-spacing:0.1em;text-transform:uppercase;'
         _clrBtn.addEventListener('click', function() {
           var si = document.getElementById('lib-search')
           if (si) si.value = ''
@@ -9102,7 +9055,7 @@ window.phubTypeLabel = function (t) {
           newCard.classList.add('lib-card-entered')
         })
         var badge = document.getElementById('lib-file-count')
-        if (badge) badge.textContent = '[' + lib.length + ' FILES]'
+        if (badge) badge.textContent = '[' + lib.length + ' TITLES]'
         library = lib
         filterCards()
         orderLibraryCardsInGrid(grid2, normalizeLibrarySortMode(getAppSettings().librarySortMode))
@@ -9134,7 +9087,7 @@ window.phubTypeLabel = function (t) {
         })
         // Update file count badge
         var badge = document.getElementById('lib-file-count')
-        if (badge) badge.textContent = '[' + lib2.length + ' FILES]'
+        if (badge) badge.textContent = '[' + lib2.length + ' TITLES]'
         library = lib2
         // A series added to Next Up: show the Next Up tab so it is right there
         if (newItem.queuePos != null && libStage !== 'queue') {
@@ -9428,7 +9381,7 @@ window.phubTypeLabel = function (t) {
     var _tc = (item.themeStyles && item.themeStyles['--accent-cool']) || _typeColors[item.type] || 'rgba(100,160,255,0.4)'
     card.style.borderLeftColor = _tc
     card.style.boxShadow = 'var(--glow-card), inset 0 1px 0 rgba(100,180,255,0.12), -3px 0 20px ' + _tc + '22'
-    card.style.cursor = 'none'
+    card.style.cursor = 'pointer'
     card.addEventListener('click', function(e) {
       // Don't navigate if clicking a button inside the card
       if (e.target.closest('button')) return
@@ -9728,7 +9681,7 @@ window.phubTypeLabel = function (t) {
     txt.textContent = msg + '  '
     var undoBtn = document.createElement('button')
     undoBtn.textContent = '↩ UNDO'
-    undoBtn.style.cssText = 'background:rgba(255,96,64,0.18);border:1px solid rgba(255,96,64,0.4);color:var(--accent-warm);font:700 10px var(--font-mono);letter-spacing:0.08em;border-radius:6px;padding:2px 8px;cursor:none;margin-left:8px;transition:all 120ms;'
+    undoBtn.style.cssText = 'background:rgba(255,96,64,0.18);border:1px solid rgba(255,96,64,0.4);color:var(--accent-warm);font:700 10px var(--font-mono);letter-spacing:0.08em;border-radius:6px;padding:2px 8px;cursor:pointer;margin-left:8px;transition:all 120ms;'
     undoBtn.addEventListener('click', function() {
       var lib = loadData(KEYS.library, [])
       var idx = lib.findIndex(function(i) { return i.id === itemId })
@@ -9741,7 +9694,7 @@ window.phubTypeLabel = function (t) {
       var queueBtn = document.querySelector('.lib-watch-next-btn[data-item-id="' + itemId + '"]')
       if (queueBtn) { var c2 = queueBtn.closest('.library-card'); if (c2) c2.remove() }
       var badge = document.getElementById('lib-file-count')
-      if (badge) badge.textContent = '[' + lib.length + ' FILES]'
+      if (badge) badge.textContent = '[' + lib.length + ' TITLES]'
       library = lib
       el.classList.remove('visible')
       el.innerHTML = ''
@@ -9783,7 +9736,7 @@ window.phubTypeLabel = function (t) {
       '<div class="sched-modal-body">' +
       '<div class="modal-section-card" style="margin-top:6px;">' +
       '<div class="modal-section-title">General</div>' +
-      '<div class="sched-modal-field"><div class="sched-modal-label">UI Density</div><select class="sched-modal-input" id="set-density"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></div>' +
+      '<div class="sched-modal-field"><div class="sched-modal-label">Spacing</div><select class="sched-modal-input" id="set-density"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></div>' +
       '<div class="sched-modal-field"><div class="sched-modal-label">Default New Content Status</div><select class="sched-modal-input" id="set-default-status"><option value="watching">Watching / Active</option><option value="next-up">Next Up</option><option value="on-hold">On Hold</option><option value="upcoming">Upcoming</option><option value="completed">Completed</option></select></div>' +
       '<div class="sched-modal-field"><div class="sched-modal-label">Dashboard Suggestion Mode</div><select class="sched-modal-input" id="set-suggest-mode"><option value="oldest">Oldest First</option><option value="newest">Newest First</option><option value="random">Random</option></select></div>' +
       '</div>' +
@@ -9942,13 +9895,13 @@ window.phubTypeLabel = function (t) {
 
     // ✕ close button
     const closeXBtn = document.createElement('button')
-    closeXBtn.style.cssText = 'position:absolute;top:16px;right:16px;background:rgba(255,255,255,0.04);border:1px solid rgba(100,160,255,0.12);border-radius:8px;color:var(--text-3);font:400 18px var(--font-mono);cursor:none;line-height:1;width:32px;height:32px;display:flex;align-items:center;justify-content:center;transition:all 150ms var(--ease-snap);z-index:10000;'
+    closeXBtn.style.cssText = 'position:absolute;top:16px;right:16px;background:rgba(255,255,255,0.04);border:1px solid rgba(100,160,255,0.12);border-radius:8px;color:var(--text-3);font:400 18px var(--font-mono);cursor:pointer;line-height:1;width:32px;height:32px;display:flex;align-items:center;justify-content:center;transition:all 150ms var(--ease-snap);z-index:10000;'
     closeXBtn.textContent = '✕'
     closeXBtn.addEventListener('mouseenter', () => { closeXBtn.style.color = 'var(--text-1)'; closeXBtn.style.borderColor = 'rgba(0,229,255,0.3)'; closeXBtn.style.background = 'rgba(0,229,255,0.06)'; })
     closeXBtn.addEventListener('mouseleave', () => { closeXBtn.style.color = 'var(--text-3)'; closeXBtn.style.borderColor = 'rgba(100,160,255,0.12)'; closeXBtn.style.background = 'rgba(255,255,255,0.04)'; })
 
     box.innerHTML =
-      '<div class="modal-title-row">NEW CONTENT // INTAKE</div>' +
+      '<div class="modal-title-row">ADD A TITLE</div>' +
       '<div style="font:500 11px var(--font-mono);letter-spacing:0.1em;color:var(--text-3);margin:-10px 0 12px 0;text-transform:uppercase;">Add title, status, schedule, and style in one flow</div>' +
       '<button type="button" class="btn-ghost" id="modal-advanced-toggle" style="margin:0 0 10px 0;padding:5px 10px;font-size:10px;">Show Advanced Fields</button>' +
 
@@ -10174,7 +10127,7 @@ window.phubTypeLabel = function (t) {
         'color:var(--text-2);',
         'font:500 11px var(--font-mono);',
         'letter-spacing:0.03em;',
-        'cursor:none;',
+        'cursor:pointer;',
         'transition:transform 120ms ease,opacity 120ms ease;',
         'opacity:0.75;',
         'white-space:nowrap;',
@@ -10538,6 +10491,10 @@ window.phubTypeLabel = function (t) {
       var h = Math.floor(e / 3600), m = Math.floor((e % 3600) / 60), s = e % 60
       return (h > 0 ? String(h).padStart(2,'0') + ':' : '') + String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0')
     }
+    // The browser tab shows this clock (hub-nav.js).
+    function showInTab() {
+      if (window.hubClock) window.hubClock(function() { return timerInterval || timerPaused ? { clock: getElapsedStr(Date.now() - (timerPaused ? 0 : Date.now() - timerStart)), state: timerPaused ? 'paused' : 'running', title: item.title, part: 1 } : null })
+    }
     function startSocialTimer() {
       if (timerInterval) { clearInterval(timerInterval); timerInterval = null }
       timerStart = Date.now()
@@ -10599,11 +10556,13 @@ window.phubTypeLabel = function (t) {
         var ot = document.getElementById('session-overlay-time')
         if (ot) ot.textContent = el
       }, 1000)
+      showInTab()
     }
     function stopSocialTimer() {
       if (!timerInterval && !timerPaused) return
       if (timerInterval) { clearInterval(timerInterval); timerInterval = null }
       window.__mediaTimerRunning = false;
+      setTimeout(showInTab)
       var elapsed = (timerElapsedBeforePause + (timerPaused ? 0 : (Date.now() - timerStart))) / 60000
       timerStart = null
       timerPaused = false
@@ -10639,6 +10598,7 @@ window.phubTypeLabel = function (t) {
       if (dispEl) dispEl.style.opacity = '0.5'
       var overlayTime = document.getElementById('session-overlay-time')
       if (overlayTime) overlayTime.style.opacity = '0.5'
+      showInTab()
     }
 
     function resumeSocialTimer() {
@@ -10661,9 +10621,11 @@ window.phubTypeLabel = function (t) {
         var ot = document.getElementById('session-overlay-time')
         if (ot) ot.textContent = el
       }, 1000)
+      showInTab()
     }
 
     window.__detailCleanup = function() {
+      if (window.hubClock) window.hubClock(null)
       if (timerInterval || timerPaused) { if (timerInterval) { clearInterval(timerInterval); timerInterval = null } window.__mediaTimerRunning = false; if (timerStart || timerElapsedBeforePause > 0) { var _e = (timerElapsedBeforePause + (timerPaused ? 0 : (Date.now()-timerStart)))/60000; timerStart=null; timerPaused=false; timerElapsedBeforePause=0; var _l=loadData(KEYS.library,[]); var _it=_l.find(function(i){return i.id===id}); if(_it){_it.timerMinutes=(_it.timerMinutes||0)+_e;saveData(KEYS.library,_l)} addTimerMinutes(_e); logEvent('Session ended (navigated away) — '+Math.round(_e)+' min on '+item.title) } }
       if (typeof window.__sessionOverlayClearControls === 'function') window.__sessionOverlayClearControls()
       window.__phubTheme.clear()   // navigateTo re-applies the destination's theme afterwards
@@ -10680,7 +10642,7 @@ window.phubTypeLabel = function (t) {
     backRow.className = 'detail-back-row'
     var backBtn = document.createElement('button')
     backBtn.className = 'btn-ghost'
-    backBtn.innerHTML = '\u2190 CONTENT MATRIX'
+    backBtn.innerHTML = '\u2190 LIBRARY'
     backBtn.addEventListener('click', function() { if(timerInterval)stopSocialTimer(); window.__detailCleanup&&window.__detailCleanup(); window.__detailCleanup=null; navigateTo('library') })
     backRow.appendChild(backBtn)
     main.appendChild(backRow)
@@ -10941,14 +10903,14 @@ window.phubTypeLabel = function (t) {
     // Graveyard / delete — grouped in sidebar-actions
     var gravWrap = document.createElement('div')
     gravWrap.className = 'social-sidebar-actions'
-    var gravBtn = document.createElement('button'); gravBtn.className = 'btn-danger'; gravBtn.style.width = '100%'; gravBtn.textContent = '\u26b0 Drop to Graveyard'
+    var gravBtn = document.createElement('button'); gravBtn.className = 'btn-danger'; gravBtn.style.width = '100%'; gravBtn.textContent = '\u26b0 Move to Dropped'
     gravBtn.addEventListener('click', function() {
       var lib = loadData(KEYS.library,[]); var it = lib.find(function(i){return i.id===id})
       if(it){
         it.status='graveyard'; it.graveyardDate=localDateStr(); saveData(KEYS.library,lib)
         var sched=loadData(KEYS.schedule,{}); Object.keys(sched).forEach(function(dk){sched[dk]=sched[dk].filter(function(e){return e.id!==id}); if(!sched[dk].length)delete sched[dk]}); saveData(KEYS.schedule,sched)
         if(window.__refreshMissed)window.__refreshMissed()
-        logEvent('Dropped '+item.title+' to graveyard'); navigateTo('library')
+        logEvent('Dropped '+item.title+' for now'); navigateTo('library')
       }
     })
     gravWrap.appendChild(gravBtn)
@@ -11325,6 +11287,7 @@ window.phubTypeLabel = function (t) {
     // Colour variables + immersive body-class atmosphere, via the single owner.
     window.__phubTheme.apply(item)
     window.__detailCleanup = function() {
+      if (window.hubClock) window.hubClock(null)
       // Stop any running timer and save elapsed time before leaving
       if (timerInterval || timerPaused) {
         if (timerInterval) {
@@ -11369,6 +11332,10 @@ window.phubTypeLabel = function (t) {
              String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0')
     }
 
+    // The browser tab shows this clock (hub-nav.js).
+    function showInTab() {
+      if (window.hubClock) window.hubClock(function() { return timerInterval || timerPaused ? { clock: getElapsedStr(Date.now() - (timerPaused ? 0 : Date.now() - timerStart)), state: timerPaused ? 'paused' : 'running', title: item.title, part: 1 } : null })
+    }
     function startTimer(epLabel) {
       if (timerInterval) { clearInterval(timerInterval); timerInterval = null }
       timerStart   = Date.now()
@@ -11468,12 +11435,14 @@ window.phubTypeLabel = function (t) {
           }
         }
       }, 1000)
+      showInTab()
     }
 
     function stopTimer() {
       if (!timerInterval && !timerPaused) return
       if (timerInterval) { clearInterval(timerInterval); timerInterval = null }
       window.__mediaTimerRunning = false;
+      setTimeout(showInTab)
       var totalMs = timerElapsedBeforePause + (timerPaused ? 0 : (Date.now() - timerStart))
       var elapsed = totalMs / 60000   // minutes
       timerStart    = null
@@ -11532,6 +11501,7 @@ window.phubTypeLabel = function (t) {
       if (dispEl) dispEl.style.opacity = '0.5'
       var overlayTime = document.getElementById('session-overlay-time')
       if (overlayTime) overlayTime.style.opacity = '0.5'
+      showInTab()
     }
 
     function resumeTimer() {
@@ -11553,6 +11523,7 @@ window.phubTypeLabel = function (t) {
         if (dispEl) dispEl.textContent = elapsed
         if (overlayTime) overlayTime.textContent = elapsed
       }, 1000)
+      showInTab()
     }
 
     // -- MULTI-SELECT STATE --
@@ -11568,7 +11539,7 @@ window.phubTypeLabel = function (t) {
     backRow.className = 'detail-back-row'
     var backBtn = document.createElement('button')
     backBtn.className = 'btn-ghost'
-    backBtn.innerHTML = '\u2190 CONTENT MATRIX'
+    backBtn.innerHTML = '\u2190 LIBRARY'
     backBtn.addEventListener('click', function() {
       if (timerInterval) stopTimer()
       window.__detailCleanup && window.__detailCleanup()
@@ -12117,7 +12088,7 @@ window.phubTypeLabel = function (t) {
     var gravBtn = document.createElement('button')
     gravBtn.className = 'btn-danger'
     gravBtn.style.width = '100%'
-    gravBtn.textContent = '\u26b0 Drop to Graveyard'
+    gravBtn.textContent = '\u26b0 Move to Dropped'
     gravWrap.appendChild(gravBtn)
 
     // Delete series button
@@ -12537,7 +12508,7 @@ window.phubTypeLabel = function (t) {
           '<div style="font:600 9px var(--font-mono);color:var(--text-3);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:8px;">Cause of death:</div>' +
           '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;" id="grav-reason-wrap">' + reasonBtns + '</div>' +
           '<div class="detail-graveyard-confirm-btns">' +
-            '<button class="btn-danger" data-sfx="graveyard" id="grav-confirm">Confirm</button>' +
+            '<button class="btn-danger" id="grav-confirm">Confirm</button>' +
             '<button class="btn-ghost" id="grav-cancel">Never mind</button>' +
           '</div>' +
         '</div>'
@@ -12566,7 +12537,7 @@ window.phubTypeLabel = function (t) {
           })
           saveData(KEYS.schedule, sched5)
           if (window.__refreshMissed) window.__refreshMissed()
-          logEvent('Dropped ' + item.title + ' to graveyard')
+          logEvent('Dropped ' + item.title + ' for now')
         }
         window.__detailCleanup && window.__detailCleanup()
         window.__detailCleanup = null
@@ -12784,7 +12755,7 @@ window.phubTypeLabel = function (t) {
       }
     }
     container.addEventListener('keydown', container._seasonKeyHandler)
-    if (getAppSettings().autoFocusDetailNav) setTimeout(function() { try { container.focus() } catch (e) {} }, 100)
+    if (getAppSettings().autoFocusDetailNav) setTimeout(function() { try { container.focus({ preventScroll: true }) } catch (e) {} }, 100)
 
     // Active season
     var season = item.seasons[activeIdx]
@@ -12890,7 +12861,7 @@ window.phubTypeLabel = function (t) {
         }
       }
       container.addEventListener('keydown', container._arcKeyHandler)
-      if (getAppSettings().autoFocusDetailNav) setTimeout(function() { try { container.focus() } catch (e) {} }, 100)
+      if (getAppSettings().autoFocusDetailNav) setTimeout(function() { try { container.focus({ preventScroll: true }) } catch (e) {} }, 100)
     } else {
       // Tab row for small arc counts with arrow buttons
       var navRow = document.createElement('div')
@@ -12979,7 +12950,7 @@ window.phubTypeLabel = function (t) {
         }
       }
       container.addEventListener('keydown', container._arcKeyHandler)
-      if (getAppSettings().autoFocusDetailNav) setTimeout(function() { try { container.focus() } catch (e) {} }, 100)
+      if (getAppSettings().autoFocusDetailNav) setTimeout(function() { try { container.focus({ preventScroll: true }) } catch (e) {} }, 100)
     }
 
     var arc = item.arcs[activeIdx]
@@ -13707,7 +13678,6 @@ window.phubTypeLabel = function (t) {
     // Mark all watched button
     var markAllBtn = document.createElement('button')
     markAllBtn.className = 'btn-ghost'
-    markAllBtn.dataset.sfx = 'success'
     markAllBtn.style.cssText = 'flex:1;'
     markAllBtn.textContent = isReadingType ? 'MARK ALL READ' : 'MARK ALL WATCHED'
     markAllBtn.dataset.markAll = 'on'          // W shortcut presses this
@@ -13751,7 +13721,6 @@ window.phubTypeLabel = function (t) {
     // Mark all unwatched button
     var unmarkAllBtn = document.createElement('button')
     unmarkAllBtn.className = 'btn-danger'
-    unmarkAllBtn.dataset.sfx = 'toggle'
     unmarkAllBtn.style.cssText = 'flex:1;'
     unmarkAllBtn.textContent = isReadingType ? 'MARK ALL UNREAD' : 'MARK ALL UNWATCHED'
     unmarkAllBtn.dataset.markAll = 'off'       // U shortcut presses this
@@ -14446,8 +14415,6 @@ window.phubTypeLabel = function (t) {
 
   function fireSeasonCelebration(seasonName, title, triggerEl) {
     logEvent('Completed ' + seasonName + ' of ' + title)
-    // Play season complete sound
-    if (typeof P6SFX !== 'undefined') P6SFX.UI_SUCCESS()
     // Burst ring from trigger element
     var rect = triggerEl ? triggerEl.getBoundingClientRect() : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 0, height: 0 }
     var ring = document.createElement('div')
@@ -14464,8 +14431,6 @@ window.phubTypeLabel = function (t) {
   }
 
   function fireCompletionCelebration(title) {
-    // Play cinematic completion sound
-    if (typeof P6SFX !== 'undefined') P6SFX.UI_COMPLETE()
     // Canvas confetti
     var canvas = document.createElement('canvas')
     canvas.style.cssText = 'position:fixed;inset:0;z-index:9000;pointer-events:none;'
@@ -15083,8 +15048,8 @@ window.phubTypeLabel = function (t) {
       </div>
 
       <div style="margin-top:8px;">
-        <label style="display:flex;align-items:center;gap:8px;cursor:none;font:500 11px var(--font-mono);color:var(--text-2);">
-          <input type="checkbox" id="asm-show-recurring" style="accent-color:var(--accent-cool);width:14px;height:14px;cursor:none;"/>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font:500 11px var(--font-mono);color:var(--text-2);">
+          <input type="checkbox" id="asm-show-recurring" style="accent-color:var(--accent-cool);width:14px;height:14px;cursor:pointer;"/>
           Auto-schedule weekly episodes (anime/shows airing on a fixed day)
         </label>
       </div>
@@ -16222,8 +16187,8 @@ window.phubTypeLabel = function (t) {
     
     var modalHtml = `
       <div style="display:flex;gap:0;margin-bottom:16px;border-bottom:1px solid var(--border);">
-        <button id="sched-tab-single" type="button" style="flex:1;padding:8px;background:none;border:none;border-bottom:2px solid var(--accent-cool);color:var(--accent-cool);font:700 10px var(--font-mono);letter-spacing:0.12em;text-transform:uppercase;cursor:none;transition:all 150ms;">Single Entry</button>
-        <button id="sched-tab-recurring" type="button" style="flex:1;padding:8px;background:none;border:none;border-bottom:2px solid transparent;color:var(--text-3);font:700 10px var(--font-mono);letter-spacing:0.12em;text-transform:uppercase;cursor:none;transition:all 150ms;">⚡ Weekly Recurring</button>
+        <button id="sched-tab-single" type="button" style="flex:1;padding:8px;background:none;border:none;border-bottom:2px solid var(--accent-cool);color:var(--accent-cool);font:700 10px var(--font-mono);letter-spacing:0.12em;text-transform:uppercase;cursor:pointer;transition:all 150ms;">Single Entry</button>
+        <button id="sched-tab-recurring" type="button" style="flex:1;padding:8px;background:none;border:none;border-bottom:2px solid transparent;color:var(--text-3);font:700 10px var(--font-mono);letter-spacing:0.12em;text-transform:uppercase;cursor:pointer;transition:all 150ms;">⚡ Weekly Recurring</button>
       </div>
 
       <div id="sched-panel-single">
@@ -16508,9 +16473,9 @@ window.phubTypeLabel = function (t) {
     calHeader.innerHTML =
       '<div class="section-header" style="margin-bottom:0;padding-bottom:0;border-bottom:none;">' + weekLabel + '</div>' +
       '<div style="display:flex;gap:6px;align-items:center;">' +
-        (weekOffset > 0 ? '<button id="sched-prev-week" style="background:var(--surface-2);border:1px solid var(--border);color:var(--text-2);font:600 11px var(--font-mono);padding:5px 12px;border-radius:var(--radius-pill);cursor:none;transition:border-color 200ms,color 200ms;" title="Previous week">◀ PREV</button>' : '') +
-        '<button id="sched-next-week" style="background:var(--surface-2);border:1px solid var(--border);color:var(--accent-cool);font:600 11px var(--font-mono);padding:5px 12px;border-radius:var(--radius-pill);cursor:none;transition:border-color 200ms,color 200ms;" title="Next week">NEXT ▶</button>' +
-        (weekOffset > 0 ? '<button id="sched-today-week" style="background:transparent;border:1px solid var(--border);color:var(--text-3);font:600 10px var(--font-mono);padding:5px 10px;border-radius:var(--radius-pill);cursor:none;transition:color 200ms;" title="Jump to today">TODAY</button>' : '') +
+        (weekOffset > 0 ? '<button id="sched-prev-week" style="background:var(--surface-2);border:1px solid var(--border);color:var(--text-2);font:600 11px var(--font-mono);padding:5px 12px;border-radius:var(--radius-pill);cursor:pointer;transition:border-color 200ms,color 200ms;" title="Previous week">◀ PREV</button>' : '') +
+        '<button id="sched-next-week" style="background:var(--surface-2);border:1px solid var(--border);color:var(--accent-cool);font:600 11px var(--font-mono);padding:5px 12px;border-radius:var(--radius-pill);cursor:pointer;transition:border-color 200ms,color 200ms;" title="Next week">NEXT ▶</button>' +
+        (weekOffset > 0 ? '<button id="sched-today-week" style="background:transparent;border:1px solid var(--border);color:var(--text-3);font:600 10px var(--font-mono);padding:5px 10px;border-radius:var(--radius-pill);cursor:pointer;transition:color 200ms;" title="Jump to today">TODAY</button>' : '') +
       '</div>'
     main.appendChild(calHeader)
 
@@ -16581,7 +16546,7 @@ window.phubTypeLabel = function (t) {
           var card = document.createElement('div')
           card.className = 'sched-entry'
           card.style.borderLeftColor = accentCol
-          card.style.cursor = 'none'
+          card.style.cursor = 'pointer'
           card.innerHTML =
             '<span class="sched-entry-title">' + (entry.title || '—') + '</span>' +
             (entry.eps ? '<div class="sched-entry-eps">▸ ' + entry.eps + '</div>' : '') +
@@ -16594,7 +16559,7 @@ window.phubTypeLabel = function (t) {
               var doneBtn = document.createElement('button')
               doneBtn.title = 'Mark as watched'
               doneBtn.textContent = '✓'
-              doneBtn.style.cssText = 'position:absolute;bottom:4px;right:22px;background:transparent;border:none;color:var(--text-3);font-size:12px;cursor:none;padding:0 3px;transition:color 150ms;font-weight:700;'
+              doneBtn.style.cssText = 'position:absolute;bottom:4px;right:22px;background:transparent;border:none;color:var(--text-3);font-size:12px;cursor:pointer;padding:0 3px;transition:color 150ms;font-weight:700;'
               doneBtn.addEventListener('mouseenter', function() { doneBtn.style.color='var(--accent-green)' })
               doneBtn.addEventListener('mouseleave', function() { doneBtn.style.color='var(--text-3)' })
               doneBtn.addEventListener('click', function(ev) {
@@ -16643,7 +16608,7 @@ window.phubTypeLabel = function (t) {
           var delBtn = document.createElement('button')
           delBtn.title = 'Remove from schedule'
           delBtn.textContent = '×'
-          delBtn.style.cssText = 'position:absolute;top:3px;right:4px;background:transparent;border:none;color:var(--text-3);font-size:14px;cursor:none;padding:0 3px;transition:color 150ms;'
+          delBtn.style.cssText = 'position:absolute;top:3px;right:4px;background:transparent;border:none;color:var(--text-3);font-size:14px;cursor:pointer;padding:0 3px;transition:color 150ms;'
           delBtn.addEventListener('mouseenter', function() { delBtn.style.color = 'var(--danger)' })
           delBtn.addEventListener('mouseleave', function() { delBtn.style.color = 'var(--text-3)' })
           ;(function(ce, cdk) {
@@ -16673,9 +16638,9 @@ window.phubTypeLabel = function (t) {
     var headerRow = document.createElement('div')
     headerRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--space-4);'
     headerRow.innerHTML =
-      '<div class="section-header" style="margin-bottom:0;padding-bottom:0;border-bottom:none;">OPERATIONS MANIFEST</div>' +
+      '<div class="section-header" style="margin-bottom:0;padding-bottom:0;border-bottom:none;">EVERYTHING IN YOUR LIBRARY</div>' +
       '<span style="font:var(--text-xs) var(--font-mono);color:var(--text-3);">[' +
-        library.length + ' OPS]</span>'
+        library.length + ' TITLES]</span>'
     main.appendChild(headerRow)
 
     var sep = document.createElement('div')
@@ -16705,7 +16670,7 @@ window.phubTypeLabel = function (t) {
     function makePill(label, isActive, extraClass, onClick) {
       var btn = document.createElement('button')
       btn.className = 'overview-pill' + (extraClass ? ' ' + extraClass : '') + (isActive ? ' active' : '')
-      btn.textContent = label.toUpperCase()
+      btn.textContent = (label === 'graveyard' ? 'dropped' : label).toUpperCase()
       btn.addEventListener('click', function() { onClick(btn) })
       return btn
     }
@@ -16893,8 +16858,8 @@ window.phubTypeLabel = function (t) {
     var headerRow = document.createElement('div')
     headerRow.className = 'graveyard-header-row'
     headerRow.innerHTML =
-      '<div class="section-header" style="margin-bottom:0;padding-bottom:0;border-bottom:none;">THE GRAVEYARD <span style="font:400 9px var(--font-mono);color:var(--text-3);letter-spacing:0.1em;opacity:0.7;">[' + dead.length + ' ENTRIES]</span></div>' +
-      '<span class="graveyard-count">[' + dead.length + ' BODIES]</span>'
+      '<div class="section-header" style="margin-bottom:0;padding-bottom:0;border-bottom:none;">DROPPED <span style="font:400 9px var(--font-mono);color:var(--text-3);letter-spacing:0.1em;opacity:0.7;">[' + dead.length + ' ENTRIES]</span></div>' +
+      ''
     section.appendChild(headerRow)
 
     var sep = document.createElement('div')
@@ -16917,7 +16882,7 @@ window.phubTypeLabel = function (t) {
       emptyDiv.appendChild(bgDeco)
       var line1 = document.createElement('div')
       line1.className = 'graveyard-empty-line'
-      line1.textContent = 'THE GRAVEYARD IS EMPTY.'
+      line1.textContent = 'NOTHING DROPPED.'
       line1.style.font = '600 var(--text-md) var(--font-mono)'
       var line2 = document.createElement('div')
       line2.className = 'graveyard-empty-line'
@@ -16976,7 +16941,8 @@ window.phubTypeLabel = function (t) {
       card.appendChild(dates)
 
       // Drop reason badge (cause of death)
-      if (item.dropReason) {
+      // The common reasons have their own label above.
+      if (item.dropReason && !['lost-interest', 'got-busy', 'too-slow', 'hit-a-wall', 'wrong-time', 'something-better'].includes(item.dropReason)) {
         var reasonEl = document.createElement('div')
         reasonEl.style.cssText = 'margin-top:6px;'
         reasonEl.innerHTML = '<span style="font:600 9px var(--font-mono);color:var(--text-3);letter-spacing:0.1em;text-transform:uppercase;">Cause: </span>' +
@@ -17017,7 +16983,6 @@ window.phubTypeLabel = function (t) {
 
       var reviveBtn = document.createElement('button')
       reviveBtn.className = 'btn-ghost'
-      reviveBtn.dataset.sfx = 'revive'
       reviveBtn.style.fontSize = 'var(--text-xs)'
       reviveBtn.textContent = '\u21a9 REVIVE'
       reviveBtn.addEventListener('click', function() {
@@ -17025,7 +16990,7 @@ window.phubTypeLabel = function (t) {
         var it  = lib.find(function(x) { return x.id === item.id })
         // Revive to on-hold (not watching) — user decides when to resume
         if (it) { it.status = 'on-hold'; it.graveyardDate = null; saveData(KEYS.library, lib) }
-        logEvent('Revived ' + item.title + ' from the graveyard → on hold')
+        logEvent('Revived ' + item.title + ' → on hold')
         navigateTo('library')
       })
 
@@ -17102,7 +17067,7 @@ window.phubTypeLabel = function (t) {
     // Header row
     var headerRow = document.createElement('div')
     headerRow.className = 'log-header-row'
-    headerRow.innerHTML = '<div class="section-header" style="margin-bottom:0;padding-bottom:0;border-bottom:none;">SYSTEM LOG</div>'
+    headerRow.innerHTML = '<div class="section-header" style="margin-bottom:0;padding-bottom:0;border-bottom:none;">LOG</div>'
 
     var clearWrap = document.createElement('div')
     clearWrap.id = 'log-clear-wrap'
@@ -17157,7 +17122,7 @@ window.phubTypeLabel = function (t) {
     var _logToday = _logLocal.filter(function(e){ return e.timestamp.slice(0,10)===localDateStr() }).length
     var _logTotal = _logLocal.length
     var _logWatchedTotal = _logLocal.filter(function(e){ return e.text.indexOf('Watched ep')!==-1||e.text.indexOf('Read ch')!==-1 }).length
-    sub.innerHTML = 'EVERY ACTION. AUTOMATICALLY RECORDED. &nbsp;<span style="color:var(--text-3);opacity:0.7;">' + _logTotal + ' events · ' + _logToday + ' today · ' + _logWatchedTotal + ' episodes watched</span>'
+    sub.innerHTML = 'Everything you do here, saved as you go. &nbsp;<span style="color:var(--text-3);opacity:0.7;">' + _logTotal + ' events · ' + _logToday + ' today · ' + _logWatchedTotal + ' episodes watched</span>'
     main.appendChild(sub)
 
     // Log search bar
@@ -17193,7 +17158,7 @@ window.phubTypeLabel = function (t) {
     if (log.length === 0) {
       wrap.innerHTML =
         '<div class="log-empty">' +
-          '<div class="log-empty-title">NO EVENTS LOGGED</div>' +
+          '<div class="log-empty-title">NOTHING HERE YET</div>' +
           '<div class="tasks-idle-line" style="margin-top:var(--space-2);">Start watching something.&nbsp;<span class="idle-cursor"></span></div>' +
         '</div>'
       return
@@ -17252,7 +17217,7 @@ window.phubTypeLabel = function (t) {
           var row = document.createElement('div')
           row.className = 'log-event-row'
           // Change 18: Use actual stored timestamp (already ISO — parse correctly)
-          var timeStr = new Date(evt.timestamp).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})
+          var timeStr = phubLogDate(evt.timestamp).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})
           var color = getLogEventColor(evt.text)
           var timeEl = document.createElement('span')
           timeEl.className = 'log-time'
@@ -17354,15 +17319,11 @@ window.phubTypeLabel = function (t) {
   ───────────────────────────────────────────────────────────────── */
   const NAV_ITEMS = [
     {
-      section: 'dashboard', label: 'Dashboard',
+      section: 'dashboard', label: 'Dashboard', short: 'Home',
       icon: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none"
                stroke="currentColor" stroke-width="1.5"
                stroke-linecap="round" stroke-linejoin="round">
-               <rect x="1" y="1" width="6" height="6" rx="1.5"/>
-               <rect x="9" y="1" width="6" height="6" rx="1.5"/>
-               <rect x="1" y="9" width="6" height="6" rx="1.5"/>
-               <rect x="9" y="9" width="6" height="6" rx="1.5"/>
-             </svg>`
+               <path d="M2 7.2 8 2l6 5.2V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/><path d="M6.2 14V9.5h3.6V14"/></svg>`
     },
     {
       section: 'library', label: 'Library',
@@ -17375,14 +17336,14 @@ window.phubTypeLabel = function (t) {
              </svg>`
     },
     {
-      section: 'moodqueue', label: 'Mood Queue',
+      section: 'moodqueue', label: 'Mood Queue', short: 'Moods',
       icon: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none"
                stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                <path d="M1 8.5h1.5l2-5 2.5 9 2-7 2 5 1.5-3.5H15"/>
              </svg>`
     },
     {
-      section: 'overview', label: 'Overview',
+      section: 'overview', label: 'Overview', short: 'Plan',
       icon: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none"
                stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
                <circle cx="8" cy="8" r="6.5"/>
@@ -17391,7 +17352,7 @@ window.phubTypeLabel = function (t) {
              </svg>`
     },
     {
-      section: 'graveyard', label: 'Graveyard',
+      section: 'graveyard', label: 'Dropped', short: 'Dropped',
       icon: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none"
                stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                <path d="M4.5 14V8.5a3.5 3.5 0 0 1 7 0V14"/>
@@ -17401,7 +17362,7 @@ window.phubTypeLabel = function (t) {
              </svg>`
     },
     {
-      section: 'sessionlog', label: 'Session Log',
+      section: 'sessionlog', label: 'Session Log', short: 'Log',
       icon: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none"
                stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
                <circle cx="8" cy="8" r="6.5"/>
@@ -17418,10 +17379,16 @@ window.phubTypeLabel = function (t) {
     }
   ]
 
+  const APP_LOGO = '<i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2.500 4.500 13.500H11l-1 8 8.500-11H12z"/></svg></i>'
+
   function renderSidebar() {
     const nav      = document.getElementById('bottom-nav')
     if (!nav) return
     const fragment = document.createDocumentFragment()
+    const brand = document.createElement('div')
+    brand.className = 'app-brand'
+    brand.innerHTML = APP_LOGO + '<b>Breaks</b>'
+    fragment.appendChild(brand)
 
     NAV_ITEMS.forEach(item => {
       // Insert separator before items that request it
@@ -17433,6 +17400,10 @@ window.phubTypeLabel = function (t) {
       const el = document.createElement('div')
       el.className       = 'bn-item'
       el.dataset.section = item.section
+      el.setAttribute('role', 'button')
+      el.setAttribute('aria-label', item.label)
+      el.tabIndex = 0
+      el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click() } })
 
       // Tooltip (hover)
       const tip = document.createElement('div')
@@ -17459,6 +17430,12 @@ window.phubTypeLabel = function (t) {
       el.appendChild(activeLabel)
       el.appendChild(iconWrap)
 
+      // The name under the icon on a phone
+      const short = document.createElement('span')
+      short.className = 'bn-short'
+      short.textContent = item.short || item.label
+      el.appendChild(short)
+
       el.addEventListener('click', e => {
         // Ripple — appended to iconWrap so overflow:hidden clips it
         const rip = document.createElement('div')
@@ -17480,12 +17457,12 @@ window.phubTypeLabel = function (t) {
      Terminal takeover → character-by-character typing → snap reveal.
   ───────────────────────────────────────────────────────────────── */
   const BOOT_SCRIPT = [
-    { text: '> INITIALIZING PROCRASTINATION HUB...',          suffix: '',           cls: '',           delay: 450 },
-    { text: '> LOADING CONTENT MATRIX..............',          suffix: '  OK',       cls: 'boot-ok',    delay: 350 },
-    { text: '> CALIBRATING MOOD ENGINE..............',         suffix: '  OK',       cls: 'boot-ok',    delay: 380 },
+    { text: '> INITIALIZING RAVEL BREAKS...',          suffix: '',           cls: '',           delay: 450 },
+    { text: '> LOADING LIBRARY.....................',          suffix: '  OK',       cls: 'boot-ok',    delay: 350 },
+    { text: '> LOADING MOODS.......................',         suffix: '  OK',       cls: 'boot-ok',    delay: 380 },
     { text: '> CONNECTING SHAME SENSORS..............',        suffix: '  BYPASSED', cls: 'boot-bypass',delay: 250 },
     { text: '> BUDGET TRACKER ONLINE................',         suffix: '  OK',       cls: 'boot-ok',    delay: 350 },
-    { text: '> GRAVEYARD RESTORED...................',          suffix: '  3 BODIES', cls: 'boot-count', delay: 500 },
+    { text: '> DROPPED LIST LOADED...................',          suffix: '  3 SHOWS', cls: 'boot-count', delay: 500 },
     { text: '> SYSTEM READY.',                                 suffix: '',           cls: '',           delay: 300 },
   ]
 
@@ -17538,97 +17515,8 @@ window.phubTypeLabel = function (t) {
      Never stop. Never restart. Initialized once after boot check.
   ───────────────────────────────────────────────────────────────── */
   function initAmbientEffects() {
-    initCursor()
     initHexGrid()
     // Scanlines are CSS-only — no JS initialization needed
-  }
-
-  /* ── 1. CUSTOM CURSOR ── */
-  function initCursor() {
-    const dot  = document.getElementById('cursor-dot')
-    const ring = document.getElementById('cursor-ring')
-
-    // Skip custom cursor on touch/pointer-coarse devices
-    if (window.matchMedia('(hover: none), (pointer: coarse)').matches) {
-      if (dot)  dot.style.display  = 'none'
-      if (ring) ring.style.display = 'none'
-      return
-    }
-
-    // Change 32: only hide cursor after confirming elements are in DOM
-    if (dot && ring) {
-      document.body.style.cursor = 'none'
-    }
-
-    // CSS vars drive the transform — JS only sets the vars
-    // dot uses --cx/--cy, ring uses --rx/--ry
-    // Both start off-screen; CSS default -300px handles that
-    let mouseX = -300, mouseY = -300
-    let ringX  = -300, ringY  = -300
-
-    // Ring: lerp trail — 0.55 = tight follow with subtle trail, matches native cursor speed better.
-    // Only runs while the ring is still catching up. It used to loop every
-    // frame forever, restyling the page 60×/s even with the mouse at rest.
-    const LERP = 0.55
-    let ringRunning = false
-    function animateRing() {
-      ringX += (mouseX - ringX) * LERP
-      ringY += (mouseY - ringY) * LERP
-      ring.style.setProperty('--rx', (ringX | 0) + 'px')
-      ring.style.setProperty('--ry', (ringY | 0) + 'px')
-      if (Math.abs(mouseX - ringX) > 0.5 || Math.abs(mouseY - ringY) > 0.5) requestAnimationFrame(animateRing)
-      else ringRunning = false
-    }
-
-    // Dot: instant — update CSS var on every mousemove
-    document.addEventListener('mousemove', e => {
-      mouseX = e.clientX
-      mouseY = e.clientY
-      dot.style.setProperty('--cx', mouseX + 'px')
-      dot.style.setProperty('--cy', mouseY + 'px')
-      if (!ringRunning) { ringRunning = true; requestAnimationFrame(animateRing) }
-    })
-
-    // Hover state — CSS handles the scale transition
-    const INTERACTIVE_SEL = 'a, button, [role=button], .card, .bn-item, input, select, textarea, label, .btn-primary, .btn-ghost, .btn-danger, .library-card, .ep-tile, .mood-pill, .mq-mood-card, .dash-nav-card, .task-card, .graveyard-card, .manifest-row, .lib-filter-pill, .overview-pill, .detail-day-btn, .detail-season-tab, .detail-arc-header'
-    document.addEventListener('mouseover', e => {
-      if (e.target.closest(INTERACTIVE_SEL)) ring.classList.add('hovering')
-    })
-    document.addEventListener('mouseout', e => {
-      if (e.target.closest(INTERACTIVE_SEL)) ring.classList.remove('hovering')
-    })
-
-    // ── GLITTER SPARKLE PARTICLES ──
-    // Spawn tiny glowing particles that drift away from the cursor path
-    let lastSparkX = 0, lastSparkY = 0
-    const SPARK_DIST = 24 // min px between spawns
-    document.addEventListener('mousemove', e => {
-      const dx = e.clientX - lastSparkX
-      const dy = e.clientY - lastSparkY
-      if (dx*dx + dy*dy < SPARK_DIST*SPARK_DIST) return
-      lastSparkX = e.clientX
-      lastSparkY = e.clientY
-
-      const spark = document.createElement('div')
-      spark.style.cssText = `
-        position:fixed; pointer-events:none; z-index:2147483647;
-        width:2px; height:2px; border-radius:50%;
-        left:${e.clientX}px; top:${e.clientY}px;
-        background:${Math.random()>0.5 ? 'var(--accent-cool)' : 'var(--accent-violet)'};
-        box-shadow: 0 0 4px ${Math.random()>0.5 ? 'rgba(0,229,255,0.6)' : 'rgba(168,85,247,0.6)'};
-        opacity:0.7;
-        will-change:transform,opacity;
-        transition: transform 600ms var(--ease-out), opacity 600ms var(--ease-out);
-      `
-      document.body.appendChild(spark)
-      const angle = Math.random() * Math.PI * 2
-      const dist = 15 + Math.random() * 25
-      requestAnimationFrame(() => {
-        spark.style.transform = `translate(${Math.cos(angle)*dist}px, ${Math.sin(angle)*dist}px)`
-        spark.style.opacity = '0'
-      })
-      setTimeout(() => spark.remove(), 650)
-    }, { passive: true })
   }
 
   /* ── 2. HEX-GRID BACKGROUND ── */
@@ -17694,7 +17582,7 @@ window.phubTypeLabel = function (t) {
     initData()
     applyUiDensitySettings()
 
-    // 2. Init ambient effects — cursor, hex-grid, scanlines (CSS)
+    // 2. Init ambient effects — hex-grid, scanlines (CSS)
     initAmbientEffects()
 
     // 3. Build sidebar nav + budget widget placeholder
@@ -17715,7 +17603,7 @@ window.phubTypeLabel = function (t) {
 
       // Show a brief toast listing shortcuts on first visit
       const TOAST_KEY = 'phub_kb_hint_shown'
-      if (!localStorage.getItem(TOAST_KEY)) {
+      if (!localStorage.getItem(TOAST_KEY) && matchMedia('(hover: hover)').matches) {
         localStorage.setItem(TOAST_KEY, '1')
         setTimeout(function() {
           var toast = document.createElement('div')
@@ -17836,9 +17724,8 @@ window.phubTypeLabel = function (t) {
     }
     navigateTo(startSection, startDetailId)
 
-    // Re-sync nav highlight after all deferred timers have settled (Part 6 injects
-    // mute button at 100ms, settings button at 200ms — both append to the nav and
-    // can shift DOM order before active is visually applied).
+    // Re-sync nav highlight after all deferred timers have settled (the settings
+    // button joins the nav at 200ms and can shift DOM order before active is visually applied).
     setTimeout(() => updateSidebarActive(currentSection), 300)
   })
 
@@ -17852,287 +17739,6 @@ window.phubTypeLabel = function (t) {
      PART 6: IMMERSION LAYER
      Same story. Better color grade. Richer score. Finer details.
   ═══════════════════════════════════════════════════════════════════ */
-
-  /* ── PART 6: 03. WEB AUDIO ENGINE — CINEMATIC REDESIGN ── */
-  /*
-   * Design philosophy: every sound is dry, low, and textural.
-   * No bright ascending melodies. No cartoon beeps.
-   * Inspired by: Blade Runner 2049, Control, Cyberpunk 2077 UI, Alien Isolation terminals.
-   *
-   * Signal chain: all voices → p6MasterOut (gain) → compressor → destination
-   * The compressor glues everything together and prevents harshness.
-   */
-  let p6AudioCtx  = null
-  let p6MasterOut = null   // all sounds plug into this
-  let p6Muted     = true
-
-  function p6GetCtx() {
-    if (!p6AudioCtx) {
-      try {
-        p6AudioCtx = new (window.AudioContext || window.webkitAudioContext)()
-
-        // Master compressor — gives everything a pro, cohesive loudness
-        const comp = p6AudioCtx.createDynamicsCompressor()
-        comp.threshold.value = -16
-        comp.knee.value      = 8
-        comp.ratio.value     = 5
-        comp.attack.value    = 0.002
-        comp.release.value   = 0.12
-        comp.connect(p6AudioCtx.destination)
-
-        // Master volume
-        p6MasterOut = p6AudioCtx.createGain()
-        p6MasterOut.gain.value = 0.72
-        p6MasterOut.connect(comp)
-      } catch(e) {}
-    }
-    if (p6AudioCtx && p6AudioCtx.state === 'suspended') p6AudioCtx.resume()
-    return p6AudioCtx
-  }
-
-  // Connect any node to master out
-  function p6Out() { p6GetCtx(); return p6MasterOut }
-
-  /*
-   * Primitive: oscillator with exponential frequency sweep + exp decay envelope.
-   * Much more organic than linear ramps.
-   */
-  function p6Tone(freq, freqEnd, durMs, gain, type = 'sine', delayMs = 0) {
-    if (p6Muted) return
-    const ctx = p6GetCtx(); const out = p6Out()
-    if (!ctx || !out) return
-    try {
-      const t0  = ctx.currentTime + delayMs / 1000
-      const dur = durMs / 1000
-      const osc = ctx.createOscillator()
-      const g   = ctx.createGain()
-      osc.type = type
-      osc.frequency.setValueAtTime(freq, t0)
-      if (freqEnd && freqEnd !== freq)
-        osc.frequency.exponentialRampToValueAtTime(Math.max(freqEnd, 1), t0 + dur * 0.9)
-      // Envelope: near-instant attack, exponential decay to silence
-      g.gain.setValueAtTime(0.0001, t0)
-      g.gain.linearRampToValueAtTime(gain, t0 + 0.003)
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
-      osc.connect(g); g.connect(out)
-      osc.start(t0); osc.stop(t0 + dur + 0.005)
-    } catch(e) {}
-  }
-
-  /*
-   * Primitive: filtered white noise burst.
-   * filterType: 'bandpass' | 'highpass' | 'lowpass'
-   */
-  function p6Noise(durMs, gain, filterType = 'bandpass', filterFreq = 1200, filterQ = 1.2, delayMs = 0) {
-    if (p6Muted) return
-    const ctx = p6GetCtx(); const out = p6Out()
-    if (!ctx || !out) return
-    try {
-      const t0        = ctx.currentTime + delayMs / 1000
-      const dur       = durMs / 1000
-      const bufLen    = Math.ceil(ctx.sampleRate * dur)
-      const buf       = ctx.createBuffer(1, bufLen, ctx.sampleRate)
-      const data      = buf.getChannelData(0)
-      for (let i = 0; i < bufLen; i++) data[i] = Math.random() * 2 - 1
-      const src       = ctx.createBufferSource()
-      src.buffer      = buf
-      const flt       = ctx.createBiquadFilter()
-      flt.type        = filterType
-      flt.frequency.value = filterFreq
-      flt.Q.value     = filterQ
-      const g         = ctx.createGain()
-      g.gain.setValueAtTime(0.0001, t0)
-      g.gain.linearRampToValueAtTime(gain, t0 + 0.002)
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
-      src.connect(flt); flt.connect(g); g.connect(out)
-      src.start(t0)
-    } catch(e) {}
-  }
-
-  /*
-   * ══════════════════════════════════════════════════════
-   *  SFX LIBRARY — each sound is a layered composition
-   * ══════════════════════════════════════════════════════
-   */
-  const P6SFX = {
-
-    // ── CLICK ──────────────────────────────────────────
-    // Crisp digital tap — short sine pop + bright transient
-    UI_CLICK: () => {
-      p6Tone(440, 180, 35, 0.035, 'sine')           // mid-pitch pop, quick decay
-      p6Noise(5, 0.018, 'highpass', 4500, 1.2)      // crisp top-end click
-    },
-
-    // ── CLICK LOW (library card open) ──────────────────
-    // Deep resonant thud — like opening a heavy vault door
-    UI_CLICK_LOW: () => {
-      p6Tone(55, 28, 80, 0.05, 'sine')              // deep sub thump
-      p6Tone(220, 110, 60, 0.02, 'triangle', 5)     // mid harmonic
-      p6Noise(12, 0.015, 'lowpass', 600, 1.5)       // rumble texture
-    },
-
-    // ── NAV ────────────────────────────────────────────
-    // Soft whoosh + glass chime — elegant section switch
-    UI_NAV: () => {
-      p6Noise(35, 0.02, 'bandpass', 2200, 0.6)      // soft air whoosh
-      p6Tone(1200, 800, 80, 0.015, 'sine', 15)      // gentle descending chime
-      p6Tone(900, 600, 60, 0.01, 'sine', 35)        // second chime layer (fifth down)
-    },
-
-    // ── TOGGLE (episode watched) ───────────────────────
-    // Magnetic snap — sharp attack, metallic ring, satisfying lock-in
-    UI_TOGGLE: () => {
-      p6Tone(680, 340, 50, 0.035, 'square')         // bright square bite
-      p6Tone(170, 85, 30, 0.03, 'sine', 8)          // low body snap
-      p6Noise(4, 0.025, 'bandpass', 3200, 4.0)      // tight metallic ping
-    },
-
-    // ── SUCCESS (mark all watched etc) ─────────────────
-    // Ascending two-note confirmation — clean and decisive
-    UI_SUCCESS: () => {
-      p6Tone(520, 500, 120, 0.03, 'sine')           // first note (steady)
-      p6Tone(780, 750, 180, 0.028, 'sine', 100)     // second note (fifth up)
-      p6Tone(40, 38, 250, 0.02, 'sine', 80)         // sub warmth underneath
-      p6Noise(8, 0.01, 'highpass', 5000, 0.8, 100)  // sparkle on second note
-    },
-
-    // ── COMPLETE (series / season done) ────────────────
-    // Cinematic stinger — sub swell + chord bloom + shimmer tail
-    UI_COMPLETE: () => {
-      p6Tone(42, 40, 900, 0.045, 'sine')            // deep sub swell
-      p6Tone(330, 320, 500, 0.02, 'sine', 50)       // root note
-      p6Tone(495, 480, 450, 0.018, 'sine', 80)      // fifth
-      p6Tone(660, 640, 400, 0.014, 'sine', 110)     // octave
-      p6Noise(60, 0.012, 'bandpass', 3500, 0.8, 150) // shimmer wash
-      p6Noise(40, 0.008, 'highpass', 6000, 0.5, 400) // airy tail
-    },
-
-    // ── GRAVEYARD ──────────────────────────────────────
-    // Ominous tritone descent — dissonant, dark, final
-    UI_GRAVEYARD: () => {
-      p6Tone(280, 140, 200, 0.03, 'sine')           // first bell (falling)
-      p6Tone(198, 99, 220, 0.025, 'sine', 180)      // tritone below (devil's interval)
-      p6Tone(70, 35, 300, 0.035, 'triangle', 350)   // deep rumble underneath
-      p6Noise(30, 0.015, 'lowpass', 400, 2.0, 150)  // dark texture
-    },
-
-    // ── REVIVE ─────────────────────────────────────────
-    // Power-up surge — ascending sweep with bright burst at top
-    UI_REVIVE: () => {
-      p6Noise(10, 0.02, 'bandpass', 600, 2.5)       // initial static crackle
-      p6Tone(80, 1200, 200, 0.03, 'sine', 10)       // fast exponential pitch rise
-      p6Tone(60, 900, 180, 0.02, 'triangle', 15)    // parallel harmonic rise
-      p6Noise(15, 0.02, 'highpass', 5000, 0.8, 180) // bright burst at peak
-      p6Tone(1200, 600, 120, 0.015, 'sine', 200)    // gentle settle-down
-    },
-
-    // ── ERROR ──────────────────────────────────────────
-    // Harsh buzz reject — distorted low pulse, feels like access denied
-    UI_ERROR: () => {
-      p6Tone(90, 85, 80, 0.04, 'square')            // buzzy square wave
-      p6Tone(93, 88, 80, 0.035, 'square', 2)        // detuned layer = dissonance
-      p6Noise(25, 0.025, 'bandpass', 500, 4.0)      // gritty noise texture
-      p6Noise(20, 0.02, 'bandpass', 520, 3.8, 90)   // second buzz hit
-    },
-
-    // ── BOOT LINE ──────────────────────────────────────
-    // Quick terminal blip — subtle rising pip
-    UI_BOOT: () => {
-      p6Tone(600, 400, 40, 0.018, 'sine')           // short descending pip
-      p6Noise(4, 0.008, 'highpass', 3500, 1.0, 3)   // tiny click tail
-    },
-  }
-
-  /* ── PART 6: 03. MUTE BUTTON INJECTION ── */
-  function p6InitMuteButton() {
-    const settings = getAppSettings()
-    p6Muted = !!settings.muted
-
-    const nav = document.getElementById('bottom-nav')
-    if (!nav) return
-
-    const btn = document.createElement('div')
-    btn.id = 'p6-mute-btn'
-    btn.className = 'bn-item'
-    btn.title = 'Toggle sound'
-    btn.style.cssText = 'cursor:none;'
-
-    const iconWrap = document.createElement('div')
-    iconWrap.className = 'bn-icon-wrap'
-    iconWrap.style.fontSize = '13px'
-    iconWrap.textContent = p6Muted ? '🔇' : '🔊'
-    btn.appendChild(iconWrap)
-
-    btn.addEventListener('click', () => {
-      p6Muted = !p6Muted
-      iconWrap.textContent = p6Muted ? '🔇' : '🔊'
-      updateAppSetting('muted', p6Muted)
-      if (!p6Muted) P6SFX.UI_CLICK()
-    })
-    nav.appendChild(btn)
-  }
-
-  /* ── PART 6: 01. CURSOR TRAIL ── */
-  function p6InitCursorTrail() {
-    if (window.matchMedia('(hover: none), (pointer: coarse)').matches) return
-    const TRAIL_COUNT = 8
-    const trails = []
-
-    for (let i = 0; i < TRAIL_COUNT; i++) {
-      const div = document.createElement('div')
-      div.className = 'cursor-trail-dot'
-      const size = 3 - (i * 0.26)
-      div.style.width  = Math.max(size, 0.8) + 'px'
-      div.style.height = Math.max(size, 0.8) + 'px'
-      div.style.opacity = (0.4 - i * 0.04).toFixed(2)
-      div.style.transform = 'translate(-300px, -300px)'
-      div.style.willChange = 'transform'
-      document.body.appendChild(div)
-      trails.push({ el: div, x: -300, y: -300 })
-    }
-
-    let mouseX = -300, mouseY = -300
-    // The trail only animates while it's still catching up to the cursor —
-    // it used to loop every frame forever, rewriting 10 transforms 60×/s
-    // with the mouse at rest.
-    let trailRunning = false
-    document.addEventListener('mousemove', e => {
-      mouseX = e.clientX; mouseY = e.clientY
-      if (!trailRunning) { trailRunning = true; requestAnimationFrame(trailLoop) }
-    }, { passive: true })
-
-    // Hover color shift — kept because it looked cool
-    const INTERACTIVE_SEL = 'a,button,[role=button],.card,.bn-item,input,select,textarea,label,.btn-primary,.btn-ghost,.btn-danger,.library-card,.ep-tile,.mood-pill,.mq-mood-card,.dash-nav-card,.task-card,.graveyard-card,.manifest-row,.lib-filter-pill,.overview-pill,.detail-day-btn,.detail-season-tab,.detail-arc-header'
-    let warmTimeout = null
-    document.addEventListener('mouseover', e => {
-      if (e.target.closest(INTERACTIVE_SEL)) {
-        if (warmTimeout) { clearTimeout(warmTimeout); warmTimeout = null }
-        trails.forEach(t => t.el.classList.add('warm'))
-      }
-    })
-    document.addEventListener('mouseout', e => {
-      if (e.target.closest(INTERACTIVE_SEL)) {
-        warmTimeout = setTimeout(() => trails.forEach(t => t.el.classList.remove('warm')), 400)
-      }
-    })
-
-    function trailLoop() {
-      let prevX = mouseX, prevY = mouseY, moving = false
-      for (let i = 0; i < TRAIL_COUNT; i++) {
-        const t = trails[i]
-        const lerpFactor = 0.45 - i * 0.03
-        const dx = (prevX - t.x) * lerpFactor, dy = (prevY - t.y) * lerpFactor
-        t.x += dx
-        t.y += dy
-        if (Math.abs(dx) > 0.05 || Math.abs(dy) > 0.05) moving = true
-        t.el.style.transform = `translate(${(t.x - 1) | 0}px, ${(t.y - 1) | 0}px)`
-        prevX = t.x
-        prevY = t.y
-      }
-      if (moving) requestAnimationFrame(trailLoop)
-      else trailRunning = false
-    }
-  }
 
   /* ── PART 6: 02. SECTION HEADER GLITCH ── */
   function p6InitGlitch() {
@@ -18263,7 +17869,7 @@ window.phubTypeLabel = function (t) {
   })()
 
   function p6IsLiveEvent(timestampISO) {
-    return new Date(timestampISO).getTime() >= p6SessionStart
+    return phubLogDate(timestampISO).getTime() >= p6SessionStart
   }
 
   async function p6TypeLogRow(row, timeStr, text, color) {
@@ -18489,7 +18095,7 @@ window.phubTypeLabel = function (t) {
   }
 
   /* ── PART 6: 12. BOOT UPGRADE PATCHES ── */
-  // Patch runBootSequence to add audio, random pauses, cursor color changes, and scanline stepping
+  // Patch runBootSequence to add random pauses, cursor color changes, and scanline stepping
   const _origRunBootSequence = runBootSequence
   window.runBootSequence = async function() {
     // Use upgraded version instead
@@ -18497,13 +18103,13 @@ window.phubTypeLabel = function (t) {
   }
 
   const P6_BOOT_SCRIPT = [
-    { text: '> INITIALIZING PROCRASTINATION HUB...',    suffix: '',          cls: '',            delay: 450, pauseBeforeSuffix: 0,   cursorClass: null,      sfx: 'BOOT' },
-    { text: '> LOADING CONTENT MATRIX..............',    suffix: '  OK',      cls: 'boot-ok',     delay: 350, pauseBeforeSuffix: 50,  cursorClass: null,      sfx: 'BOOT' },
-    { text: '> CALIBRATING MOOD ENGINE..............',   suffix: '  OK',      cls: 'boot-ok',     delay: 380, pauseBeforeSuffix: 40,  cursorClass: null,      sfx: 'BOOT' },
-    { text: '> CONNECTING SHAME SENSORS..............',  suffix: '  BYPASSED',cls: 'boot-bypass', delay: 250, pauseBeforeSuffix: 180, cursorClass: 'warm',    sfx: 'ERROR' },
-    { text: '> BUDGET TRACKER ONLINE................',   suffix: '  OK',      cls: 'boot-ok',     delay: 350, pauseBeforeSuffix: 45,  cursorClass: null,      sfx: 'BOOT' },
-    { text: '> GRAVEYARD RESTORED...................',   suffix: '  3 BODIES', cls: 'boot-count',  delay: 500, pauseBeforeSuffix: 220, cursorClass: 'danger',  sfx: 'GRAVEYARD_LOW' },
-    { text: '> SYSTEM READY.',                           suffix: '',          cls: '',            delay: 300, pauseBeforeSuffix: 0,   cursorClass: 'success', sfx: 'SUCCESS' },
+    { text: '> INITIALIZING RAVEL BREAKS...',    suffix: '',          cls: '',            delay: 450, pauseBeforeSuffix: 0,   cursorClass: null },
+    { text: '> LOADING LIBRARY.....................',    suffix: '  OK',      cls: 'boot-ok',     delay: 350, pauseBeforeSuffix: 50,  cursorClass: null },
+    { text: '> LOADING MOODS.......................',   suffix: '  OK',      cls: 'boot-ok',     delay: 380, pauseBeforeSuffix: 40,  cursorClass: null },
+    { text: '> CONNECTING SHAME SENSORS..............',  suffix: '  BYPASSED',cls: 'boot-bypass', delay: 250, pauseBeforeSuffix: 180, cursorClass: 'warm' },
+    { text: '> BUDGET TRACKER ONLINE................',   suffix: '  OK',      cls: 'boot-ok',     delay: 350, pauseBeforeSuffix: 45,  cursorClass: null },
+    { text: '> DROPPED LIST LOADED...................',   suffix: '  3 SHOWS', cls: 'boot-count',  delay: 500, pauseBeforeSuffix: 220, cursorClass: 'danger' },
+    { text: '> SYSTEM READY.',                           suffix: '',          cls: '',            delay: 300, pauseBeforeSuffix: 0,   cursorClass: 'success' },
   ]
 
   async function p6RunBootSequence() {
@@ -18516,12 +18122,6 @@ window.phubTypeLabel = function (t) {
     const scanOpacities = [0.8, 0.6, 0.5, 0.4, 0.35, 0.3, 0.25]
     if (scanlines) scanlines.style.opacity = '0.8'
 
-    // First interaction gate: ensure AudioContext can start
-    let bootAudioReady = false
-    const readyAudio = () => { bootAudioReady = true }
-    document.addEventListener('click', readyAudio, { once: true })
-    document.addEventListener('keydown', readyAudio, { once: true })
-
     for (let stepIdx = 0; stepIdx < P6_BOOT_SCRIPT.length; stepIdx++) {
       const step = P6_BOOT_SCRIPT[stepIdx]
       const lineEl = document.createElement('div')
@@ -18532,12 +18132,6 @@ window.phubTypeLabel = function (t) {
       const cursor = document.createElement('span')
       cursor.className = 'boot-cursor' + (step.cursorClass ? ' ' + step.cursorClass : '')
       lineEl.appendChild(cursor)
-
-      // Play sound for this boot line (click-style)
-      if (step.sfx === 'BOOT')           P6SFX.UI_BOOT()
-      else if (step.sfx === 'ERROR')     P6SFX.UI_ERROR()
-      else if (step.sfx === 'SUCCESS')   P6SFX.UI_SUCCESS()
-      else if (step.sfx === 'GRAVEYARD_LOW') p6Tone(200, 90, 130, 0.028, 'sine')
 
       // Type main text — fast burst typing
       for (let i = 0; i < step.text.length; i++) {
@@ -18582,38 +18176,6 @@ window.phubTypeLabel = function (t) {
     screen.classList.add('hidden')
   }
 
-  /* ── PART 6: WIRE UP AUDIO ON EXISTING INTERACTIONS ── */
-  function p6WireAudio() {
-    document.addEventListener('click', e => {
-      // ── Context-specific sounds via data-sfx attribute ──
-      const sfxEl = e.target.closest('[data-sfx]')
-      if (sfxEl) {
-        const sfx = sfxEl.dataset.sfx
-        if      (sfx === 'graveyard') P6SFX.UI_GRAVEYARD()
-        else if (sfx === 'revive')    P6SFX.UI_REVIVE()
-        else if (sfx === 'success')   P6SFX.UI_SUCCESS()
-        else if (sfx === 'complete')  P6SFX.UI_COMPLETE()
-        else if (sfx === 'toggle')    P6SFX.UI_TOGGLE()
-        else if (sfx === 'error')     P6SFX.UI_ERROR()
-        else if (sfx === 'nav')       P6SFX.UI_NAV()
-        else                          P6SFX.UI_CLICK()
-        return
-      }
-      // ── Generic button click ──
-      const btn = e.target.closest('.btn-primary, .btn-ghost, .btn-danger')
-      if (btn) { P6SFX.UI_CLICK(); return }
-      // ── Nav item ──
-      const navItem = e.target.closest('.bn-item')
-      if (navItem) { P6SFX.UI_NAV(); return }
-      // ── Episode tile toggle ──
-      const epTile = e.target.closest('.ep-tile')
-      if (epTile) { P6SFX.UI_TOGGLE(); return }
-      // ── Library card open ──
-      const libCard = e.target.closest('.library-card')
-      if (libCard) { P6SFX.UI_CLICK_LOW(); return }
-    }, true)
-  }
-
   /* ── PART 6: PATCH DASHBOARD STAT CARDS — clean count-up only, no scramble ── */
   function p6PatchStatCards() {
     // No scramble — the base count-up animation is already good.
@@ -18639,7 +18201,7 @@ window.phubTypeLabel = function (t) {
       const firstRow = rows[0]
       if (!firstRow || firstRow.dataset.p6Typed) return
       firstRow.dataset.p6Typed = '1'
-      const timeStr = new Date(newest.timestamp).toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',hour12:false})
+      const timeStr = phubLogDate(newest.timestamp).toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',hour12:false})
       const color   = getLogEventColor(newest.text)
       p6TypeLogRow(firstRow, timeStr, newest.text, color)
     }, 50)
@@ -18660,15 +18222,12 @@ window.phubTypeLabel = function (t) {
   document.addEventListener('DOMContentLoaded', () => {
     // These run after DOMContentLoaded (same as main init, which runs first)
     setTimeout(() => {
-      p6InitCursorTrail()
       p6InitGlitch()
       p6InitKonami()
       p6InitHoloSheen()
-      p6WireAudio()
       p6PatchStatCards()
       p6InitGraveyardCorruption()
       p6OverviewHeartbeat()
-      p6InitMuteButton()
     }, 100)
   })
 
@@ -18696,7 +18255,7 @@ window.phubTypeLabel = function (t) {
       { label: 'Library',     icon: '⊞', action: function() { navigateTo('library') } },
       { label: 'Mood Queue',  icon: '◉', action: function() { navigateTo('moodqueue') } },
       { label: 'Overview',    icon: '◎', action: function() { navigateTo('overview') } },
-      { label: 'Graveyard',   icon: '†', action: function() { navigateTo('graveyard') } },
+      { label: 'Dropped',     icon: '†', action: function() { navigateTo('graveyard') } },
       { label: 'Session Log', icon: '⧖', action: function() { navigateTo('sessionlog') } },
       { label: 'Settings',    icon: '⚙', action: function() { navigateTo('settings') } },
     ]
@@ -18788,7 +18347,7 @@ window.phubTypeLabel = function (t) {
         activeIdx = 0
         results.forEach(function(r, i) {
           var row = document.createElement('div')
-          row.style.cssText = 'display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:var(--radius-sm);cursor:none;transition:background 120ms;' + (i === 0 ? 'background:rgba(0,229,255,0.09);' : '')
+          row.style.cssText = 'display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:var(--radius-sm);cursor:pointer;transition:background 120ms;' + (i === 0 ? 'background:rgba(0,229,255,0.09);' : '')
           row.dataset.idx = i
 
           var iconEl = document.createElement('span')
@@ -18906,7 +18465,7 @@ window.phubTypeLabel = function (t) {
     // -5 per episode/chapter watched (from log, last 30 days)
     var cutoff = Date.now() - 30 * 24 * 3600 * 1000
     log.forEach(function(evt) {
-      if (new Date(evt.timestamp).getTime() < cutoff) return
+      if (phubLogDate(evt.timestamp).getTime() < cutoff) return
       var t = (evt.text || '').toLowerCase()
       if (t.includes('watched ep') || t.includes('read ch')) score -= 5
     })
@@ -18945,7 +18504,7 @@ window.phubTypeLabel = function (t) {
 
     var descEl = document.createElement('div')
     descEl.style.cssText = 'font:400 10px var(--font-mono);color:var(--text-3);letter-spacing:0.06em;margin-top:2px;text-align:center;'
-    descEl.textContent = score === 0 ? 'You\'re actually on top of things.' : 'Missed schedule + unwatched content'
+    descEl.textContent = score === 0 ? 'You\'re actually on top of things.' : 'Watch a planned episode to bring it down.'
     wrap.appendChild(descEl)
 
     container.appendChild(wrap)
@@ -18987,16 +18546,22 @@ window.phubTypeLabel = function (t) {
     debtHeader.textContent = 'PROCRASTINATION DEBT'
     debtCard.appendChild(debtHeader)
 
+    var debtNote = document.createElement('p')
+    debtNote.className = 'debt-note'
+    debtNote.textContent = 'Goes up when you miss something you planned to watch. Goes down when you catch up.'
+    debtCard.appendChild(debtNote)
+
     var debtBody = document.createElement('div')
     debtBody.id = 'debt-score-body'
     debtCard.appendChild(debtBody)
     debtBlock.appendChild(debtCard)
 
-    // Insert after stat cards parent block — safely
+    // The title to watch comes first, then the debt.
     var statParent = statsGrid.parentElement
     try {
-      if (statParent && statParent.nextSibling && statParent.parentNode === main) {
-        main.insertBefore(debtBlock, statParent.nextSibling)
+      var show = document.getElementById('dash-show-block')
+      if (show && show.parentNode === main) {
+        main.insertBefore(debtBlock, show.nextSibling)
       } else {
         main.appendChild(debtBlock)
       }
@@ -19077,7 +18642,7 @@ window.phubTypeLabel = function (t) {
       var label = document.createElement('div')
       label.className = 'session-init-label'
       label.style.cssText = 'font:600 11px var(--font-mono);color:' + accentColor.replace('var(--accent-cool)','var(--accent-cool)') + ';letter-spacing:0.35em;text-transform:uppercase;margin-bottom:20px;text-shadow:0 0 20px currentColor;opacity:0;transform:translateY(10px);animation:sessionFadeUp 400ms 200ms var(--ease-out) forwards;'
-      label.textContent = '// PROC//HUB MISSION COMPLETE //'
+      label.textContent = '// RAVEL//BREAKS MISSION COMPLETE //'
       overlay.appendChild(label)
 
       var title = document.createElement('div')
@@ -19119,9 +18684,6 @@ window.phubTypeLabel = function (t) {
       // Dismiss on Escape
       function onKey(e) { if (e.key === 'Escape') { closeBtn.click(); document.removeEventListener('keydown', onKey) } }
       document.addEventListener('keydown', onKey)
-
-      // Play success sound if available
-      if (typeof P6SFX !== 'undefined' && P6SFX.UI_COMPLETE) P6SFX.UI_COMPLETE()
     })
   })()
 
@@ -19142,7 +18704,7 @@ window.phubTypeLabel = function (t) {
     var watchDates = []
     log.forEach(function(evt) {
       var t = (evt.text || '').toLowerCase()
-      var ts = new Date(evt.timestamp).getTime()
+      var ts = phubLogDate(evt.timestamp).getTime()
       if (ts < cutoff) return
       if (t.includes(keyword) && t.includes(titleLower)) {
         watchDates.push(ts)
@@ -19267,7 +18829,7 @@ window.phubTypeLabel = function (t) {
 
       var reasonLabel = document.createElement('div')
       reasonLabel.style.cssText = 'font:600 9px var(--font-mono);color:var(--text-3);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:6px;'
-      reasonLabel.textContent = 'Cause of death'
+      reasonLabel.textContent = 'Why you stopped'
       reasonWrap.appendChild(reasonLabel)
 
       var reasonBtns = document.createElement('div')
@@ -19388,7 +18950,7 @@ window.phubTypeLabel = function (t) {
     // Header
     var headerRow = document.createElement('div')
     headerRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding-top:28px;margin-bottom:var(--space-4);flex-shrink:0;'
-    headerRow.innerHTML = '<div class="section-header" style="margin-bottom:0;padding-bottom:0;border-bottom:none;">SYSTEM SETTINGS</div>'
+    headerRow.innerHTML = '<div class="section-header" style="margin-bottom:0;padding-bottom:0;border-bottom:none;">SETTINGS</div>'
     frag.appendChild(headerRow)
 
     var sep = document.createElement('div')
@@ -19426,11 +18988,11 @@ window.phubTypeLabel = function (t) {
 
     function makeToggle(key, current, sideEffect) {
       var wrap = document.createElement('label')
-      wrap.style.cssText = 'display:flex;align-items:center;gap:8px;cursor:none;flex-shrink:0;'
+      wrap.style.cssText = 'display:flex;align-items:center;gap:8px;cursor:pointer;flex-shrink:0;'
       var inp = document.createElement('input')
       inp.type = 'checkbox'
       inp.checked = !!current
-      inp.style.cssText = 'accent-color:var(--accent-cool);width:16px;height:16px;cursor:none;'
+      inp.style.cssText = 'accent-color:var(--accent-cool);width:16px;height:16px;cursor:pointer;'
       inp.addEventListener('change', function() {
         if (key) updateAppSetting(key, inp.checked)
         if (sideEffect) sideEffect(inp.checked)
@@ -19441,7 +19003,7 @@ window.phubTypeLabel = function (t) {
 
     function makeSelect(key, current, options, sideEffect) {
       var sel = document.createElement('select')
-      sel.style.cssText = 'background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-1);font:400 12px var(--font-mono);padding:6px 10px;cursor:none;outline:none;flex-shrink:0;'
+      sel.style.cssText = 'background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-1);font:400 12px var(--font-mono);padding:6px 10px;cursor:pointer;outline:none;flex-shrink:0;'
       options.forEach(function(o) {
         var opt = document.createElement('option')
         opt.value = o.value; opt.textContent = o.label
@@ -19459,7 +19021,7 @@ window.phubTypeLabel = function (t) {
       var inp = document.createElement('input')
       inp.type = 'number'; inp.min = String(min); inp.max = String(max || 9999); inp.step = String(step || 1)
       inp.value = String(current)
-      inp.style.cssText = 'background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-1);font:400 12px var(--font-mono);padding:6px 10px;width:80px;text-align:center;cursor:none;outline:none;flex-shrink:0;'
+      inp.style.cssText = 'background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-1);font:400 12px var(--font-mono);padding:6px 10px;width:80px;text-align:center;cursor:pointer;outline:none;flex-shrink:0;'
       inp.addEventListener('change', function() {
         var v = parseFloat(inp.value) || current
         updateAppSetting(key, v)
@@ -19468,18 +19030,25 @@ window.phubTypeLabel = function (t) {
       return inp
     }
 
+    // SECTION: Break times
+    if (window.__breakTimes) {
+      var sb = makeSection('Break times')
+      sb.id = 'settings-breaks'
+      sb.appendChild(window.__breakTimes(makeRow))
+    }
+
     // SECTION: Behaviour
     var s1 = makeSection('Behaviour')
     s1.id = 'settings-behaviour'
-    s1.appendChild(makeRow('UI Density', 'Comfortable has more padding; compact is tighter', makeSelect('uiDensity', settings.uiDensity, [
+    s1.appendChild(makeRow('Spacing', 'Comfortable has more padding; compact is tighter', makeSelect('uiDensity', settings.uiDensity, [
       { value: 'comfortable', label: 'Comfortable' }, { value: 'compact', label: 'Compact' }
     ], function() { applyUiDensitySettings() })))
     s1.appendChild(makeRow('Default content status', 'Status applied when adding new library entries', makeSelect('defaultNewContentStatus', settings.defaultNewContentStatus, [
       { value: 'watching', label: 'Watching' }, { value: 'next-up', label: 'Next Up' }, { value: 'upcoming', label: 'Upcoming' }, { value: 'on-hold', label: 'On Hold' }
     ])))
-    s1.appendChild(makeRow('Confirm destructive actions', 'Ask before marking all watched / graveyard drops', makeToggle('detailConfirmActions', settings.detailConfirmActions)))
+    s1.appendChild(makeRow('Ask before big changes', 'Ask before marking everything watched or dropping a title', makeToggle('detailConfirmActions', settings.detailConfirmActions)))
     s1.appendChild(makeRow('Auto-focus detail nav', 'Focus season/arc nav on open for keyboard shortcuts', makeToggle('autoFocusDetailNav', settings.autoFocusDetailNav)))
-    s1.appendChild(makeRow('Quick-confirm duration (ms)', 'Milliseconds before undo toast disappears', makeNumber('quickConfirmMs', settings.quickConfirmMs, 1000, 8000, 500)))
+    s1.appendChild(makeRow('Time to undo (ms)', 'How long the Undo message stays. 1000 is one second', makeNumber('quickConfirmMs', settings.quickConfirmMs, 1000, 8000, 500)))
     s1.appendChild(makeRow('Auto-show upcoming', 'Show recurring schedule for upcoming items', makeToggle('autoShowRecurringForUpcoming', settings.autoShowRecurringForUpcoming)))
 
     // SECTION: Library
@@ -19526,17 +19095,6 @@ window.phubTypeLabel = function (t) {
       var b = loadData(KEYS.budget, getDefaultBudget())
       b.dailyHours = v
       saveData(KEYS.budget, b)
-    })))
-
-    // SECTION: Audio
-    var s5 = makeSection('Audio')
-    s5.id = 'settings-audio'
-    s5.appendChild(makeRow('Sound effects', 'UI interaction sounds, boot sequence, session events', makeToggle(null, !settings.muted, function(checked) {
-      var newMuted = !checked
-      updateAppSetting('muted', newMuted)
-      p6Muted = newMuted
-      var muteBtn = document.getElementById('p6-mute-btn')
-      if (muteBtn) muteBtn.textContent = newMuted ? '○' : '◉'
     })))
 
     // SECTION: Data
@@ -19594,7 +19152,7 @@ window.phubTypeLabel = function (t) {
             logEvent('Imported data backup from ' + file.name)
             navigateTo('dashboard')
           } catch(e) {
-            alert('Invalid backup file. Make sure it was exported from PROC//HUB.')
+            alert('Invalid backup file. Make sure it was exported from RAVEL//BREAKS.')
           }
         }
         reader.readAsText(file)
@@ -19886,7 +19444,7 @@ window.phubTypeLabel = function (t) {
       #p7-palette-results::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
       .p7-pal-item {
         display: flex; align-items: center; gap: 12px;
-        padding: 10px 20px; cursor: none;
+        padding: 10px 20px; cursor: pointer;
         transition: background 120ms;
       }
       .p7-pal-item.selected, .p7-pal-item:hover { background: var(--surface-2); }
@@ -19946,7 +19504,7 @@ window.phubTypeLabel = function (t) {
       { label:'Library',     sub:'All content',    section:'library'    },
       { label:'Mood Queue',  sub:'Recommendations',section:'moodqueue'  },
       { label:'Overview',    sub:'Schedule + manifest', section:'overview' },
-      { label:'Graveyard',   sub:'Dropped content',section:'graveyard'  },
+      { label:'Dropped',     sub:'What you stopped watching',section:'graveyard'  },
       { label:'Session Log', sub:'Activity history',section:'sessionlog' },
       { label:'Settings',    sub:'Preferences',    section:'settings'   },
     ]
@@ -20171,12 +19729,12 @@ window.phubTypeLabel = function (t) {
 
     function makeTab(label, active) {
       var t = document.createElement('button')
-      t.style.cssText = 'flex:1;padding:10px 8px;background:none;border:none;border-bottom:2px solid ' + (active ? 'var(--accent-cool)' : 'transparent') + ';color:' + (active ? 'var(--accent-cool)' : 'var(--text-3)') + ';font:700 10px var(--font-mono);letter-spacing:0.12em;text-transform:uppercase;cursor:none;transition:all 150ms;'
+      t.style.cssText = 'flex:1;padding:10px 8px;background:none;border:none;border-bottom:2px solid ' + (active ? 'var(--accent-cool)' : 'transparent') + ';color:' + (active ? 'var(--accent-cool)' : 'var(--text-3)') + ';font:700 10px var(--font-mono);letter-spacing:0.12em;text-transform:uppercase;cursor:pointer;transition:all 150ms;'
       t.textContent = label
       return t
     }
 
-    var tabLog  = makeTab('SYSTEM LOG', true)
+    var tabLog  = makeTab('LOG', true)
     var tabWeek = makeTab('THIS WEEK', false)
     tabBar.appendChild(tabLog)
     tabBar.appendChild(tabWeek)
@@ -20316,9 +19874,7 @@ window.phubTypeLabel = function (t) {
     background-image:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='52' viewBox='0 0 60 52'%3E%3Cpolygon points='30,2 58,17 58,47 30,50 2,47 2,17' fill='none' stroke='%2300e5ff' stroke-width='0.8'/%3E%3C/svg%3E");
     background-size: 60px 52px;
-    animation: hexdrift 20s linear infinite;
   }
-  @keyframes hexdrift { from { background-position: 0 0; } to { background-position: 60px 52px; } }
 
   /* corner brackets */
   #study-gate .sg-corner {
@@ -20406,7 +19962,7 @@ window.phubTypeLabel = function (t) {
     text-transform: uppercase; margin-top: 4px;
   }
   #sg-ring-studied {
-    font-size: 11px; color: rgba(255,255,255,0.5);
+    font-size: 11px; color: rgba(255,255,255,.7);
     margin-top: 3px; letter-spacing: 0.05em;
   }
 
@@ -20425,13 +19981,13 @@ window.phubTypeLabel = function (t) {
     font-size: 18px; font-weight: 900; color: #00e5ff; line-height: 1;
   }
   .sg-stat-lbl {
-    font-size: 8px; letter-spacing: 0.3em; color: rgba(255,255,255,0.3);
+    font-size: 8px; letter-spacing: 0.3em; color: rgba(255,255,255,.62);
     text-transform: uppercase;
   }
 
   /* message */
   #sg-msg {
-    font-size: 11px; color: rgba(255,255,255,0.25);
+    font-size: 11px; color: rgba(255,255,255,.62);
     letter-spacing: 0.08em; line-height: 1.7;
     border-top: 1px solid rgba(255,255,255,0.07);
     padding-top: 20px; margin-top: 4px;
@@ -20452,8 +20008,8 @@ window.phubTypeLabel = function (t) {
     font-size: 9px; letter-spacing: 0.08em;
     transition: background 0.3s ease, border-color 0.3s ease;
   }
-  .sg-rule-k { color: rgba(255,255,255,0.4); font-weight: 700; text-align: left; }
-  .sg-rule-v { color: rgba(255,255,255,0.28); text-align: right; }
+  .sg-rule-k { color: rgba(255,255,255,.62); font-weight: 700; text-align: left; }
+  .sg-rule-v { color: rgba(255,255,255,.62); text-align: right; }
   .sg-rule.active {
     background: rgba(0,229,255,0.07);
     border-color: rgba(0,229,255,0.35);
@@ -20464,12 +20020,28 @@ window.phubTypeLabel = function (t) {
   #sg-zen-note {
     margin-top: 14px; padding: 8px 14px; border-radius: 10px; max-width: 520px;
     font-size: 10px; letter-spacing: 0.06em; line-height: 1.6; text-align: center; white-space: pre-line;
-    color: rgba(255,255,255,0.55); border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.02);
+    color: rgba(255,255,255,.7); border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.02);
   }
   #sg-zen-note.reward  { color: #4ade80; border-color: rgba(74,222,128,0.35); background: rgba(74,222,128,0.06); }
   #sg-zen-note.penalty { color: #ff6b8a; border-color: rgba(255,107,138,0.35); background: rgba(255,107,138,0.06); }
   #sg-zen-note.even    { color: #f5b800; border-color: rgba(245,184,0,0.35); background: rgba(245,184,0,0.06); }
 
+  .bt-select { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-1); font: 400 13px var(--font-mono); padding: 6px 10px; min-height: 44px; cursor: pointer; flex-shrink: 0; }
+  .bt-select:focus-visible, .bt-undo:focus-visible, #sg-times summary:focus-visible { outline: 2px solid var(--accent-cool); outline-offset: 2px; }
+  .bt-note { min-height: 44px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font: 400 12px var(--font-ui); color: var(--text-2); text-align: left; }
+  .bt-undo { background: none; border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-1); font: 500 12px var(--font-ui); padding: 0 12px; min-height: 44px; cursor: pointer; }
+  #sg-times { width: min(360px, 88vw); }
+  #bt-ask { margin: auto; width: min(420px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; box-sizing: border-box; padding: 24px; border: 1px solid rgba(0,229,255,0.3); border-radius: 16px; background: #0a0d18; color: #e8eeff; }
+  #bt-ask::backdrop { background: rgba(3,5,11,0.82); }
+  #bt-ask h2 { margin: 0 0 6px; font: 700 20px/1.25 var(--font-ui); }
+  #bt-ask p { margin: 0 0 10px; font: 400 13.5px/1.45 var(--font-ui); color: rgba(220,228,255,0.8); }
+  #bt-ask .bt-note { display: none; }
+  #bt-ask .bt-go { width: 100%; min-height: 46px; margin-top: 6px; border: 0; border-radius: 10px; background: #00e5ff; color: #03050b; font: 700 15px var(--font-ui); cursor: pointer; }
+  #bt-ask .bt-go:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  #sg-times summary { list-style: none; cursor: pointer; min-height: 44px; display: grid; place-items: center; font: 500 13px var(--font-ui); color: var(--text-2); }
+  #sg-times summary::-webkit-details-marker { display: none; }
+  .bt-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; text-align: left; font: 500 13px var(--font-ui); color: var(--text-1); }
+  .bt-row small { display: block; font: 400 11.5px/1.35 var(--font-ui); color: var(--text-2); }
   #sg-back-btn {
     margin-top: 24px;
     display: inline-flex; align-items: center; gap: 8px;
@@ -20478,7 +20050,7 @@ window.phubTypeLabel = function (t) {
     background: rgba(255,255,255,0.03);
     font-family: 'JetBrains Mono', monospace;
     font-size: 10px; letter-spacing: 0.3em;
-    color: rgba(255,255,255,0.3);
+    color: rgba(255,255,255,.62);
     text-decoration: none; text-transform: uppercase;
     transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
   }
@@ -20539,7 +20111,7 @@ window.phubTypeLabel = function (t) {
     text-transform: uppercase;
   }
   #sub-unlock-timer {
-    font-size: 14px; color: rgba(255,255,255,0.5); letter-spacing: 0.1em;
+    font-size: 14px; color: rgba(255,255,255,.7); letter-spacing: 0.1em;
   }
 
   /* budget bar inside gate when unlocked */
@@ -20572,7 +20144,7 @@ window.phubTypeLabel = function (t) {
     letter-spacing: 0.05em;
   }
   #sg-choice-sub {
-    font-size: 12px; color: rgba(255,255,255,0.45);
+    font-size: 12px; color: rgba(255,255,255,.62);
     letter-spacing: 0.05em; max-width: 320px; line-height: 1.6;
   }
   #sg-choice-sub strong { color: #4ade80; }
@@ -20617,7 +20189,7 @@ window.phubTypeLabel = function (t) {
 
     <!-- locked state -->
     <div id="sg-content">
-      <div id="sg-eyebrow">// PROC//HUB ACCESS CONTROL //</div>
+      <div id="sg-eyebrow">// RAVEL//BREAKS ACCESS CONTROL //</div>
       <div id="sg-lock-icon">🔒</div>
       <div id="sg-title">ACCESS <span>LOCKED</span></div>
       <div id="sg-subtitle">Complete your study target to unlock</div>
@@ -20642,7 +20214,7 @@ window.phubTypeLabel = function (t) {
           <div class="sg-stat-lbl">Studied Today</div>
         </div>
         <div class="sg-stat">
-          <div class="sg-stat-val" id="sg-stat-needed">3h 30m</div>
+          <div class="sg-stat-val" id="sg-stat-needed">2h 30m</div>
           <div class="sg-stat-lbl">Next Unlock</div>
         </div>
         <div class="sg-stat">
@@ -20652,7 +20224,7 @@ window.phubTypeLabel = function (t) {
       </div>
 
       <div id="sg-msg">
-        Study <strong id="sg-msg-hours">3h 30m</strong> more to unlock <strong id="sg-msg-reward">1 hour</strong>.
+        Study <strong id="sg-msg-hours">2h 30m</strong> more to unlock <strong id="sg-msg-reward">1 hour</strong>.
       </div>
 
       <div id="sg-rules">
@@ -20660,13 +20232,13 @@ window.phubTypeLabel = function (t) {
           <span class="sg-rule-k">EVERY DAY · FREE</span><span class="sg-rule-v" id="sg-rule-free-v">1H · USED TODAY</span>
         </div>
         <div class="sg-rule" id="sg-rule-1">
-          <span class="sg-rule-k">3.5H STUDY</span><span class="sg-rule-v">1H · REPEATS</span>
+          <span class="sg-rule-k" id="sg-k-1">2.5H STUDY</span><span class="sg-rule-v" id="sg-v-1">1H · REPEATS</span>
         </div>
         <div class="sg-rule" id="sg-rule-2">
-          <span class="sg-rule-k">DAILY GOAL DONE</span><span class="sg-rule-v">1H · ONCE/DAY</span>
+          <span class="sg-rule-k">DAILY GOAL DONE</span><span class="sg-rule-v" id="sg-v-2">1H · ONCE/DAY</span>
         </div>
         <div class="sg-rule" id="sg-rule-3">
-          <span class="sg-rule-k">5.5H + ≤5M USED</span><span class="sg-rule-v">2H · ONCE/DAY</span>
+          <span class="sg-rule-k" id="sg-k-3">4.5H + ≤5M USED</span><span class="sg-rule-v" id="sg-v-3">2H · ONCE/DAY</span>
         </div>
       </div>
 
@@ -20674,14 +20246,16 @@ window.phubTypeLabel = function (t) {
 
       <button type="button" id="sg-cash-in-btn" style="display:none;">↩ Actually, take my 1 hour now</button>
 
+      <details id="sg-times"><summary>Change break times</summary></details>
+
       <a href="index.html" id="sg-back-btn">← BACK TO HUB</a>
     </div>
 
     <!-- S1 earned-hour choice modal -->
     <div id="sg-choice-modal">
       <div id="sg-choice-icon">🎉</div>
-      <div id="sg-choice-title">4 Hours Done!</div>
-      <div id="sg-choice-sub">You've earned <strong>1 hour</strong> of Procrastination Hub.</div>
+      <div id="sg-choice-title">2.5 Hours Done!</div>
+      <div id="sg-choice-sub">You've earned <strong id="sg-choice-got">1 hour</strong> of break time.</div>
       <div id="sg-choice-options">
         <button type="button" id="sg-choice-take" class="sg-choice-btn">Take 1 Hour Now</button>
         <button type="button" id="sg-choice-defer" class="sg-choice-btn primary">Study 2 More Hours → Get 2 Hours</button>
@@ -20728,13 +20302,13 @@ window.phubTypeLabel = function (t) {
      localStorage key: phub_lock_v1
      Schema: {
        date: "YYYY-MM-DD",          // resets daily
-       cyclesDone: 0,               // how many 3.5h blocks completed today
+       cyclesDone: 0,               // how many study blocks completed today
        procMinUsed: [],             // array: minutes used per cycle [c0, c1, ...]
        unlockedAt: null             // timestamp when last unlock happened
      }
      Constants:
-       STUDY_PER_CYCLE   = 3.5h in seconds
-       PROC_BUDGET_MINS  = 60                 (1 hour per cycle)
+       Study hours, break length and free time are the person's own (Settings > Break times).
+       The defaults are 2.5h, 60 min and 60 min.
 
      Free hour — every day, no study needed  → 1h     (freeHourMinsUsed)
        Spent first, so anything you earn by studying stays banked on top.
@@ -20742,22 +20316,27 @@ window.phubTypeLabel = function (t) {
        anything anyway" turned into not studying either.
 
      3 unlock situations (priority: Bonus > Goal-if-nearer > Cycle):
-       S1 Cycle  — every 3.5h studied         → +1h    (repeats all day)
+       S1 Cycle  — every study block          → +1h    (repeats all day)
        S2 Goal   — daily study goal completed → +1h    (once/day)
-       S3 Bonus  — 5.5h studied AND ≤5min used from S1's 1st unlock → +2h (once/day)
+       S3 Bonus  — 2h more studied AND ≤5min used from S1's 1st unlock → +2h (once/day)
                    (rewards not cashing in the small S1 unlock early)
   ═══════════════════════════════════════════════════════════════ */
   ;(function() {
     'use strict';
 
     var LOCK_KEY          = 'phub_lock_v1';
-    var STUDY_SECS_CYCLE  = 3.5 * 3600;                // 3.5h → 60 min unlock (Situation 1)
-    var BUDGET_MINS       = 60;                        // 60 min budget per cycle
-    var GOAL_BUDGET_MINS  = 60;                        // Situation 2: daily goal done → 60 min
-    var BONUS_SECS        = 5.5 * 3600;                // 5.5h → 2hr bonus (Situation 3)
-    var BONUS_BUDGET_MINS = 120;                       // Situation 3: 2hr bonus budget
     var BONUS_MAX_USED    = 5;                         // Situation 3: must have used ≤5 min of S1 unlock
-    var FREE_BUDGET_MINS  = 60;                        // Situation 4: free every day, no study needed — set 0 to disable
+
+    // Study hours, break length and free time come from Settings > Break times (ZenRules.gate).
+    var STUDY_SECS_CYCLE, BUDGET_MINS, GOAL_BUDGET_MINS, BONUS_SECS, BONUS_BUDGET_MINS, FREE_BUDGET_MINS;
+    function readGate() {
+      var g;
+      try { g = ZenRules.gate(); } catch (e) { g = { study: 2.5, brk: 60, free: 60, bonus: 4.5, bonusBrk: 120 }; }
+      STUDY_SECS_CYCLE = g.study * 3600; BONUS_SECS = g.bonus * 3600;
+      BUDGET_MINS = GOAL_BUDGET_MINS = g.brk; BONUS_BUDGET_MINS = g.bonusBrk; FREE_BUDGET_MINS = g.free;
+    }
+    readGate();
+    function words(mins) { var h = Math.floor(mins / 60), m = mins % 60; return (h ? h + (h > 1 ? ' hours' : ' hour') : '') + (h && m ? ' ' : '') + (m || !h ? m + ' min' : ''); }
 
     /* Zen Garden streak: today's free hour and first earned break can be bigger or smaller
        (zen-rules.js). Everything below measures against these instead of the plain 60. */
@@ -20776,6 +20355,7 @@ window.phubTypeLabel = function (t) {
     }
 
     function loadLock() {
+      readGate();
       try {
         var raw = localStorage.getItem(LOCK_KEY);
         var s   = raw ? JSON.parse(raw) : {};
@@ -20829,7 +20409,7 @@ window.phubTypeLabel = function (t) {
       var studiedSecs = getStudiedSeconds();
       var goalSecs    = getDailyGoalSecs();
 
-      // ── SITUATION 1: every 3.5h → 60 min unlock ──
+      // ── SITUATION 1: every study block → one break ──
       var totalCycles = Math.floor(studiedSecs / STUDY_SECS_CYCLE);
       if (totalCycles > lock.cyclesDone) {
         var newCycles = totalCycles - lock.cyclesDone;
@@ -20859,7 +20439,7 @@ window.phubTypeLabel = function (t) {
         saveLock(lock);
       }
 
-      // ── SITUATION 3: 5.5h studied + used ≤5 min from S1 → 2hr bonus ──
+      // ── SITUATION 3: 2h more studied + used ≤5 min from S1 → double break ──
       var s1MinsUsed = lock.procMinUsed.length > 0 ? (lock.procMinUsed[0] || 0) : 0;
       var bonusEligible = studiedSecs >= BONUS_SECS && s1MinsUsed <= BONUS_MAX_USED;
       if (bonusEligible && !lock.bonusUnlockGranted) {
@@ -21003,6 +20583,82 @@ window.phubTypeLabel = function (t) {
       cycleDotsWrap.innerHTML = html;
     }
 
+    /* ── every number the gate says out loud ── */
+    function writeGateWords() {
+      var set = function (id, v) { var el = document.getElementById(id); if (el && el.textContent !== v) el.textContent = v; };
+      var hrs = STUDY_SECS_CYCLE / 3600;
+      set('sg-k-1', hrs + 'H STUDY'); set('sg-v-1', fmtCapH(BUDGET_MINS) + ' · REPEATS');
+      set('sg-v-2', fmtCapH(GOAL_BUDGET_MINS) + ' · ONCE/DAY');
+      set('sg-k-3', (BONUS_SECS / 3600) + 'H + ≤5M USED'); set('sg-v-3', fmtCapH(BONUS_BUDGET_MINS) + ' · ONCE/DAY');
+      set('sg-choice-title', hrs + (hrs === 1 ? ' Hour Done!' : ' Hours Done!'));
+      set('sg-choice-got', words(cycleCap(0))); set('sg-choice-take', 'Take ' + words(cycleCap(0)) + ' now');
+      set('sg-choice-defer', 'Study 2 more hours → Get ' + words(BONUS_BUDGET_MINS));
+      set('sg-cash-in-btn', '↩ Actually, take my ' + words(cycleCap(0)) + ' now');
+    }
+
+    /* ── the three break times, used in Settings and on the locked screen ── */
+    window.__breakTimes = function (row) {
+      var box = document.createElement('div'), note = document.createElement('div');
+      note.className = 'bt-note'; note.setAttribute('role', 'status');
+      var FIELDS = [
+        ['study', 'Study before a break', 'Each time you study this long, a break opens', [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 8], function (v) { return words(v * 60); }],
+        ['brk', 'Break length', 'How long that break is', [15, 30, 45, 60, 90, 120], words],
+        ['free', 'Free time every day', 'Break time you get without studying', [0, 15, 30, 45, 60, 90, 120], function (v) { return v ? words(v) : 'None'; }]
+      ];
+      function tell(text, undo) {
+        note.textContent = text;
+        if (!undo) return;
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'bt-undo'; b.textContent = 'Undo';
+        b.addEventListener('click', function () { undo(); draw(); tell('Changed back.'); sync(); });
+        note.append(' ', b);
+      }
+      function draw() {
+        box.textContent = '';
+        var g = ZenRules.gate();
+        FIELDS.forEach(function (f) {
+          var sel = document.createElement('select'), next = g.next[f[0]], now = next === undefined ? g[f[0]] : next;
+          sel.className = 'bt-select'; sel.setAttribute('aria-label', f[1]);
+          (f[3].indexOf(now) < 0 ? f[3].concat(now).sort(function (a, b) { return a - b; }) : f[3]).forEach(function (v) { sel.add(new Option(f[4](v), v, false, v === now)); });
+          sel.addEventListener('change', function () {
+            var v = +sel.value, r = ZenRules.setGate(f[0], v);
+            draw(); sync(); updateGateUI(computeState());
+            var again = box.querySelector('[aria-label="' + f[1] + '"]'); if (again) again.focus();
+            tell(r.waits ? 'Saved. Easier times start tomorrow, so today stays as it is.' : 'Saved. This counts from now.', r.undo);
+          });
+          box.appendChild(row(f[1], next === undefined ? f[2] : 'From tomorrow. Today it is ' + f[4](g[f[0]]), sel));
+        });
+        box.appendChild(note);
+      }
+      draw();
+      return box;
+    };
+    document.getElementById('sg-times').addEventListener('toggle', function () {
+      var old = this.querySelector('div'); if (old) old.remove();
+      if (this.open) this.appendChild(window.__breakTimes(plainRow));
+    });
+
+    /* ── a new person chooses their break times the first time Breaks opens ── */
+    function askBreakTimes() {
+      if (!window.ZenRules || !ZenRules.gateAsk()) return;
+      if (document.hidden || unlockedBanner.classList.contains('show') && gate.style.display !== 'none' || document.querySelector('dialog[open]')) { setTimeout(askBreakTimes, 600); return; }
+      var d = document.createElement('dialog'), go = document.createElement('button');
+      d.id = 'bt-ask'; d.setAttribute('aria-labelledby', 'bt-ask-title');
+      d.innerHTML = '<h2 id="bt-ask-title">Set your breaks</h2><p>Study first, then a break opens. Pick what fits your day.</p>';
+      d.appendChild(window.__breakTimes(plainRow));
+      go.type = 'button'; go.className = 'bt-go'; go.textContent = 'Start'; go.addEventListener('click', function () { keep(); d.close(); });
+      function keep() { if (ZenRules.gateAsk()) ZenRules.setGate('study', ZenRules.gate().study); }
+      var later = document.createElement('p'); later.textContent = 'You can change these later in Settings, under Break times.';
+      d.append(later, go);
+      d.addEventListener('close', function () {
+        keep(); d.remove(); sync();
+      });
+      document.body.appendChild(d); d.showModal(); go.focus();
+    }
+    function plainRow(label, desc, sel) {
+      var r = document.createElement('label'), t = document.createElement('span'), s = document.createElement('small');
+      r.className = 'bt-row'; t.textContent = label; s.textContent = desc; t.appendChild(s); r.append(t, sel); return r;
+    }
+
     /* ── update gate UI ── */
     function updateGateUI(st) {
       var studiedSecs = st.studiedSecs;
@@ -21012,12 +20668,12 @@ window.phubTypeLabel = function (t) {
       var pct, ringColor, ringLabel2, ringMsg, msgRewardText, activeRule;
 
       if (!st.lock.bonusUnlockGranted && studiedSecs >= STUDY_SECS_CYCLE && (st.lock.procMinUsed[0] || 0) <= BONUS_MAX_USED) {
-        // On track for bonus — show progress toward 5.5h
+        // On track for bonus — show progress toward the bonus
         pct = Math.min(100, Math.round(studiedSecs / BONUS_SECS * 100));
         ringColor = '#f5b800';
         ringLabel2 = 'DISCIPLINE BONUS';
         ringMsg = fmtHM(Math.max(0, BONUS_SECS - studiedSecs));
-        msgRewardText = '2 hours';
+        msgRewardText = words(BONUS_BUDGET_MINS);
         activeRule = 3;
       } else if (!st.lock.goalUnlockGranted && goalSecs > 0 && (goalSecs - studiedSecs) < st.secsToNextUnlock) {
         // Daily goal is the nearer unlock — show progress toward it
@@ -21025,15 +20681,15 @@ window.phubTypeLabel = function (t) {
         ringColor = '#4ade80';
         ringLabel2 = 'DAILY GOAL';
         ringMsg = fmtHM(Math.max(0, goalSecs - studiedSecs));
-        msgRewardText = '1 hour';
+        msgRewardText = words(BUDGET_MINS);
         activeRule = 2;
       } else {
-        // Default: progress toward next 3.5h cycle
+        // Default: progress toward the next break
         pct = st.cycleProgressPct;
         ringColor = pct >= 80 ? '#4ade80' : '#00e5ff';
         ringLabel2 = 'NEXT CYCLE';
         ringMsg = fmtHM(Math.max(0, st.secsToNextUnlock));
-        msgRewardText = '1 hour';
+        msgRewardText = words(BUDGET_MINS);
         activeRule = 1;
       }
 
@@ -21080,10 +20736,10 @@ window.phubTypeLabel = function (t) {
 
       var subEl = document.getElementById('sub-unlock-sub');
       if (subEl) {
-        if (situation === 4) subEl.textContent = '🎁 Daily free hour — no study needed';
-        else if (situation === 3) subEl.textContent = '🏆 Discipline Bonus — 2hr break activated';
-        else if (situation === 2) subEl.textContent = '🎯 Daily Goal Complete — 1hr break activated';
-        else subEl.textContent = '⏱ ' + fmtHM(STUDY_SECS_CYCLE).trim() + ' Done — 1hr break activated';
+        if (situation === 4) subEl.textContent = '🎁 Free time — no study needed';
+        else if (situation === 3) subEl.textContent = '🏆 Discipline Bonus — ' + words(BONUS_BUDGET_MINS) + ' break';
+        else if (situation === 2) subEl.textContent = '🎯 Daily goal done — ' + words(GOAL_BUDGET_MINS) + ' break';
+        else subEl.textContent = '⏱ ' + fmtHM(STUDY_SECS_CYCLE).trim() + ' done — ' + words(BUDGET_MINS) + ' break';
       }
 
       var count = 3;
@@ -21274,6 +20930,7 @@ window.phubTypeLabel = function (t) {
       tickProcTime();
       reconcileLoggedTime();
       var st = computeState();
+      writeGateWords();
 
       if (st.s1Pending) {
         showChoiceModal();
@@ -21313,6 +20970,7 @@ window.phubTypeLabel = function (t) {
     /* ── boot ── */
     function boot() {
       var st = computeState();
+      writeGateWords();
       if (st.isUnlocked) {
         wasUnlocked = true;
         showUnlockedBanner(st.activeMinsLeft, st.activeSituation);
@@ -21322,6 +20980,9 @@ window.phubTypeLabel = function (t) {
         if (st.s1Pending) showChoiceModal();
       }
       tickInterval = setInterval(sync, SYNC_INTERVAL_MS);
+      // A new person sees the short tour first, so the question waits for it.
+      var toured = false; try { toured = JSON.parse(localStorage.getItem('study_demos_v1')).hello === 1; } catch (e) {}
+      setTimeout(askBreakTimes, toured ? 600 : 2800);
     }
 
     if (document.readyState === 'loading') {
@@ -21473,6 +21134,67 @@ html.ios-app #bottom-nav {
   max-width: calc(100vw - 24px) !important;
 }
 html.ios-app #app-main { padding-bottom: calc(110px + var(--home-bar, 0px)) !important; }
+
+/* On a phone the bar at the bottom holds the seven sections with their names.
+   The buttons that every app shares sit at the top right. The bar has no filter or transform,
+   because either would tie those buttons to the bar. */
+.bn-short { display: none; }
+.app-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+.app-brand > i { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: rgb(53, 198, 239); color: #0b0f18; }
+.app-brand > b { font: 700 19px var(--font-display); letter-spacing: 0.04em; color: var(--text-1); }
+@media (min-width: 601px) {
+  .app-brand { margin: -18px 0 20px; gap: 14px; }
+  .app-brand > i { width: 48px; height: 48px; border-radius: 13px; }
+  .app-brand > i > svg { width: 26px; height: 26px; }
+  .app-brand > b { font-size: 26px; }
+}
+#bottom-nav > .app-brand { display: none; }
+/* On a phone the kinds stay on one line that slides, and adding a title sits beside the name. */
+@media (max-width: 600px) {
+  .lib-type-row { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; margin-right: -16px; padding-right: 32px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); }
+  .lib-type-row::-webkit-scrollbar { display: none; }
+  .lib-type-row > * { flex: none; }
+  .lib-topbar-row1 { flex-wrap: wrap !important; }
+  .lib-topbar-row1-actions { display: contents !important; }
+  #lib-new-btn { order: 1; margin-left: auto; }
+  #lib-settings-btn, #lib-sort-root { order: 2; }
+}
+@media (min-width: 601px) {
+  #bottom-nav > .bn-item[data-section] { width: 64px; height: 50px; border-radius: 16px; }
+  #bottom-nav > .bn-item[data-section] .bn-icon-wrap { inset: 0 0 16px; }
+  #bottom-nav > .bn-item[data-section] .bn-tip, #bottom-nav > .bn-item[data-section].active::after { display: none; }
+  #bottom-nav .bn-short { display: block; position: absolute; left: 0; right: 0; bottom: 7px; text-align: center; font: 600 11px/1.2 system-ui, sans-serif; color: rgba(200,210,255,0.78); pointer-events: none; }
+  #bottom-nav .bn-item.active .bn-short { color: #7deeff; }
+}
+@media (max-width: 600px) {
+  #bottom-nav {
+    left: 10px !important; right: 10px; width: auto; max-width: none !important; padding: 5px 4px; gap: 0;
+    transform: none !important; animation: none !important; overflow: visible !important;
+    backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: rgba(8,8,22,0.96);
+    -webkit-mask-image: none !important; mask-image: none !important;
+  }
+  #bottom-nav > .hn-bn-sep, #bottom-nav .bn-tip { display: none !important; }
+  #bottom-nav > .bn-item[data-section] { flex: 1 1 0; width: auto; min-width: 0; height: 50px; border-radius: 14px; }
+  #bottom-nav > .bn-item[data-section] .bn-icon-wrap { inset: 0 0 16px; }
+  #bottom-nav > .bn-item[data-section] svg { width: 17px; height: 17px; }
+  #bottom-nav .bn-short { display: block; position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font: 600 clamp(9.5px, 2.8vw, 11px)/1.2 system-ui, sans-serif; letter-spacing: 0; color: rgba(200,210,255,0.78); pointer-events: none; }
+  #bottom-nav .bn-item.active .bn-short { color: #7deeff; }
+  #bottom-nav .bn-item.active::after { display: none; }
+  #bottom-nav::before { content: ''; position: fixed; z-index: -1; top: 0; left: 0; right: 0; height: calc(56px + env(safe-area-inset-top, 0px)); background: linear-gradient(#070713 78%, transparent); pointer-events: none; }
+  #bottom-nav > :is(.hn-injected, .tsync-navdot, .tpush-navbell) { position: fixed; top: calc(6px + env(safe-area-inset-top, 0px)); width: 44px; height: 44px; animation: none; }
+  #bottom-nav > :is(.hn-injected, .tsync-navdot, .tpush-navbell) .bn-icon-wrap { inset: 4px; border-radius: 50%; border: 1px solid rgba(140,200,255,0.16); background: rgba(255,255,255,0.05); color: rgba(220,230,255,0.86); }
+  #bottom-nav > .hn-apps-btn { right: 142px; }
+  #bottom-nav > .hn-injected:not(.hn-apps-btn) { right: 98px; }
+  #bottom-nav > .tsync-navdot { right: 54px; }
+  #bottom-nav > .tpush-navbell { right: 10px; }
+  /* The sample hides the sync dot and the bell, so the other two take their places. */
+  .hd-sample #bottom-nav > .hn-apps-btn { right: 54px; }
+  .hd-sample #bottom-nav > .hn-injected:not(.hn-apps-btn) { right: 10px; }
+  #app-main { padding-top: calc(62px + env(safe-area-inset-top, 0px)) !important; }
+  #app-main .app-brand { display: none; }
+  #bottom-nav > .app-brand { display: flex; position: fixed; top: calc(9px + env(safe-area-inset-top, 0px)); left: 16px; gap: 10px; margin: 0; }
+  .dash-greeting { font-size: 25px !important; line-height: 1.2 !important; letter-spacing: 0.03em !important; }
+}
 </style>
 
 <!-- ══ PERF · stop repainting the whole screen every frame ═════════════════
@@ -21481,26 +21203,17 @@ html.ios-app #app-main { padding-bottom: calc(110px + var(--home-bar, 0px)) !imp
        1. #session-overlay is hidden with opacity:0 only, so it stayed fully
           rendered — and its three looping animations (one a drop-shadow
           filter) re-rendered a full-screen layer nobody could see.
-       2. The lock screen's hex background animated background-position,
-          which repaints the entire screen on every frame.
-     Same look; the drift now moves the layer with a GPU transform instead. -->
+       2. The lock screen's hex background moved. It is still now. -->
 <style id="perf-v1">
+/* The glow, grid, vignette and grain keep layers of their own. Without them a hover
+   that moves a row or card redraws these full-screen layers, and the background blinks. */
+body::before, body::after, #hex-grid, #scanlines { will-change: transform; }
+
 #session-overlay:not(.active) { visibility: hidden; }
 #session-overlay:not(.active),
 #session-overlay:not(.active) * { animation-play-state: paused !important; }
 
-/* One tile larger up/left, then slide by exactly one tile — the pattern lines
-   up with itself at both ends, so the loop is seamless like the original.
-   #study-gate clips (overflow:hidden), so the extra edge never shows. */
-#gate-hexbg {
-  inset: -52px 0 0 -60px !important;
-  animation: hexdriftGpu 20s linear infinite !important;
-  will-change: transform;
-}
-@keyframes hexdriftGpu {
-  from { transform: translate3d(0, 0, 0); }
-  to   { transform: translate3d(60px, 52px, 0); }
-}
+#gate-hexbg, #sg-statusbar { animation: none !important; }
 
 /* Lock icon: keep its glow (fixed at the base rule's 18px) and pulse the
    scale only — animating the drop-shadow filter repainted it every frame. */

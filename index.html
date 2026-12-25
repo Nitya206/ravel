@@ -21,13 +21,62 @@
   addEventListener('orientationchange', function () { setTimeout(fit, 300); });
 })();
 </script>
-<title>TRACKERS HUB</title>
-<link rel="manifest" href="manifest.webmanifest">
+<script>
+/* Apps that a person hid leave no card. With one app kept, the hub opens that app.
+   hub-nav.js writes the choice and asks a new person for it. */
+(function () {
+  // The plain address opens app.html, which keeps the apps open. index.html by name stays a page of its own.
+  if (parent === window && /^https?:$/.test(location.protocol) && /\/$/.test(location.pathname)) {
+    document.documentElement.style.visibility = 'hidden';
+    location.replace('app.html' + location.search + location.hash);
+    return;
+  }
+  var KEY = 'hub_apps_v1', CARD = { study: 'study', proc: 'proc', zen: 'zen', rituals: 'care', shopping: 'shop' };
+  var FILE = { study: 'Study-Schedule-Pro.html', proc: 'Procrastination-Hub.html', zen: 'zen-garden-tracker.html', rituals: 'rituals-tracker.html', shopping: 'Shopping-List.html' };
+  function hidden() {
+    try { var v = JSON.parse(localStorage.getItem(KEY)); return Object.keys(CARD).filter(function (id) { return v.hidden.indexOf(id) >= 0; }); } catch (_) { return []; }
+  }
+  try {
+    if (localStorage.getItem(KEY) === null) {
+      var used = Object.keys(localStorage).some(function (k) { return !/^(__sync_device_v1|hub-idx-.*|zen_rules_v1|phub_gate_v1|theme|study_demos_v1|hub_install_v1)$/.test(k); });
+      if (!used) localStorage.setItem(KEY, '{"v":1,"hidden":[],"ask":1}');
+    }
+  } catch (_) {}
+  var kept = Object.keys(CARD).filter(function (id) { return hidden().indexOf(id) < 0; });
+  // app.html makes the same choice for the page inside it.
+  var resume = null;
+  try { resume = sessionStorage.getItem('hub_sample_open'); } catch (_) {}
+  if (kept.length === 1 && !location.hash && !resume && !(parent !== window && /^hub-(app|demo:)/.test(name))) location.replace(FILE[kept[0]]);
+  var style = document.head.appendChild(document.createElement('style'));
+  // With sample data, hub-demos.js answers in place of the browser.
+  window.hubGoTo = function (href) { if (window.hubGo) window.hubGo(href); else location.href = href; };
+  // Chrome on Android offers the install once, so it is kept for the button in hub-nav.js.
+  addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.hubInstall = e; dispatchEvent(new Event('hub-install')); });
+  window.hubHideCards = function () {
+    var off = hidden();
+    style.textContent = off.length < 5 ? off.map(function (id) { return '.g-item.card-' + CARD[id] + ',.card-wrap:has(>.card-' + CARD[id] + '){display:none!important}'; }).join('') : '';
+  };
+  window.hubHideCards();
+  // Sign up shows until this device is signed in. sync-engine.js keeps it current.
+  try { if (!localStorage.getItem('__sync_cred_v1') && !localStorage.getItem('__sync_google_v1')) document.documentElement.classList.add('hub-out'); } catch (_) {}
+})();
+</script>
+<title>Ravel</title>
+<meta name="description" content="Know what to study, which classes you can miss, the marks you need to pass and what you can still spend today.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ravel">
+<meta property="og:title" content="Ravel. Untangle your day.">
+<meta property="og:description" content="Know what to study, which classes you can miss and the marks you need to pass. Try it with sample data, no sign-up.">
+<meta property="og:image" content="https://myravel.vercel.app/icons/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="app.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#060810">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Trackers Hub">
+<meta name="apple-mobile-web-app-title" content="Ravel">
 
 <!-- ══ PWA · installable web app ═══════════════════════════════════════════
      iOS only treats a site as a real app — and only ever permits web push —
@@ -70,7 +119,7 @@ if ('serviceWorker' in navigator) {
     b.type = 'button';
     b.textContent = '✨ Updated — tap to refresh';
     b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:2147483646;' +
-      'padding:10px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(18,20,28,.94);color:#fff;' +
+      'white-space:nowrap;padding:10px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(18,20,28,.94);color:#fff;' +
       'font:600 13px system-ui,-apple-system,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.45);cursor:pointer;';
     b.onclick = function () { location.reload(); };
     document.body.appendChild(b);
@@ -82,10 +131,11 @@ if ('serviceWorker' in navigator) {
      Must load before any app script so localStorage writes are captured
      from the very first one. Remove these two lines to disable sync
      entirely; the app then behaves exactly as it did before. -->
+<script src="hub-demos.js?v=20260926a"></script>
 <script src="sync-config.js?v=20260926a"></script>
 <script src="sync-engine.js?v=20260926a"></script>
 <script src="push-client.js?v=20260926a"></script>
-<script src="zen-rules.js?v=20260926a"></script>
+<script src="zen-rules.js?v=20261225a"></script>
 <script src="budget-core.js?v=20260926a"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -100,24 +150,24 @@ if ('serviceWorker' in navigator) {
   --border: rgba(255,255,255,0.08);
   --border-bright: rgba(255,255,255,0.15);
   --text: #e8eef8;
-  --muted: #4a5568;
-  --muted2: #718096;
+  --muted: #7f8ba3;
+  --muted2: #93a0b8;
 
-  --study: #4f8ef7;
-  --study-g: rgba(79,142,247,0.12);
-  --study-rgb: 79,142,247;
-  --proc:  #00d9f5;
-  --proc-g: rgba(0,217,245,0.12);
-  --proc-rgb: 0,217,245;
-  --zen:   #4ade80;
-  --zen-g: rgba(74,222,128,0.12);
-  --zen-rgb: 74,222,128;
-  --care:  #e3a79a;
-  --care-g: rgba(227,167,154,0.12);
-  --care-rgb: 227,167,154;
-  --shop:  #f2b84b;
-  --shop-g: rgba(242,184,75,0.12);
-  --shop-rgb: 242,184,75;
+  --study: #45d09e;
+  --study-g: rgba(69,208,158,0.12);
+  --study-rgb: 69,208,158;
+  --proc:  #35c6ef;
+  --proc-g: rgba(53,198,239,0.12);
+  --proc-rgb: 53,198,239;
+  --zen:   #c1a0fb;
+  --zen-g: rgba(193,160,251,0.12);
+  --zen-rgb: 193,160,251;
+  --care:  #fc947e;
+  --care-g: rgba(252,148,126,0.12);
+  --care-rgb: 252,148,126;
+  --shop:  #fabb41;
+  --shop-g: rgba(250,187,65,0.12);
+  --shop-rgb: 250,187,65;
 
   --snap: cubic-bezier(.16,1,.3,1);
   --spring: cubic-bezier(.34,1.56,.64,1);
@@ -131,28 +181,7 @@ html,body {
   overflow-x:hidden;
 }
 
-/* ── CURSOR ── */
-*,*::before,*::after { cursor: none !important; }
-#cursor {
-  position:fixed; top:0; left:0;
-  pointer-events:none; z-index:2147483647;
-  will-change:transform;
-  color:rgba(200,215,255,0.5);
-  transition:color .2s ease, opacity .2s ease;
-}
-#cursor svg {
-  display:block; overflow:visible;
-  filter:drop-shadow(0 0 4px currentColor);
-  transition:filter .2s ease, transform .18s var(--snap);
-  transform-origin:center;
-}
-#cursor.on-card svg { transform:scale(1.25); }
-#cursor.on-card svg { filter:drop-shadow(0 0 8px currentColor) drop-shadow(0 0 18px currentColor); }
-#cursor.hov-study { color:var(--study); }
-#cursor.hov-proc  { color:var(--proc); }
-#cursor.hov-zen   { color:var(--zen); }
-#cursor.hov-care   { color:var(--care); }
-#cursor.hov-shop   { color:var(--shop); }
+button,[role=button],.card { cursor:pointer; }
 
 /* ── SCROLLBAR ── */
 ::-webkit-scrollbar{width:4px;}
@@ -172,19 +201,15 @@ html,body {
   -webkit-mask-image:radial-gradient(ellipse 80% 80% at 50% 50%,black 30%,transparent 80%);
   mask-image:radial-gradient(ellipse 80% 80% at 50% 50%,black 30%,transparent 80%);
 }
+/* Four soft glows, drawn once */
 .aurora {
-  position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(circle 590px at 200px 150px,rgba(79,142,247,0.06) 0%,rgba(79,142,247,0.05) 39%,rgba(79,142,247,0.03) 59%,rgba(79,142,247,0.01) 80%,rgba(79,142,247,0) 100%),
+    radial-gradient(circle 540px at calc(100% - 100px) calc(10% + 300px),rgba(53,198,239,0.06) 0%,rgba(53,198,239,0.05) 33%,rgba(53,198,239,0.03) 56%,rgba(53,198,239,0.01) 78%,rgba(53,198,239,0) 100%),
+    radial-gradient(circle 640px at calc(10% + 400px) calc(100% - 100px),rgba(245,184,0,0.06) 0%,rgba(245,184,0,0.05) 44%,rgba(245,184,0,0.03) 62%,rgba(245,184,0,0.01) 81%,rgba(245,184,0,0) 100%),
+    radial-gradient(circle 490px at 250px calc(50% + 250px),rgba(74,222,128,0.06) 0%,rgba(74,222,128,0.05) 27%,rgba(74,222,128,0.03) 51%,rgba(74,222,128,0.01) 76%,rgba(74,222,128,0) 100%);
 }
-.ab {
-  position:absolute;border-radius:50%;
-  filter:blur(120px);opacity:0.06;
-  animation:drift 20s ease-in-out infinite alternate;
-}
-.ab:nth-child(1){width:700px;height:700px;top:-200px;left:-150px;background:#4f8ef7;animation-duration:26s;}
-.ab:nth-child(2){width:600px;height:600px;top:10%;right:-200px;background:#00d9f5;animation-duration:19s;animation-delay:-7s;}
-.ab:nth-child(3){width:800px;height:800px;bottom:-300px;left:10%;background:#f5b800;animation-duration:31s;animation-delay:-14s;}
-.ab:nth-child(4){width:500px;height:500px;top:50%;left:0;background:#4ade80;animation-duration:22s;animation-delay:-10s;}
-@keyframes drift{from{transform:translate(0,0) scale(1);}to{transform:translate(60px,40px) scale(1.1);}}
 
 /* ── PAGE LAYOUT ──
    Compact top bar, a "today" row with one live number per app, then a bento
@@ -205,13 +230,7 @@ html,body {
 .brand { display:flex;align-items:center;gap:14px;min-width:0; }
 .brand-mark {
   width:46px;height:46px;border-radius:15px;flex-shrink:0;position:relative;
-  background:conic-gradient(from 210deg,var(--study),var(--proc),var(--zen),var(--care),var(--shop),var(--study));
-  box-shadow:0 6px 26px rgba(79,142,247,.25);
-}
-.brand-mark::after {
-  content:'TH';position:absolute;inset:2px;border-radius:13px;background:#0a0d17;
-  display:grid;place-items:center;
-  font-family:'Orbitron',sans-serif;font-weight:800;font-size:13px;letter-spacing:.08em;color:#e8eef8;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024'%3E%3Cdefs%3E%3ClinearGradient id='a' gradientUnits='userSpaceOnUse' x1='34.000092884984795' y1='-159.9696552432068' x2='477.7051780322962' y2='-556.4848089993576'%3E%3Cstop offset='0' stop-color='%23ff3d6e'/%3E%3Cstop offset='0.5' stop-color='%23ff6a45'/%3E%3Cstop offset='1' stop-color='%23ffb04d'/%3E%3C/linearGradient%3E%3ClinearGradient id='h' gradientUnits='userSpaceOnUse' x1='-211.19934100317482' y1='-325.3399200303726' x2='49.6' y2='161.20000000000002'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='1' stop-color='%23e9e2d6'/%3E%3C/linearGradient%3E%3ClinearGradient id='s' gradientUnits='userSpaceOnUse' x1='34.000092884984795' y1='-159.9696552432068' x2='184.8598218350707' y2='-294.78480752029805'%3E%3Cstop offset='0' stop-color='%233a0d10' stop-opacity='0.75'/%3E%3Cstop offset='1' stop-color='%233a0d10' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='translate(512 512) scale(1.2271) translate(-133.3 216.2)'%3E%3Cpath d='M34 -160C226.2 -272.6 408.7 -426.6 477.7 -556.5' fill='none' stroke='url(%23a)' stroke-width='126' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M34 -160C226.2 -272.6 408.7 -426.6 477.7 -556.5' fill='none' stroke='url(%23s)' stroke-width='126' stroke-linecap='butt' stroke-linejoin='round'/%3E%3Cpath d='M-211.2 -325.3C-95.8 -292.3 -3.4 -226.9 102.8 -69.3A124 124 0 1 1 -56.3 -110.5C-27.4 -125.2 1.6 -141.1 30.4 -157.9' fill='none' stroke='url(%23h)' stroke-width='126' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;
 }
 .brand h1 {
   font-family:'Orbitron',sans-serif;font-weight:800;font-size:21px;letter-spacing:.14em;line-height:1.1;
@@ -228,7 +247,7 @@ html,body {
 .live-dot {
   width:7px;height:7px;border-radius:50%;flex-shrink:0;
   background:#4ade80;box-shadow:0 0 10px #4ade80;
-  animation:lp 2.2s ease infinite;
+  animation:lp 2.2s ease 3;
 }
 @keyframes lp{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.3;transform:scale(.6);}}
 
@@ -241,7 +260,7 @@ html,body {
 .g-add:hover { background:var(--cc);color:#000; }
 #hub-log { position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;padding:14vh 16px 0; }
 #hub-log .hl-card {
-  width:100%;max-width:420px;border-radius:20px;padding:18px;background:#0d111c;border:1px solid rgba(242,184,75,.35);
+  width:100%;max-width:420px;border-radius:20px;padding:18px;background:#0d111c;border:1px solid rgba(250,187,65,.35);
   box-shadow:0 30px 80px rgba(0,0,0,.6);font-family:'Space Grotesk',sans-serif;animation:up .25s var(--snap) both;
 }
 #hub-log h3 { font-family:'Orbitron',sans-serif;font-size:13px;letter-spacing:.14em;color:var(--shop);margin-bottom:12px; }
@@ -249,7 +268,7 @@ html,body {
   width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);border-radius:12px;
   padding:13px 14px;color:#fff;font:500 16px 'Space Grotesk',sans-serif;outline:none;
 }
-#hub-log input:focus { border-color:rgba(242,184,75,.6); }
+#hub-log input:focus { border-color:rgba(250,187,65,.6); }
 #hub-log .hl-prev { min-height:20px;margin:10px 2px 14px;font-size:13px;color:var(--muted2); }
 #hub-log .hl-prev b { color:#fff; }
 #hub-log .hl-btns { display:flex;gap:8px; }
@@ -257,7 +276,35 @@ html,body {
 #hub-log button.hl-alt { padding:11px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:transparent;color:var(--muted2);font:600 13px 'Space Grotesk',sans-serif; }
 
 /* hub-nav.js drops its search pill in here */
-#hub-search-slot { flex-shrink:0; }
+#hub-search-slot { flex-shrink:0;margin-left:auto; }
+#hub-signin {
+  display:none;flex:none;min-height:40px;padding:0 18px;border:1px solid rgba(131,155,255,.38);border-radius:100px;cursor:pointer;white-space:nowrap;
+  background:rgba(131,155,255,.12);color:#cdd7ff;font:600 13px/1 'Space Grotesk',sans-serif;
+}
+#hub-signin:hover { background:rgba(131,155,255,.22);color:#fff; }
+#hub-signin:focus-visible { outline:2px solid #fff;outline-offset:2px; }
+.hub-out #hub-signin { display:block; }
+.hub-out .tsync-hubdot { display:none !important; }
+@media(min-width:561px){ #hub-signin { margin-left:-8px; } }
+@media(pointer:coarse){ #hub-signin { min-height:44px; } }
+#hub-sample { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;padding:8px 8px 8px 18px;border:1px solid rgba(143,180,255,.32);border-radius:16px;background:rgba(79,142,247,.09); }
+#hub-install { display:flex;align-items:center;gap:8px;padding:8px 8px 8px 18px;border:1px solid rgba(255,255,255,.12);border-radius:16px;background:rgba(255,255,255,.04); }
+#hub-install[hidden], #hub-sample[hidden], #hub-sample:not([hidden]) ~ #hub-install { display:none; }
+#hub-install p { flex:1;min-width:0;margin:0;font-size:13.5px;line-height:1.4;color:var(--muted2); }
+#hub-install b { display:block;font-size:14.5px;font-weight:600;color:var(--text); }
+#hub-install button { flex:none;min-width:44px;min-height:44px;border:0;border-radius:11px;cursor:pointer;background:none;color:var(--muted2);font:600 14px/1 'Space Grotesk',sans-serif; }
+#hub-install [data-go] { padding:0 16px;background:#e8edf5;color:#0c1220; }
+#hub-install button:focus-visible { outline:2px solid #fff;outline-offset:2px; }
+#hub-sample p { margin:0;font-size:14px;line-height:1.4;color:var(--text,#e8edf5); }
+#hub-sample button { min-height:44px;padding:0 18px;border:0;border-radius:11px;cursor:pointer;background:#8fb4ff;color:#0c1220;font:600 14px/1 'Space Grotesk',sans-serif; }
+#hub-sample button:hover { background:#a9c5ff; }
+/* An app that still opens with its sample */
+.card.is-sample .c-badge::after { content:' · Sample'; }
+#hub-sample span { display:flex;flex-wrap:wrap;gap:4px; }
+#hub-sample [data-off] { padding:0 10px;margin-left:-10px; }
+#hub-sample [data-again], #hub-sample [data-off] { background:none;color:#a9c5ff; }
+#hub-sample [data-again]:hover, #hub-sample [data-off]:hover { background:rgba(143,180,255,.12); }
+#hub-sample button:focus-visible { outline:2px solid #fff;outline-offset:2px; }
 #hub-search-slot > div { margin:0 !important;animation:none !important; }
 .date-pill {
   display:inline-flex;align-items:center;gap:10px;
@@ -269,7 +316,7 @@ html,body {
 
 /* ── TODAY ROW ── */
 .glance {
-  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;
+  display:grid;grid-template-columns:repeat(5,minmax(max-content,1fr));gap:10px;overflow-x:auto;scrollbar-width:none;padding-top:2px;
   animation:up .8s .06s var(--snap) both;
 }
 .g-item {
@@ -280,19 +327,22 @@ html,body {
   color:var(--text);text-decoration:none;
   transition:border-color .25s ease,background .25s ease,transform .25s var(--spring);
 }
+.glance::-webkit-scrollbar { display:none; }
 .g-item::before {
   content:'';position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;
   background:var(--cc);box-shadow:0 0 10px var(--cc);
 }
-.g-item:hover { border-color:rgba(var(--cr),.45);background:rgba(var(--cr),.06);transform:translateY(-2px); }
-.g-ico { font-size:20px;line-height:1;flex-shrink:0; }
+@media(hover:hover){.g-item:hover { border-color:rgba(var(--cr),.45);background:rgba(var(--cr),.06);transform:translateY(-2px); }}
+.g-ico { flex-shrink:0;width:30px;height:30px;padding:6px;box-sizing:border-box;border-radius:9px;background:rgb(var(--cr)); }
+/* The same app logos as in the Apps menu and search (hub-nav.js GLYPH). */
+:is(.g-ico,.c-icon,.ht-icon) svg { display:block;width:100%;height:100%;fill:none;stroke:#0b0f18;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round; }
 .g-txt { min-width:0; }
 .g-val {
   font-family:'Orbitron',sans-serif;font-weight:700;font-size:17px;line-height:1.1;
   color:var(--cc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 .g-lbl {
-  margin-top:4px;font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.1em;
+  margin-top:4px;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.04em;
   text-transform:uppercase;color:var(--muted2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 .g-item.good .g-val { color:#4ade80; }
@@ -376,24 +426,24 @@ html,body {
 .card.is-tilting::after  { opacity:.7; }
 
 .card-study.is-tilting {
-  border-color:rgba(79,142,247,.5);
-  box-shadow:0 28px 70px rgba(79,142,247,.22),0 0 0 1px rgba(79,142,247,.3),inset 0 1px 0 rgba(79,142,247,.15);
+  border-color:rgba(69,208,158,.5);
+  box-shadow:0 28px 70px rgba(69,208,158,.22),0 0 0 1px rgba(69,208,158,.3),inset 0 1px 0 rgba(69,208,158,.15);
 }
 .card-proc.is-tilting {
-  border-color:rgba(0,217,245,.5);
-  box-shadow:0 28px 70px rgba(0,217,245,.22),0 0 0 1px rgba(0,217,245,.3),inset 0 1px 0 rgba(0,217,245,.15);
+  border-color:rgba(53,198,239,.5);
+  box-shadow:0 28px 70px rgba(53,198,239,.22),0 0 0 1px rgba(53,198,239,.3),inset 0 1px 0 rgba(53,198,239,.15);
 }
 .card-zen.is-tilting {
-  border-color:rgba(74,222,128,.5);
-  box-shadow:0 28px 70px rgba(74,222,128,.22),0 0 0 1px rgba(74,222,128,.3),inset 0 1px 0 rgba(74,222,128,.15);
+  border-color:rgba(193,160,251,.5);
+  box-shadow:0 28px 70px rgba(193,160,251,.22),0 0 0 1px rgba(193,160,251,.3),inset 0 1px 0 rgba(193,160,251,.15);
 }
 .card-care.is-tilting {
-  border-color:rgba(227,167,154,.5);
-  box-shadow:0 28px 70px rgba(227,167,154,.22),0 0 0 1px rgba(227,167,154,.3),inset 0 1px 0 rgba(227,167,154,.15);
+  border-color:rgba(252,148,126,.5);
+  box-shadow:0 28px 70px rgba(252,148,126,.22),0 0 0 1px rgba(252,148,126,.3),inset 0 1px 0 rgba(252,148,126,.15);
 }
 .card-shop.is-tilting {
-  border-color:rgba(242,184,75,.5);
-  box-shadow:0 28px 70px rgba(242,184,75,.22),0 0 0 1px rgba(242,184,75,.3),inset 0 1px 0 rgba(242,184,75,.15);
+  border-color:rgba(250,187,65,.5);
+  box-shadow:0 28px 70px rgba(250,187,65,.22),0 0 0 1px rgba(250,187,65,.3),inset 0 1px 0 rgba(250,187,65,.15);
 }
 
 /* Clip mask — wraps visual-only elements so they don't bleed out */
@@ -439,31 +489,33 @@ html,body {
 }
 .c-icon {
   width:54px;height:54px;border-radius:16px;
-  display:flex;align-items:center;justify-content:center;font-size:24px;
+  display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;
   transition:transform .3s var(--spring), box-shadow .3s ease;
 }
-.card-study .c-icon{background:rgba(79,142,247,.1);box-shadow:0 0 0 1px rgba(79,142,247,.2),0 6px 20px rgba(79,142,247,.1);}
-.card-proc  .c-icon{background:rgba(0,217,245,.1); box-shadow:0 0 0 1px rgba(0,217,245,.2), 0 6px 20px rgba(0,217,245,.1);}
-.card-zen   .c-icon{background:rgba(74,222,128,.1);box-shadow:0 0 0 1px rgba(74,222,128,.2),0 6px 20px rgba(74,222,128,.1);}
-.card-care   .c-icon{background:rgba(227,167,154,.1);box-shadow:0 0 0 1px rgba(227,167,154,.2),0 6px 20px rgba(227,167,154,.1);}
-.card-shop   .c-icon{background:rgba(242,184,75,.1);box-shadow:0 0 0 1px rgba(242,184,75,.2),0 6px 20px rgba(242,184,75,.1);}
+.card-study .c-icon{background:rgb(69,208,158);box-shadow:0 0 0 1px rgba(69,208,158,.2),0 6px 20px rgba(69,208,158,.1);}
+.card-proc  .c-icon{background:rgb(53,198,239); box-shadow:0 0 0 1px rgba(53,198,239,.2), 0 6px 20px rgba(53,198,239,.1);}
+.card-zen   .c-icon{background:rgb(193,160,251);box-shadow:0 0 0 1px rgba(193,160,251,.2),0 6px 20px rgba(193,160,251,.1);}
+.card-care   .c-icon{background:rgb(252,148,126);box-shadow:0 0 0 1px rgba(252,148,126,.2),0 6px 20px rgba(252,148,126,.1);}
+.card-shop   .c-icon{background:rgb(250,187,65);box-shadow:0 0 0 1px rgba(250,187,65,.2),0 6px 20px rgba(250,187,65,.1);}
+@media(hover:hover){
 .card:hover .c-icon { transform:scale(1.08) rotate(-4deg); }
-.card-study:hover .c-icon{box-shadow:0 0 0 1px rgba(79,142,247,.4),0 10px 30px rgba(79,142,247,.25);}
-.card-proc:hover  .c-icon{box-shadow:0 0 0 1px rgba(0,217,245,.4), 0 10px 30px rgba(0,217,245,.25);}
-.card-zen:hover   .c-icon{box-shadow:0 0 0 1px rgba(74,222,128,.4),0 10px 30px rgba(74,222,128,.25);}
-.card-care:hover   .c-icon{box-shadow:0 0 0 1px rgba(227,167,154,.4),0 10px 30px rgba(227,167,154,.25);}
-.card-shop:hover   .c-icon{box-shadow:0 0 0 1px rgba(242,184,75,.4),0 10px 30px rgba(242,184,75,.25);}
+.card-study:hover .c-icon{box-shadow:0 0 0 1px rgba(69,208,158,.4),0 10px 30px rgba(69,208,158,.25);}
+.card-proc:hover  .c-icon{box-shadow:0 0 0 1px rgba(53,198,239,.4), 0 10px 30px rgba(53,198,239,.25);}
+.card-zen:hover   .c-icon{box-shadow:0 0 0 1px rgba(193,160,251,.4),0 10px 30px rgba(193,160,251,.25);}
+.card-care:hover   .c-icon{box-shadow:0 0 0 1px rgba(252,148,126,.4),0 10px 30px rgba(252,148,126,.25);}
+.card-shop:hover   .c-icon{box-shadow:0 0 0 1px rgba(250,187,65,.4),0 10px 30px rgba(250,187,65,.25);}
+}
 
 .c-badge {
-  font-family:'JetBrains Mono',monospace;font-size:9px;
-  letter-spacing:.25em;text-transform:uppercase;
+  font-family:'JetBrains Mono',monospace;font-size:11px;
+  letter-spacing:.12em;text-transform:uppercase;
   padding:5px 12px;border-radius:100px;border:1px solid;
 }
-.card-study .c-badge{color:var(--study);background:rgba(79,142,247,.08);border-color:rgba(79,142,247,.28);}
-.card-proc  .c-badge{color:var(--proc); background:rgba(0,217,245,.08); border-color:rgba(0,217,245,.28);}
-.card-zen   .c-badge{color:var(--zen);  background:rgba(74,222,128,.08);border-color:rgba(74,222,128,.28);}
-.card-care   .c-badge{color:var(--care);  background:rgba(227,167,154,.08);border-color:rgba(227,167,154,.28);}
-.card-shop   .c-badge{color:var(--shop);  background:rgba(242,184,75,.08);border-color:rgba(242,184,75,.28);}
+.card-study .c-badge{color:var(--study);background:rgba(69,208,158,.08);border-color:rgba(69,208,158,.28);}
+.card-proc  .c-badge{color:var(--proc); background:rgba(53,198,239,.08); border-color:rgba(53,198,239,.28);}
+.card-zen   .c-badge{color:var(--zen);  background:rgba(193,160,251,.08);border-color:rgba(193,160,251,.28);}
+.card-care   .c-badge{color:var(--care);  background:rgba(252,148,126,.08);border-color:rgba(252,148,126,.28);}
+.card-shop   .c-badge{color:var(--shop);  background:rgba(250,187,65,.08);border-color:rgba(250,187,65,.28);}
 
 .c-title {
   font-family: 'Orbitron', sans-serif;
@@ -484,10 +536,11 @@ html,body {
 
 .c-pct {
   position: absolute;
-  top: -18px;             /* Sits perfectly above the bar */
+  bottom: calc(100% + 6px); /* Sits above the bar */
+  line-height: 1.1;
   right: 0;               /* Aligns to the right side */
   font-family: 'JetBrains Mono', monospace;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.1em;
   color: var(--muted2);   /* Dimmer color so it doesn't distract */
@@ -532,8 +585,8 @@ html,body {
   white-space:nowrap;
 }
 .s-lbl {
-  font-family:'JetBrains Mono',monospace;font-size:9px;
-  letter-spacing:.15em;color:var(--muted);text-transform:uppercase;
+  font-family:'JetBrains Mono',monospace;font-size:11px;
+  letter-spacing:.05em;color:var(--muted);text-transform:uppercase;
 }
 .card-study .s-val{color:var(--study);}
 .card-proc  .s-val{color:var(--proc);}
@@ -551,11 +604,13 @@ html,body {
   transition:all .3s var(--spring);
   background:rgba(255,255,255,.04);
 }
-.card-study:hover .c-launch{background:var(--study);border-color:var(--study);color:#fff;box-shadow:0 0 28px rgba(79,142,247,.6);transform:rotate(-45deg);}
-.card-proc:hover  .c-launch{background:var(--proc); border-color:var(--proc); color:#000;box-shadow:0 0 28px rgba(0,217,245,.6); transform:rotate(-45deg);}
-.card-zen:hover   .c-launch{background:var(--zen);  border-color:var(--zen);  color:#000;box-shadow:0 0 28px rgba(74,222,128,.6);transform:rotate(-45deg);}
-.card-care:hover   .c-launch{background:var(--care);  border-color:var(--care);  color:#000;box-shadow:0 0 28px rgba(227,167,154,.6);transform:rotate(-45deg);}
-.card-shop:hover   .c-launch{background:var(--shop);  border-color:var(--shop);  color:#000;box-shadow:0 0 28px rgba(242,184,75,.6);transform:rotate(-45deg);}
+@media(hover:hover){
+.card-study:hover .c-launch{background:var(--study);border-color:var(--study);color:#fff;box-shadow:0 0 28px rgba(69,208,158,.6);transform:rotate(-45deg);}
+.card-proc:hover  .c-launch{background:var(--proc); border-color:var(--proc); color:#000;box-shadow:0 0 28px rgba(53,198,239,.6); transform:rotate(-45deg);}
+.card-zen:hover   .c-launch{background:var(--zen);  border-color:var(--zen);  color:#000;box-shadow:0 0 28px rgba(193,160,251,.6);transform:rotate(-45deg);}
+.card-care:hover   .c-launch{background:var(--care);  border-color:var(--care);  color:#000;box-shadow:0 0 28px rgba(252,148,126,.6);transform:rotate(-45deg);}
+.card-shop:hover   .c-launch{background:var(--shop);  border-color:var(--shop);  color:#000;box-shadow:0 0 28px rgba(250,187,65,.6);transform:rotate(-45deg);}
+}
 
 /* ── RIPPLE ── */
 .ripple {
@@ -585,26 +640,63 @@ html,body {
 /* ── ANIM ── */
 @keyframes up{from{opacity:0;transform:translateY(30px);}to{opacity:1;transform:translateY(0);}}
 /* Study leads the grid, so it reads bigger */
-.card-study .c-icon { width:62px;height:62px;font-size:28px;border-radius:18px; }
+.card-study .c-icon { width:62px;height:62px;padding:14px;border-radius:18px; }
 .card-study .c-title { font-size:22px; }
 .card-study .c-stats { gap:52px; }
 .card-study .s-val { font-size:24px; }
-.card-study .s-lbl { font-size:10px; }
+.card-study .s-lbl { font-size:11px; }
 .card-study .wm { font-size:190px; }
 .c-stats { flex-wrap:wrap;row-gap:12px; }
 
 /* ── RESPONSIVE ── */
+/* From laptop width up, the page fits the window. The two card rows share the height that is left. */
+@media(min-width:1024px){
+  .page { gap:clamp(9px,1.9vh,16px);padding-bottom:clamp(12px,2vh,20px); }
+  .bento { flex:1 0 auto;grid-template-rows:minmax(min-content,1.18fr) minmax(min-content,1fr);gap:clamp(10px,1.7vh,16px); }
+  .card { padding:clamp(13px,2.4vh,24px) 22px clamp(15px,2.6vh,26px); }
+  .c-inner { height:100%;display:flex;flex-direction:column; }
+  .c-head { margin-bottom:clamp(8px,1.6vh,14px); }
+  .c-title { margin-bottom:auto; }
+  .c-bar { flex:none;margin:clamp(22px,3vh,28px) 0 clamp(9px,1.6vh,16px); }
+  .c-stats { row-gap:clamp(7px,1.3vh,14px); }
+  .card-study .c-stats { gap:clamp(7px,1.3vh,14px) clamp(20px,3.2vw,52px); }
+  .c-launch { bottom:clamp(12px,2.2vh,20px); }
+}
+/* On a shorter window the name moves beside its logo. */
+@media(min-width:1024px) and (max-height:895px){
+  body .page { padding-top:clamp(12px,2.4vh,22px) !important; }
+  .g-item { padding-block:clamp(8px,1.5vh,13px); }
+  .c-inner { --ic:clamp(36px,6vh,50px); }
+  .c-icon, .card-study .c-icon { width:var(--ic);height:var(--ic);padding:calc(var(--ic) * .22);border-radius:calc(var(--ic) * .3); }
+  .c-head { min-height:var(--ic);align-items:center;margin-bottom:0; }
+  .c-title { position:absolute;left:calc(var(--ic) + 14px);top:0;height:var(--ic);display:flex;align-items:center; }
+  .c-bar { margin-top:auto; }
+  .c-head { padding-bottom:22px;box-sizing:content-box; }
+  .card.is-sample .c-badge { font-size:0; }
+  .card.is-sample .c-badge::after { content:'Sample';font-size:11px; }
+}
+@media(min-width:1024px) and (max-height:740px) and (pointer:fine){ #hub-sample button { min-height:34px; } }
+@media(min-width:1024px) and (max-height:740px){
+  .page { gap:9px;padding-bottom:10px; }
+  .brand-mark { width:40px;height:40px;border-radius:13px; }
+  .card { padding-block:11px 12px; }
+  .hub-footer { padding-top:0; }
+  #hub-sample { padding-block:3px; }
+  .c-head { padding-bottom:19px; }
+  .card-study .c-title { font-size:19px; }
+  .card-study .s-val { font-size:20px; }
+}
+/* On a big screen everything grows, so the cards stay full and easy to read. */
+@media(min-width:1700px) and (min-height:900px){ .page { zoom:1.2;max-width:1300px;min-height:calc(100vh / 1.2); } }
+@media(min-width:2300px) and (min-height:1200px){ .page { zoom:1.5;max-width:1400px;min-height:calc(100vh / 1.5); } }
 @media(max-width:1023px){
   .bento { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .bento .card-wrap, .bento .card-wrap:nth-child(2) { grid-column:span 1; }
   .bento .card-wrap:nth-child(1) { grid-column:span 2; }
-  .glance { grid-template-columns:repeat(5,minmax(150px,1fr));overflow-x:auto;scrollbar-width:none; }
-  .glance::-webkit-scrollbar { display:none; }
 }
 @media(max-width:700px){
   .page { padding:20px 16px 40px;gap:14px; }
   .brand-mark { width:40px;height:40px;border-radius:13px; }
-  .brand-mark::after { border-radius:11px;font-size:11px; }
   .brand h1 { font-size:16px;letter-spacing:.1em; }
   .brand-meta { font-size:10px; }
   .glance {
@@ -620,7 +712,7 @@ html,body {
   .s-val { font-size:14px; }
   .card-study .s-val { font-size:18px; }
   .card-study .c-stats { gap:22px; }
-  .c-icon, .card-study .c-icon { width:44px;height:44px;font-size:20px;border-radius:14px; }
+  .c-icon, .card-study .c-icon { width:44px;height:44px;padding:9px;border-radius:14px; }
   .c-head { margin-bottom:10px; }
   .c-bar { margin:22px 0 12px; }
   .c-launch { width:36px;height:36px;font-size:14px; }
@@ -629,15 +721,19 @@ html,body {
   /* Search collapses to its icon so the brand keeps the room */
   #hub-search-slot .date-pill { padding:11px 12px !important; }
   #hub-search-slot .date-pill span, #hub-search-slot .date-pill kbd { display:none; }
+  #hub-signin { padding:0 14px; }
+  #hub-signin span { display:none; }
+  .hub-out .brand { gap:10px; }
+  .hub-out .brand h1 { white-space:normal;font-size:14px;line-height:1.15;letter-spacing:.08em; }
+  .hub-out #ld, .hub-out #lt, .hub-out .brand-meta { display:none; }
+  .hub-out .top { gap:8px; }
 }
+/* The logo stands for the name where both do not fit beside Sign up. */
+@media(max-width:374px){ .brand h1 { white-space:normal;font-size:14px;letter-spacing:.08em; } }
+@media(max-width:374px){ .hub-out .brand h1 { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%); } }
 
-/* Touch devices — disable custom cursor and 3D tilt */
+/* Touch devices use a simple press in place of the 3D tilt */
 @media(hover:none),(pointer:coarse){
-  /* Hide the sci-fi cursor entirely */
-  #cursor{display:none !important;}
-  /* Restore default cursor for all elements */
-  *,*::before,*::after{cursor:auto !important;}
-  a,button,[role=button]{cursor:pointer !important;}
   /* Disable 3D tilt — use simple press feedback instead */
   .card{transform:none !important;transition:opacity .15s ease !important;}
   .card:active{opacity:.85;}
@@ -649,23 +745,9 @@ html,body {
 </head>
 <body>
 
-<!-- Sci-fi targeting cursor -->
-<div id="cursor">
-  <svg width="42" height="42" viewBox="0 0 42 42" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M3,14 L3,3 L14,3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M28,3 L39,3 L39,14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M39,28 L39,39 L28,39" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M14,39 L3,39 L3,28" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="21" cy="21" r="2.2" fill="currentColor"/>
-    <line x1="21" y1="14.5" x2="21" y2="17.5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" opacity="0.55"/>
-    <line x1="21" y1="24.5" x2="21" y2="27.5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" opacity="0.55"/>
-    <line x1="14.5" y1="21" x2="17.5" y2="21" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" opacity="0.55"/>
-    <line x1="24.5" y1="21" x2="27.5" y2="21" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" opacity="0.55"/>
-  </svg>
-</div>
 
 <canvas id="bg-canvas"></canvas>
-<div class="aurora"><div class="ab"></div><div class="ab"></div><div class="ab"></div><div class="ab"></div></div>
+<div class="aurora"></div>
 <div class="grid-bg"></div>
 
 <div class="page">
@@ -674,20 +756,27 @@ html,body {
     <div class="brand">
       <div class="brand-mark" aria-hidden="true"></div>
       <div style="min-width:0">
-        <h1>TRACKERS HUB</h1>
+        <h1>RAVEL</h1>
         <div class="brand-meta"><span class="live-dot"></span><b id="greet">Hello</b><span id="ld">—</span><span id="lt"></span></div>
       </div>
     </div>
     <div id="hub-search-slot"></div>
+    <button type="button" id="hub-signin">Sign up<span> or sign in</span></button>
   </header>
+
+  <!-- Shown to a new person by hub-demos.js -->
+  <div id="hub-sample" hidden></div>
+
+  <!-- Shown on a phone that can install the app, by hub-nav.js -->
+  <div id="hub-install" hidden></div>
 
   <!-- One live number per app. syncHubData fills these. -->
   <nav class="glance" aria-label="Today at a glance">
-    <a class="g-item card-study" href="Study-Schedule-Pro.html" data-g="study"><span class="g-ico">📚</span><span class="g-txt"><div class="g-val">—</div><div class="g-lbl">Studied today</div></span></a>
-    <a class="g-item card-proc" href="Procrastination-Hub.html" data-g="proc"><span class="g-ico">⚡</span><span class="g-txt"><div class="g-val">—</div><div class="g-lbl">Break time</div></span></a>
-    <a class="g-item card-zen" href="zen-garden-tracker.html" data-g="zen"><span class="g-ico">🌿</span><span class="g-txt"><div class="g-val">—</div><div class="g-lbl">Day streak</div></span></a>
-    <a class="g-item card-care" href="rituals-tracker.html" data-g="care"><span class="g-ico">🧴</span><span class="g-txt"><div class="g-val">—</div><div class="g-lbl">Rituals kept</div></span></a>
-    <a class="g-item card-shop" href="Shopping-List.html" data-g="shop"><span class="g-ico">💰</span><span class="g-txt"><div class="g-val">—</div><div class="g-lbl">Free today</div></span><button type="button" class="g-add" onclick="openHubLog(event)" title="Log spending" aria-label="Log spending">＋</button></a>
+    <a class="g-item card-study" href="Study-Schedule-Pro.html" data-g="study"><span class="g-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v13M3 5.5h5.5A3.5 3.5 0 0 1 12 9a3.5 3.5 0 0 1 3.500-3.500H21V18h-6a3 3 0 0 0-3 2 3 3 0 0 0-3-2H3z"/></svg></span><span class="g-txt"><div class="g-val">—</div><div class="g-lbl">Studied today</div></span></a>
+    <a class="g-item card-proc" href="Procrastination-Hub.html" data-g="proc"><span class="g-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2.500 4.500 13.500H11l-1 8 8.500-11H12z"/></svg></span><span class="g-txt"><div class="g-val">—</div><div class="g-lbl">Break time</div></span></a>
+    <a class="g-item card-zen" href="zen-garden-tracker.html" data-g="zen"><span class="g-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.800 6.200C15.500 5 17 4.500 19 2c1 2 2 4.200 2 8 0 5.500-4.800 10-10 10zM3 21c0-3 1.900-5.400 5-6 2.500-.500 5-2 6-3"/></svg></span><span class="g-txt"><div class="g-val">—</div><div class="g-lbl">Day streak</div></span></a>
+    <a class="g-item card-care" href="rituals-tracker.html" data-g="care"><span class="g-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="m8.500 12.200 2.500 2.500 4.700-5.200"/></svg></span><span class="g-txt"><div class="g-val">—</div><div class="g-lbl">Rituals kept</div></span></a>
+    <a class="g-item card-shop" href="Shopping-List.html" data-g="shop"><span class="g-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 7.500V5a1.500 1.500 0 0 0-1.500-1.500H5a2 2 0 0 0 0 4h14a1.500 1.500 0 0 1 1.500 1.500v10A1.500 1.500 0 0 1 19 20.500H5a2 2 0 0 1-2-2v-13"/><path d="M16.500 14h.01"/></svg></span><span class="g-txt"><div class="g-val">—</div><div class="g-lbl">Free today</div></span><button type="button" class="g-add" onclick="openHubLog(event)" title="Log spending" aria-label="Log spending">＋</button></a>
   </nav>
 
   <main class="bento">
@@ -696,8 +785,8 @@ html,body {
       <a class="card card-study" href="Study-Schedule-Pro.html">
         <div class="card-clip"><div class="wm">S</div><div class="card-shine"></div></div>
         <div class="c-inner">
-          <div class="c-head"><div class="c-icon">📚</div><div class="c-badge">Academics</div></div>
-          <div class="c-title">Tidy</div>
+          <div class="c-head"><div class="c-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v13M3 5.5h5.5A3.5 3.5 0 0 1 12 9a3.5 3.5 0 0 1 3.500-3.500H21V18h-6a3 3 0 0 0-3 2 3 3 0 0 0-3-2H3z"/></svg></div><div class="c-badge">Academics</div></div>
+          <div class="c-title">Study</div>
 <div class="c-bar">
   <div class="c-fill"></div>
   <span class="c-pct">0% SYNCHRONIZED</span>
@@ -709,11 +798,11 @@ html,body {
     </div>
     <div class="s-item">
         <span class="s-val">0%</span>
-        <span class="s-lbl">Aggregate Attendance</span>
+        <span class="s-lbl">Attendance</span>
     </div>
     <div class="s-item">
         <span class="s-val">Exams</span>
-        <span class="s-lbl">Countdown</span>
+        <span class="s-lbl">Next exam</span>
     </div>
     <div class="s-item s-todos">
         <span class="s-val">—</span>
@@ -728,11 +817,11 @@ html,body {
     <!-- PROCRASTINATION TRACKER -->
     <div class="card-wrap">
       <a class="card card-proc" href="Procrastination-Hub.html">
-        <div class="card-clip"><div class="wm">P</div><div class="card-shine"></div></div>
+        <div class="card-clip"><div class="wm">B</div><div class="card-shine"></div></div>
         <div class="c-inner">
-          <div class="c-head"><div class="c-icon">⚡</div><div class="c-badge">Productivity</div></div>
-          <div class="c-title">Procrastination Tracker</div>
-          <!-- Bar now tracks Daily Budget -->
+          <div class="c-head"><div class="c-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2.500 4.500 13.500H11l-1 8 8.500-11H12z"/></svg></div><div class="c-badge">Productivity</div></div>
+          <div class="c-title">Breaks</div>
+          <!-- Bar now tracks Break time a day -->
 <div class="c-bar">
   <div class="c-fill"></div>
   <span class="c-pct">0% SYNCHRONIZED</span>
@@ -740,15 +829,15 @@ html,body {
           <div class="c-stats">
     <div class="s-item">
         <span class="s-val">0 / 0h</span>
-        <span class="s-lbl">Daily Budget</span>
+        <span class="s-lbl">Break time a day</span>
     </div>
     <div class="s-item">
         <span class="s-val">0</span>
-        <span class="s-lbl">0 Entries Total</span> <!-- This will show your 982 entries -->
+        <span class="s-lbl">Saved</span>
     </div>
     <div class="s-item">
         <span class="s-val">0</span>
-        <span class="s-lbl">0 Entries Done</span> <!-- This will show your finished episodes -->
+        <span class="s-lbl">Finished</span>
     </div>
 </div>
         </div>
@@ -759,10 +848,10 @@ html,body {
     <!-- ZEN GARDEN TRACKER -->
     <div class="card-wrap">
       <a class="card card-zen" href="zen-garden-tracker.html">
-        <div class="card-clip"><div class="wm">Z</div><div class="card-shine"></div></div>
+        <div class="card-clip"><div class="wm">H</div><div class="card-shine"></div></div>
         <div class="c-inner">
-          <div class="c-head"><div class="c-icon">🌿</div><div class="c-badge">Wellness</div></div>
-          <div class="c-title">Zen Garden Tracker</div>
+          <div class="c-head"><div class="c-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.800 6.200C15.500 5 17 4.500 19 2c1 2 2 4.200 2 8 0 5.500-4.800 10-10 10zM3 21c0-3 1.900-5.400 5-6 2.500-.500 5-2 6-3"/></svg></div><div class="c-badge">Wellness</div></div>
+          <div class="c-title">Habits</div>
 <div class="c-bar">
   <div class="c-fill"></div>
   <span class="c-pct">0% SYNCHRONIZED</span>
@@ -770,7 +859,7 @@ html,body {
           <div class="c-stats">
             <div class="s-item"><span class="s-val">0</span><span class="s-lbl">Day Streak</span></div>
             <div class="s-item"><span class="s-val">—</span><span class="s-lbl">Current Month</span></div>
-            <div class="s-item"><span class="s-val">Seeds</span><span class="s-lbl">Milestones</span></div>
+            <div class="s-item"><span class="s-val">0</span><span class="s-lbl">Total Days</span></div>
           </div>
         </div>
         <div class="c-launch">↗︎</div>
@@ -780,10 +869,10 @@ html,body {
     <!-- RITUALS TRACKER -->
     <div class="card-wrap">
       <a class="card card-care" href="rituals-tracker.html">
-        <div class="card-clip"><div class="wm">R</div><div class="card-shine"></div></div>
+        <div class="card-clip"><div class="wm">C</div><div class="card-shine"></div></div>
         <div class="c-inner">
-          <div class="c-head"><div class="c-icon">🧴</div><div class="c-badge">Self-care</div></div>
-          <div class="c-title">Rituals Tracker</div>
+          <div class="c-head"><div class="c-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="m8.500 12.200 2.500 2.500 4.700-5.200"/></svg></div><div class="c-badge">Self-care</div></div>
+          <div class="c-title">Care</div>
 <div class="c-bar">
   <div class="c-fill"></div>
   <span class="c-pct">NO RITUALS YET</span>
@@ -801,10 +890,10 @@ html,body {
     <!-- SHOPPING LIST -->
     <div class="card-wrap">
       <a class="card card-shop" href="Shopping-List.html">
-        <div class="card-clip"><div class="wm">$</div><div class="card-shine"></div></div>
+        <div class="card-clip"><div class="wm">M</div><div class="card-shine"></div></div>
         <div class="c-inner">
-          <div class="c-head"><div class="c-icon">💰</div><div class="c-badge">Money</div></div>
-          <div class="c-title">Budget</div>
+          <div class="c-head"><div class="c-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 7.500V5a1.500 1.500 0 0 0-1.500-1.500H5a2 2 0 0 0 0 4h14a1.500 1.500 0 0 1 1.500 1.500v10A1.500 1.500 0 0 1 19 20.500H5a2 2 0 0 1-2-2v-13"/><path d="M16.500 14h.01"/></svg></div><div class="c-badge">Money</div></div>
+          <div class="c-title">Money</div>
 <div class="c-bar">
   <div class="c-fill"></div>
   <span class="c-pct">SET UP MONTH</span>
@@ -829,7 +918,8 @@ html,body {
     <span class="fsep"></span>
     <span class="fd shop"></span>
     <span class="fsep"></span>
-    <span class="flbl">5 trackers online</span>
+    <span class="flbl">5 apps online</span>
+    <a class="flbl" href="privacy.html" target="_top" style="color:inherit;margin-left:14px;padding:12px 4px">Privacy</a>
   </div>
 
 </div>
@@ -849,41 +939,6 @@ html,body {
     document.getElementById('lt').textContent = '· ' + String(h).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
   }
   tick(); setInterval(tick, 10000);
-})();
-
-/* ══════════════════════════════
-   STAR FIELD
-   (A coloured twinkling star loop used to live here. A second loop further
-   down draws on the same canvas and clears it first, so every frame this one
-   drew was erased before it was seen — pure wasted work, 60 times a second.
-   The visible stars are the ones drawn below.)
-══════════════════════════════ */
-
-/* ══════════════════════════════
-   CUSTOM CURSOR
-══════════════════════════════ */
-(function cursor() {
-  const el = document.getElementById('cursor');
-  if (!el) return;
-  // Disable on touch devices
-  if (window.matchMedia('(hover:none),(pointer:coarse)').matches) {
-    el.style.display = 'none';
-    return;
-  }
-
-  document.addEventListener('mousemove', function(e) {
-    el.style.transform = 'translate(' + (e.clientX - 21) + 'px,' + (e.clientY - 21) + 'px)';
-    const card = e.target.closest('.card');
-    if (card) {
-      const m = card.className.match(/card-(\w+)/);
-      el.className = 'on-card hov-' + (m ? m[1] : '');
-    } else {
-      el.className = '';
-    }
-  });
-
-  document.addEventListener('mouseleave', function() { el.style.opacity = '0'; });
-  document.addEventListener('mouseenter', function() { el.style.opacity = '1'; });
 })();
 
 /* ══════════════════════════════
@@ -1087,12 +1142,12 @@ function syncHubData() {
         // Must mirror the STUDY GATE engine in Procrastination-Hub.html. These had
         // drifted (3h15m / 5h30m here vs 4h / 6h there), so the card promised an
         // unlock the proc hub wouldn't actually give.
-        const STUDY_SECS_CYCLE = 3.5 * 3600;               // 3.5h per cycle
-        const BUDGET_MINS      = 60;                       // 60 min per cycle
-        const BONUS_SECS       = 5.5 * 3600;               // 5.5h → 2hr bonus
-        const BONUS_BUDGET_MINS= 120;
+        const gateSet = (() => { try { return ZenRules.gate(); } catch (e) { return { study: 2.5, brk: 60, free: 60, bonusBrk: 120 }; } })();
+        const STUDY_SECS_CYCLE = gateSet.study * 3600;
+        const BUDGET_MINS      = gateSet.brk;
+        const BONUS_BUDGET_MINS= gateSet.bonusBrk;
         const BONUS_MAX_USED   = 5;
-        const FREE_BUDGET_MINS = 60;                       // daily free hour, no study needed
+        const FREE_BUDGET_MINS = gateSet.free;             // free every day, no study needed
         // The Zen Garden streak can make today's free hour and first earned break bigger or smaller —
         // same file the Proc Hub reads, so the two can't disagree.
         const zenAdj = (() => { try { return window.ZenRules ? ZenRules.adjustments() : null; } catch (e) { return null; } })();
@@ -1168,11 +1223,11 @@ function syncHubData() {
                 const label = activeSituation === 4 ? '🎁 FREE ' : activeSituation === 3 ? '🏆 BONUS ' : activeSituation === 2 ? '🎯 GOAL ' : '🔓 ';
                 if (pctLabel) pctLabel.textContent = label + fmtMinsLeft(activeMinsLeftFinal) + ' LEFT';
                 pVals[0].textContent = fmtMinsLeft(activeMinsLeftFinal);
-                pLbls[0].textContent = activeSituation === 4 ? 'Free Hour' : activeSituation === 3 ? 'Discipline Bonus' : activeSituation === 2 ? 'Goal Unlock' : 'Budget Left';
+                pLbls[0].textContent = activeSituation === 4 ? 'Free Time' : activeSituation === 3 ? 'Discipline Bonus' : activeSituation === 2 ? 'Goal Unlock' : 'Budget Left';
                 glance('proc', fmtMinsLeft(activeMinsLeftFinal), 'Break time left', activeMinsLeftFinal < 15 ? 'bad' : 'good');
             } else {
                 fill.style.width      = cycleProgressPct + '%';
-                fill.style.background = 'linear-gradient(90deg, #4f8ef7, #00d9f5)';
+                fill.style.background = 'linear-gradient(90deg, #45d09e, #35c6ef)';
                 const secsNeeded = Math.max(0, STUDY_SECS_CYCLE - secsIntoCycle);
                 const hN = Math.floor(secsNeeded/3600), mN = Math.floor((secsNeeded%3600)/60);
                 const neededStr = hN > 0 ? hN + 'h ' + mN + 'm' : mN + 'm';
@@ -1183,9 +1238,9 @@ function syncHubData() {
             }
 
             pVals[1].textContent = seriesCount + pTasks.length;
-            pLbls[1].textContent = `${totalEntries + pTasks.length} Entries Total`;
+            pLbls[1].textContent = totalEntries ? `Saved · ${totalEntries} episode${totalEntries > 1 ? 's' : ''}` : 'Saved';
             pVals[2].textContent = completedSeries + taskDoneCount;
-            pLbls[2].textContent = `${watchedEntries + taskDoneCount} Entries Done`;
+            pLbls[2].textContent = watchedEntries ? `Finished · ${watchedEntries} episode${watchedEntries > 1 ? 's' : ''}` : 'Finished';
         }
 
         // --- 3. ZEN GARDEN TRACKER (Wellness) ---
@@ -1208,14 +1263,11 @@ if(zCard) {
 
     // NEW: Dynamic Milestone Scaling
     let streakGoal = 30; // Default goal
-    let milestoneLabel = "HARVEST READY";
 
     if (streak > 30 && streak <= 100) {
         streakGoal = 100;
-        milestoneLabel = "ELITE STREAK";
     } else if (streak > 100) {
         streakGoal = 365;
-        milestoneLabel = "ZEN MASTER";
     }
 
     const zPct = Math.min(100, Math.round((streak / streakGoal) * 100));
@@ -1225,13 +1277,13 @@ if(zCard) {
     zCard.querySelector('.c-fill').style.width = zPct + '%';
     
     // Update the label to show your current milestone progress
-    zCard.querySelector('.c-pct').textContent = `${zPct}% TO ${streakGoal} DAYS (${milestoneLabel})`;
+    zCard.querySelector('.c-pct').textContent = `${zPct}% TO ${streakGoal} DAYS`;
     
     const zVals = zCard.querySelectorAll('.s-val');
     zVals[0].textContent = streak;
     zVals[1].textContent = new Date().toLocaleString('en-us', { month: 'short' }).toUpperCase();
     zVals[2].textContent = totalSeeds;
-    glance('zen', streak + (streak === 1 ? ' day' : ' days'), 'Zen streak', streak ? 'good' : null);
+    glance('zen', streak + (streak === 1 ? ' day' : ' days'), 'Habit streak', streak ? 'good' : null);
 }
 
         // --- 4. RITUALS TRACKER (Self-care) ---
@@ -1328,7 +1380,14 @@ if(zCard) {
             if (!m || !m.income) { sCard.querySelector('.c-fill').style.width = '0%'; sCard.querySelector('.c-pct').textContent = 'SET UP MONTH'; glance('shop', 'Set up', 'Budget this month'); return; }
             const extra = (bd.incomes || []).filter(x => !x.toSavings && (x.date || '').slice(0, 7) === ym).reduce((t, x) => t + x.amt, 0);
             const spendable = m.income - Math.round(m.income * (m.savePct != null ? m.savePct : (bd.savePct || 0)) / 100) + (m.topUp || 0) + extra;
-            const exp = (bd.expenses || []).filter(e => (e.date || '').slice(0, 7) === ym);
+            const dim = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+            const dueOn = sub => ym + '-' + String(Math.min(sub.day, dim)).padStart(2, '0');
+            const unpaid = (bd.subs || []).filter(sub => !sub.paused && ym >= sub.startYM && !(sub.skip && sub.skip[ym]) &&
+                (sub.every !== 'year' || +ym.slice(5) === +sub.startYM.slice(5)) &&
+                !(bd.expenses || []).some(e => e.subId === sub.id && e.subYM === ym));
+            // Budget logs a subscription that has come due when it opens, so it counts as spent here already
+            const exp = (bd.expenses || []).filter(e => (e.date || '').slice(0, 7) === ym)
+                .concat(unpaid.filter(sub => dueOn(sub) <= today).map(sub => ({ amt: sub.amt, date: dueOn(sub) })));
             const spent = exp.reduce((s, e) => s + e.amt, 0);
             const todayExp = exp.filter(e => e.date === today), spentToday = todayExp.reduce((s, e) => s + e.amt, 0);
             const daily = (bd.usuals || []).filter(u => u.daily), fixed = daily.reduce((s, u) => s + u.amt, 0);
@@ -1337,11 +1396,7 @@ if(zCard) {
             const lent = (bd.owed || []).filter(o => !o.paid).reduce((t, o) => t + o.amt, 0);
             const left = spendable - spent - lent;
             // Subscriptions still due this month are set aside, same as in the Budget app
-            const dim = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-            const billsAhead = (bd.subs || []).filter(sub => !sub.paused && ym >= sub.startYM && !(sub.skip && sub.skip[ym]) &&
-                (sub.every !== 'year' || +ym.slice(5) === +sub.startYM.slice(5)) &&
-                !(bd.expenses || []).some(e => e.subId === sub.id && e.subYM === ym) &&
-                ym + '-' + String(Math.min(sub.day, dim)).padStart(2, '0') > today).reduce((s, sub) => s + sub.amt, 0)
+            const billsAhead = unpaid.filter(sub => dueOn(sub) > today).reduce((s, sub) => s + sub.amt, 0)
                 + (bd.plans || []).filter(p => !p.done && p.date <= ym + '-' + String(dim).padStart(2, '0')).reduce((s, p) => s + p.amt, 0);
             const free = (left + spentToday - fixed * daysLeft - billsAhead) / daysLeft - (spentToday - fixedSpent);
             // Same plain wording as the Budget app: never a minus "free" amount
@@ -1351,11 +1406,11 @@ if(zCard) {
             sCard.querySelector('.c-pct').textContent = left < 0 ? "SPENT MORE THAN THIS MONTH'S MONEY"
                 : freeRest < 0 ? '⚠ ' + rs(-freeRest) + ' SHORT THIS MONTH'
                 : rs(spent) + ' OF ' + rs(spendable) + ' SPENT';
-            v[0].textContent = rs(Math.max(0, free));
+            v[0].textContent = rs(Math.floor(Math.max(0, free)));
             v[1].textContent = rs(Math.max(0, left));
             if (freeRest < 0) glance('shop', rs(-freeRest) + ' short', 'Not enough this month', 'bad');
             else if (free < 0) glance('shop', '₹0', 'Nothing left today', 'bad');
-            else glance('shop', rs(free), 'You can spend today', free > 0 ? 'good' : null);
+            else glance('shop', rs(Math.floor(free)), 'You can spend today', free > 0 ? 'good' : null);
         })();
 
     } catch(err) { console.error("Sync Logic Error:", err); }
@@ -1363,24 +1418,14 @@ if(zCard) {
 
 (function engine() {
     const cv = document.getElementById('bg-canvas'), cx = cv.getContext('2d');
-    let S = [];
-    const res = () => { cv.width=innerWidth; cv.height=innerHeight; S=[]; for(let i=0;i<120;i++) S.push({x:Math.random()*cv.width, y:Math.random()*cv.height, r:Math.random()*1.1, sp:Math.random()*0.1+0.05}); };
-    // ~30fps with time-based movement (same drift speed as the old per-frame
-    // step at 60fps), and every star in one path with a single fill() instead
-    // of 120 separate fills. The stars move a fraction of a pixel per frame, so
-    // it looks the same at half the frames.
-    let lastT = 0;
-    const draw = (t) => {
-      requestAnimationFrame(draw);
-      if (t - lastT < 32) return;
-      const step = lastT ? Math.min((t - lastT) / 16.67, 4) : 1;
-      lastT = t;
-      cx.clearRect(0,0,cv.width,cv.height); cx.fillStyle='#fff'; cx.globalAlpha=0.3;
-      cx.beginPath();
-      S.forEach(s=>{ s.y-=s.sp*step; if(s.y<0) s.y=cv.height; cx.moveTo(s.x+s.r,s.y); cx.arc(s.x,s.y,s.r,0,Math.PI*2); });
+    // The stars are drawn once for each window size.
+    const stars = () => {
+      cv.width = innerWidth; cv.height = innerHeight; cx.fillStyle = '#fff'; cx.globalAlpha = 0.3; cx.beginPath();
+      for (let i = 0; i < 120; i++) { const x = Math.random() * cv.width, y = Math.random() * cv.height, r = Math.random() * 1.1; cx.moveTo(x + r, y); cx.arc(x, y, r, 0, Math.PI * 2); }
       cx.fill();
     };
-    addEventListener('resize', res); res(); requestAnimationFrame(draw);
+    // A phone changes the height as its bars slide away, and the stars stay as they are.
+    addEventListener('resize', () => { if (innerWidth !== cv.width || innerHeight > cv.height + 120) stars(); }); stars();
 
     syncHubData();
     setInterval(syncHubData, 3000); 
@@ -1409,7 +1454,7 @@ if(zCard) {
   font-family:'Space Grotesk',system-ui,sans-serif;
 }
 #hub-transition.on{opacity:1;pointer-events:all}
-#hub-transition .ht-icon{font-size:38px;line-height:1}
+#hub-transition .ht-icon{width:60px;height:60px;padding:14px;box-sizing:border-box;border-radius:18px;background:var(--ht-accent)}
 #hub-transition .ht-name{
   font-family:'Orbitron',sans-serif;font-size:13px;letter-spacing:.18em;
   text-transform:uppercase;color:rgba(232,238,248,.55);
@@ -1438,11 +1483,11 @@ if(zCard) {
   document.body.appendChild(el);
 
   var META = {
-    'Study-Schedule-Pro.html':  { icon: '📚', name: 'Tidy',                    accent: '#4f8ef7' },
-    'Procrastination-Hub.html': { icon: '⚡', name: 'Procrastination Tracker', accent: '#00d9f5' },
-    'zen-garden-tracker.html':  { icon: '🌿', name: 'Zen Garden',              accent: '#4ade80' },
-    'rituals-tracker.html':     { icon: '🧴', name: 'Rituals',                 accent: '#e3a79a' },
-    'Shopping-List.html':       { icon: '💰', name: 'Budget',                  accent: '#f2b84b' }
+    'Study-Schedule-Pro.html':  { name: 'Study',                    accent: '#45d09e' },
+    'Procrastination-Hub.html': { name: 'Breaks', accent: '#35c6ef' },
+    'zen-garden-tracker.html':  { name: 'Habits',              accent: '#c1a0fb' },
+    'rituals-tracker.html':     { name: 'Care',                 accent: '#fc947e' },
+    'Shopping-List.html':       { name: 'Money',                  accent: '#fabb41' }
   };
 
   document.querySelectorAll('.card, .g-item').forEach(function (card) {
@@ -1453,7 +1498,7 @@ if(zCard) {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;  // open-in-new-tab
 
       e.preventDefault();
-      el.querySelector('.ht-icon').textContent = meta.icon;
+      el.querySelector('.ht-icon').innerHTML = card.querySelector('.c-icon,.g-ico').innerHTML;
       el.querySelector('.ht-name').textContent = meta.name;
       el.style.setProperty('--ht-accent', meta.accent);
       el.classList.add('on');
@@ -1463,7 +1508,7 @@ if(zCard) {
       // navigation depend on rAF: it's paused entirely while a tab is hidden or
       // backgrounded, which would leave the click doing nothing at all.
       var went = false;
-      function go() { if (went) return; went = true; location.href = href; }
+      function go() { if (went) return; went = true; hubGoTo(href); }
       requestAnimationFrame(function () { requestAnimationFrame(go); });
       setTimeout(go, 250);          // hard guarantee if frames never come
     });
@@ -1488,13 +1533,13 @@ if(zCard) {
   window.openHubLog = function (e) {
     if (e) { e.preventDefault(); e.stopPropagation(); }
     var b = load();
-    if (!b || !window.BudgetCore) { location.href = 'Shopping-List.html#log'; return; }
+    if (!b || !window.BudgetCore) { hubGoTo('Shopping-List.html#log'); return; }
     var el = document.createElement('div');
     el.id = 'hub-log';
     el.innerHTML = '<div class="hl-card"><h3>LOG SPENDING</h3>' +
       '<input id="hl-in" placeholder="chai 20 · lunch 80 · auto 45" autocomplete="off" maxlength="80">' +
       '<div class="hl-prev" id="hl-prev">Type what you spent and the amount.</div>' +
-      '<div class="hl-btns"><button class="hl-alt" id="hl-open">Open Budget</button><button class="hl-go" id="hl-go">Log</button></div></div>';
+      '<div class="hl-btns"><button class="hl-alt" id="hl-open">Open Money</button><button class="hl-go" id="hl-go">Log</button></div></div>';
     document.body.appendChild(el);
     var inp = el.querySelector('#hl-in'), prev = el.querySelector('#hl-prev');
     function read() { return window.BudgetCore.parseEntry(inp.value, (load() || {}).expenses || []); }
@@ -1503,13 +1548,13 @@ if(zCard) {
       if (!p || (!p.amt && !p.note)) { prev.textContent = 'Type what you spent and the amount.'; return; }
       if (!p.amt) { prev.innerHTML = '<span style="color:#ff5d7a">Add an amount, like chai 20</span>'; return; }
       prev.innerHTML = '<b>' + rs(p.amt) + '</b> · ' + CATS[p.cat || 'other'] + (p.note ? ' · ' + esc(p.note) : '') +
-        (p.split ? ' · splits open in Budget' : '');
+        (p.split ? ' · splits open in Money' : '');
     }
     function close() { el.remove(); }
     function go() {
       var p = read();
       if (!p || !p.amt) { inp.focus(); show(); return; }
-      if (p.split) { location.href = 'Shopping-List.html#log'; return; }
+      if (p.split) { hubGoTo('Shopping-List.html#log'); return; }
       var bb = load() || {};
       bb.expenses = bb.expenses || [];
       bb.expenses.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), amt: p.amt, cat: p.cat || 'other', note: p.note, date: today(), ts: Date.now() });
@@ -1518,7 +1563,7 @@ if(zCard) {
       if (typeof syncHubData === 'function') syncHubData();
       var t = document.createElement('div');
       t.style.cssText = 'position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483001;' +
-        'padding:11px 18px;border-radius:12px;background:#0d111c;border:1px solid rgba(242,184,75,.4);color:#fff;font:600 13px "Space Grotesk",sans-serif;box-shadow:0 12px 30px rgba(0,0,0,.5)';
+        'padding:11px 18px;border-radius:12px;background:#0d111c;border:1px solid rgba(250,187,65,.4);color:#fff;font:600 13px "Space Grotesk",sans-serif;box-shadow:0 12px 30px rgba(0,0,0,.5)';
       t.textContent = 'Logged ' + rs(p.amt) + (p.note ? ' · ' + p.note : '');
       document.body.appendChild(t);
       setTimeout(function () { t.remove(); }, 2200);
@@ -1527,7 +1572,7 @@ if(zCard) {
     inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') go(); if (ev.key === 'Escape') close(); });
     el.addEventListener('click', function (ev) { if (ev.target === el) close(); });
     el.querySelector('#hl-go').onclick = go;
-    el.querySelector('#hl-open').onclick = function () { location.href = 'Shopping-List.html#log'; };
+    el.querySelector('#hl-open').onclick = function () { hubGoTo('Shopping-List.html#log'); };
     setTimeout(function () { inp.focus(); }, 30);
   };
 })();
