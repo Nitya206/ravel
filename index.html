@@ -54,7 +54,7 @@
   addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.hubInstall = e; dispatchEvent(new Event('hub-install')); });
   window.hubHideCards = function () {
     var off = hidden();
-    style.textContent = off.length < 5 ? off.map(function (id) { return '.g-item.card-' + CARD[id] + ',.card-wrap:has(>.card-' + CARD[id] + '){display:none!important}'; }).join('') : '';
+    style.textContent = off.length < 5 ? off.map(function (id) { return '.card-wrap:has(>.card-' + CARD[id] + '){display:none!important}'; }).join('') : '';
   };
   window.hubHideCards();
   // Sign up shows until this device is signed in. sync-engine.js keeps it current.
@@ -134,9 +134,12 @@ if ('serviceWorker' in navigator) {
 <script src="hub-demos.js?v=20260926a"></script>
 <script src="sync-config.js?v=20260926a"></script>
 <script src="sync-engine.js?v=20260926a"></script>
+<script src="class-day.js?v=20260926a"></script>
+<script src="agent-core.js?v=20260926a" defer></script>
+<script src="agent.js?v=20260926a" defer></script>
 <script src="push-client.js?v=20260926a"></script>
 <script src="zen-rules.js?v=20261225a"></script>
-<script src="budget-core.js?v=20260926a"></script>
+<script src="budget-core.js?v=20261231a"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet" media="print" onload="this.onload=null;this.media='all'">
@@ -245,7 +248,7 @@ button,[role=button],.card { cursor:pointer; }
 }
 .brand-meta b { color:#c9d6ee;font-weight:500; }
 
-/* Quick log from the Budget tile */
+/* Quick log from the Money card */
 .g-add {
   margin-left:auto;flex-shrink:0;width:30px;height:30px;border-radius:50%;
   border:1px solid rgba(var(--cr),.45);background:rgba(var(--cr),.1);color:var(--cc);
@@ -308,40 +311,8 @@ button,[role=button],.card { cursor:pointer; }
   backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
 }
 
-/* ── TODAY ROW ── */
-.glance {
-  display:grid;grid-template-columns:repeat(5,minmax(max-content,1fr));gap:10px;overflow-x:auto;scrollbar-width:none;padding-top:2px;
-  animation:up .8s .06s var(--snap) both;
-}
-.g-item {
-  position:relative;overflow:hidden;
-  display:flex;align-items:center;gap:12px;
-  padding:13px 14px 13px 16px;border-radius:16px;
-  background:rgba(255,255,255,.03);border:1px solid var(--border);
-  color:var(--text);text-decoration:none;
-  transition:border-color .25s ease,background .25s ease,transform .25s var(--spring);
-}
-.glance::-webkit-scrollbar { display:none; }
-.g-item::before {
-  content:'';position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;
-  background:var(--cc);box-shadow:0 0 10px var(--cc);
-}
-@media(hover:hover){.g-item:hover { border-color:rgba(var(--cr),.45);background:rgba(var(--cr),.06);transform:translateY(-2px); }}
-.g-ico { flex-shrink:0;width:30px;height:30px;padding:6px;box-sizing:border-box;border-radius:9px;background:rgb(var(--cr)); }
 /* The same app logos as in the Apps menu and search (hub-nav.js GLYPH). */
-:is(.g-ico,.c-icon,.ht-icon) svg { display:block;width:100%;height:100%;fill:none;stroke:#0b0f18;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round; }
-.g-txt { min-width:0; }
-.g-val {
-  font-family:'Orbitron',sans-serif;font-weight:700;font-size:17px;line-height:1.1;
-  color:var(--cc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-}
-.g-lbl {
-  margin-top:4px;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.04em;
-  text-transform:uppercase;color:var(--muted2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-}
-.g-item.good .g-val { color:#4ade80; }
-.g-item.bad  .g-val { color:#ff5d7a; }
-.g-item.bad::before { background:#ff5d7a;box-shadow:0 0 10px #ff5d7a; }
+:is(.c-icon,.ht-icon) svg { display:block;width:100%;height:100%;fill:none;stroke:#0b0f18;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round; }
 
 /* ── BENTO GRID ── */
 .bento {
@@ -667,7 +638,6 @@ button,[role=button],.card { cursor:pointer; }
 /* On a shorter window the name moves beside its logo. */
 @media(min-width:1024px) and (max-height:895px){
   body .page { padding-top:clamp(12px,2.4vh,22px) !important; }
-  .g-item { padding-block:clamp(8px,1.5vh,13px); }
   .c-inner { --ic:clamp(36px,6vh,50px); }
   .c-icon, .card-study .c-icon { width:var(--ic);height:var(--ic);padding:calc(var(--ic) * .22);border-radius:calc(var(--ic) * .3); }
   .c-head { min-height:var(--ic);align-items:center;margin-bottom:0; }
@@ -705,8 +675,8 @@ button,[role=button],.card { cursor:pointer; }
 @media(min-width:1024px) and (min-height:860px){ .c-now { font-size:14px; } .n-row span { font-size:12px; } .n-row span:first-child { width:84px; } }
 @media(min-width:1024px) and (max-height:740px){
   .c-inner { --ic:34px; }
-  .c-now { gap:3px;margin-top:6px;font-size:12px; }
-  .c-bar { margin:21px 0 8px; }
+  .c-now { gap:2px;margin-top:5px;font-size:12px; }
+  .c-bar { margin:18px 0 7px; }
 }
 @media(max-width:1023px){
   .bento { gap:10px; }
@@ -714,6 +684,36 @@ button,[role=button],.card { cursor:pointer; }
   .c-launch { bottom:12px;right:12px; }
   .c-stats, .card-study .c-stats { gap:12px 18px; }
 }
+
+/* A card has its main number at the top, then what is next, then a quiet line of other facts. */
+.c-main { margin-left:auto;min-width:0;text-align:right;line-height:1.25; }
+.c-main b { display:block;font-size:17px;font-weight:650;letter-spacing:-.01em;color:var(--text);white-space:nowrap; }
+.c-main span { display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+.c-main.bad b { color:#ff8d9f; }
+.c-head { gap:12px; }
+.c-head .g-add { margin-left:0;width:36px;height:36px; }
+.c-badge, .wm, .c-launch, .c-stats .s-item:first-child, .card-care .s-item:nth-child(3) { display:none; }
+.card.is-sample .c-badge { display:block; }
+.c-pct { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%); }
+.c-bar { height:3px;margin:14px 0 12px; }
+.c-fill { background:var(--cc);box-shadow:none; }
+.c-stats, .card-study .c-stats { gap:6px 22px;padding-right:0; }
+.s-item { flex-direction:row;align-items:baseline;gap:6px; }
+.s-item .s-val, .card-study .s-item .s-val { font-family:inherit;font-size:14px;font-weight:600;line-height:1.3;color:var(--text); }
+.s-item .s-lbl, .card-study .s-item .s-lbl { font-family:inherit;font-size:13px;letter-spacing:0;text-transform:none;color:var(--muted); }
+.n-row span { font-family:inherit;font-size:12.5px;letter-spacing:0; }
+.n-row b { flex:0 1 auto; }
+
+/* Rows start at one height and keep one pitch in every card. The facts line stays at the bottom. */
+.c-now { flex:none;align-content:start;gap:0;margin-top:14px; }
+.n-row { height:var(--row,30px);align-items:center; }
+.c-bar { margin-top:auto; }
+.c-now + .c-bar { margin-top:auto; }
+.c-inner { min-height:100%; }
+.c-now { padding-bottom:12px; }
+@media(min-width:1024px){ .bento { flex:none;grid-template-rows:auto auto; } }
+@media(min-width:1024px) and (min-height:860px){ .c-now { --row:40px;font-size:15px; } .n-row span { font-size:13px; } }
+@media(min-width:1024px) and (max-height:740px){ .c-now { --row:23px;margin-top:6px;padding-bottom:6px; } .c-bar { margin-bottom:7px; } }
 
 /* On a big screen everything grows, so the cards stay full and easy to read. */
 @media(min-width:1700px) and (min-height:900px){ .page { zoom:1.2;max-width:1300px;min-height:calc(100vh / 1.2); } }
@@ -728,11 +728,6 @@ button,[role=button],.card { cursor:pointer; }
   .brand-mark { width:40px;height:40px;border-radius:13px; }
   .brand h1 { font-size:16px;letter-spacing:.1em; }
   .brand-meta { font-size:10px; }
-  .glance {
-    display:flex;overflow-x:auto;scroll-snap-type:x mandatory;
-    margin:0 -16px;padding:2px 16px 4px;scroll-padding:0 16px;
-  }
-  .g-item { flex:0 0 auto;min-width:148px;scroll-snap-align:start; }
   .bento { grid-template-columns:1fr; }
   .bento .card-wrap, .bento .card-wrap:nth-child(1), .bento .card-wrap:nth-child(2) { grid-column:span 1; }
   .card-wrap { perspective:none; }
@@ -793,22 +788,14 @@ button,[role=button],.card { cursor:pointer; }
   <!-- Shown on a phone that can install the app, by hub-nav.js -->
   <div id="hub-install" hidden></div>
 
-  <!-- One live number per app. syncHubData fills these. -->
-  <nav class="glance" aria-label="Today at a glance">
-    <a class="g-item card-study" href="Study-Schedule-Pro.html" data-g="study"><span class="g-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v13M3 5.5h5.5A3.5 3.5 0 0 1 12 9a3.5 3.5 0 0 1 3.500-3.500H21V18h-6a3 3 0 0 0-3 2 3 3 0 0 0-3-2H3z"/></svg></span><span class="g-txt"><div class="g-val">—</div><div class="g-lbl">Studied today</div></span></a>
-    <a class="g-item card-proc" href="Procrastination-Hub.html" data-g="proc"><span class="g-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2.500 4.500 13.500H11l-1 8 8.500-11H12z"/></svg></span><span class="g-txt"><div class="g-val">—</div><div class="g-lbl">Break time</div></span></a>
-    <a class="g-item card-zen" href="zen-garden-tracker.html" data-g="zen"><span class="g-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.800 6.200C15.500 5 17 4.500 19 2c1 2 2 4.200 2 8 0 5.500-4.800 10-10 10zM3 21c0-3 1.900-5.400 5-6 2.500-.500 5-2 6-3"/></svg></span><span class="g-txt"><div class="g-val">—</div><div class="g-lbl">Day streak</div></span></a>
-    <a class="g-item card-care" href="rituals-tracker.html" data-g="care"><span class="g-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="m8.500 12.200 2.500 2.500 4.700-5.200"/></svg></span><span class="g-txt"><div class="g-val">—</div><div class="g-lbl">Rituals kept</div></span></a>
-    <a class="g-item card-shop" href="Shopping-List.html" data-g="shop"><span class="g-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 7.500V5a1.500 1.500 0 0 0-1.500-1.500H5a2 2 0 0 0 0 4h14a1.500 1.500 0 0 1 1.500 1.500v10A1.500 1.500 0 0 1 19 20.500H5a2 2 0 0 1-2-2v-13"/><path d="M16.500 14h.01"/></svg></span><span class="g-txt"><div class="g-val">—</div><div class="g-lbl">Free today</div></span><button type="button" class="g-add" onclick="openHubLog(event)" title="Log spending" aria-label="Log spending">＋</button></a>
-  </nav>
-
+  <div data-ravel-brief></div>
   <main class="bento">
     <!-- STUDY TRACKER -->
     <div class="card-wrap">
       <a class="card card-study" href="Study-Schedule-Pro.html">
         <div class="card-clip"><div class="wm">S</div><div class="card-shine"></div></div>
         <div class="c-inner">
-          <div class="c-head"><div class="c-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v13M3 5.5h5.5A3.5 3.5 0 0 1 12 9a3.5 3.5 0 0 1 3.500-3.500H21V18h-6a3 3 0 0 0-3 2 3 3 0 0 0-3-2H3z"/></svg></div><div class="c-badge">Academics</div></div>
+          <div class="c-head"><div class="c-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v13M3 5.5h5.5A3.5 3.5 0 0 1 12 9a3.5 3.5 0 0 1 3.500-3.500H21V18h-6a3 3 0 0 0-3 2 3 3 0 0 0-3-2H3z"/></svg></div><div class="c-main" data-g="study"><b>—</b><span></span></div><div class="c-badge">Academics</div></div>
           <div class="c-title">Study</div>
           <div class="c-now" data-now="study"></div>
 <div class="c-bar">
@@ -822,15 +809,15 @@ button,[role=button],.card { cursor:pointer; }
     </div>
     <div class="s-item">
         <span class="s-val">0%</span>
-        <span class="s-lbl">Attendance</span>
+        <span class="s-lbl">attendance</span>
     </div>
     <div class="s-item">
         <span class="s-val">Exams</span>
-        <span class="s-lbl">Next exam</span>
+        <span class="s-lbl">next exam</span>
     </div>
     <div class="s-item s-todos">
         <span class="s-val">—</span>
-        <span class="s-lbl">Todos Left Today</span>
+        <span class="s-lbl">tasks left today</span>
     </div>
 </div>
         </div>
@@ -843,7 +830,7 @@ button,[role=button],.card { cursor:pointer; }
       <a class="card card-proc" href="Procrastination-Hub.html">
         <div class="card-clip"><div class="wm">B</div><div class="card-shine"></div></div>
         <div class="c-inner">
-          <div class="c-head"><div class="c-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2.500 4.500 13.500H11l-1 8 8.500-11H12z"/></svg></div><div class="c-badge">Productivity</div></div>
+          <div class="c-head"><div class="c-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2.500 4.500 13.500H11l-1 8 8.500-11H12z"/></svg></div><div class="c-main" data-g="proc"><b>—</b><span></span></div><div class="c-badge">Productivity</div></div>
           <div class="c-title">Breaks</div>
           <div class="c-now" data-now="proc"></div>
           <!-- Bar now tracks Break time a day -->
@@ -858,11 +845,11 @@ button,[role=button],.card { cursor:pointer; }
     </div>
     <div class="s-item">
         <span class="s-val">0</span>
-        <span class="s-lbl">Saved</span>
+        <span class="s-lbl">saved</span>
     </div>
     <div class="s-item">
         <span class="s-val">0</span>
-        <span class="s-lbl">Finished</span>
+        <span class="s-lbl">finished</span>
     </div>
 </div>
         </div>
@@ -875,7 +862,7 @@ button,[role=button],.card { cursor:pointer; }
       <a class="card card-zen" href="zen-garden-tracker.html">
         <div class="card-clip"><div class="wm">H</div><div class="card-shine"></div></div>
         <div class="c-inner">
-          <div class="c-head"><div class="c-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.800 6.200C15.500 5 17 4.500 19 2c1 2 2 4.200 2 8 0 5.500-4.800 10-10 10zM3 21c0-3 1.900-5.400 5-6 2.500-.500 5-2 6-3"/></svg></div><div class="c-badge">Wellness</div></div>
+          <div class="c-head"><div class="c-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.800 6.200C15.500 5 17 4.500 19 2c1 2 2 4.200 2 8 0 5.500-4.800 10-10 10zM3 21c0-3 1.900-5.400 5-6 2.500-.500 5-2 6-3"/></svg></div><div class="c-main" data-g="zen"><b>—</b><span></span></div><div class="c-badge">Wellness</div></div>
           <div class="c-title">Habits</div>
           <div class="c-now" data-now="zen"></div>
 <div class="c-bar">
@@ -884,8 +871,8 @@ button,[role=button],.card { cursor:pointer; }
 </div>
           <div class="c-stats">
             <div class="s-item"><span class="s-val">0</span><span class="s-lbl">Day Streak</span></div>
-            <div class="s-item"><span class="s-val">0</span><span class="s-lbl">Best Streak</span></div>
-            <div class="s-item"><span class="s-val">0</span><span class="s-lbl">Total Days</span></div>
+            <div class="s-item"><span class="s-val">0</span><span class="s-lbl">best streak</span></div>
+            <div class="s-item"><span class="s-val">0</span><span class="s-lbl">total days</span></div>
           </div>
         </div>
         <div class="c-launch">↗︎</div>
@@ -897,7 +884,7 @@ button,[role=button],.card { cursor:pointer; }
       <a class="card card-care" href="rituals-tracker.html">
         <div class="card-clip"><div class="wm">C</div><div class="card-shine"></div></div>
         <div class="c-inner">
-          <div class="c-head"><div class="c-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="m8.500 12.200 2.500 2.500 4.700-5.200"/></svg></div><div class="c-badge">Self-care</div></div>
+          <div class="c-head"><div class="c-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="m8.500 12.200 2.500 2.500 4.700-5.200"/></svg></div><div class="c-main" data-g="care"><b>—</b><span></span></div><div class="c-badge">Self-care</div></div>
           <div class="c-title">Care</div>
           <div class="c-now" data-now="care"></div>
 <div class="c-bar">
@@ -906,7 +893,7 @@ button,[role=button],.card { cursor:pointer; }
 </div>
           <div class="c-stats">
             <div class="s-item"><span class="s-val">0 / 0</span><span class="s-lbl">Kept Today</span></div>
-            <div class="s-item"><span class="s-val">0</span><span class="s-lbl">Best Streak</span></div>
+            <div class="s-item"><span class="s-val">0</span><span class="s-lbl">best streak</span></div>
             <div class="s-item"><span class="s-val">—</span><span class="s-lbl">Next Up</span></div>
           </div>
         </div>
@@ -919,7 +906,7 @@ button,[role=button],.card { cursor:pointer; }
       <a class="card card-shop" href="Shopping-List.html">
         <div class="card-clip"><div class="wm">M</div><div class="card-shine"></div></div>
         <div class="c-inner">
-          <div class="c-head"><div class="c-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 7.500V5a1.500 1.500 0 0 0-1.500-1.500H5a2 2 0 0 0 0 4h14a1.500 1.500 0 0 1 1.500 1.500v10A1.500 1.500 0 0 1 19 20.500H5a2 2 0 0 1-2-2v-13"/><path d="M16.500 14h.01"/></svg></div><div class="c-badge">Money</div></div>
+          <div class="c-head"><div class="c-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 7.500V5a1.500 1.500 0 0 0-1.500-1.500H5a2 2 0 0 0 0 4h14a1.500 1.500 0 0 1 1.500 1.500v10A1.500 1.500 0 0 1 19 20.500H5a2 2 0 0 1-2-2v-13"/><path d="M16.500 14h.01"/></svg></div><div class="c-main" data-g="shop"><b>—</b><span></span></div><button type="button" class="g-add" onclick="openHubLog(event)" title="Log spending" aria-label="Log spending">＋</button><div class="c-badge">Money</div></div>
           <div class="c-title">Money</div>
           <div class="c-now" data-now="shop"></div>
 <div class="c-bar">
@@ -928,8 +915,8 @@ button,[role=button],.card { cursor:pointer; }
 </div>
           <div class="c-stats">
             <div class="s-item"><span class="s-val">—</span><span class="s-lbl">Left Today</span></div>
-            <div class="s-item"><span class="s-val">—</span><span class="s-lbl">Left This Month</span></div>
-            <div class="s-item"><span class="s-val">0</span><span class="s-lbl">To Buy</span></div>
+            <div class="s-item"><span class="s-val">—</span><span class="s-lbl">left this month</span></div>
+            <div class="s-item"><span class="s-val">0</span><span class="s-lbl">to buy</span></div>
           </div>
         </div>
         <div class="c-launch">↗︎</div>
@@ -939,14 +926,6 @@ button,[role=button],.card { cursor:pointer; }
   </main>
 
   <div class="hub-footer">
-    <span class="fd study"></span><span class="fsep"></span>
-    <span class="fd proc"></span><span class="fsep"></span>
-    <span class="fd zen"></span><span class="fsep"></span>
-    <span class="fd care"></span>
-    <span class="fsep"></span>
-    <span class="fd shop"></span>
-    <span class="fsep"></span>
-    <span class="flbl">5 apps online</span>
     <a class="flbl" href="privacy.html" target="_top" style="color:inherit;margin-left:14px;padding:12px 4px">Privacy</a>
   </div>
 
@@ -1085,40 +1064,15 @@ const hubDay = (() => {
     const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (_) { return {}; } };
     const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     const noon = s => new Date(s + 'T12:00:00'), plus = (s, n) => { const d = noon(s); d.setDate(d.getDate() + n); return ymd(d); };
-    const mins = v => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(v ?? '').trim()); return m ? +m[1] * 60 + +m[2] : null; };
-    const clock = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
-    const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-    function agenda(date, A, P, T, dates) {
-        const own = noon(date).getDay(), term = list(T.terms).find(x => x.id === T.current), D = dates.days?.[date] || {};
-        const changes = list(term?.overrides).filter(o => o.date === date), wd = changes.find(o => o.follows != null)?.follows ?? own;
-        const free = !!term && (list(term.holidays).some(h => date >= h.start && date <= h.end) || date < term.start || date > term.end);
-        const runs = id => !free || changes.some(o => o.runs && o.blockId === id), kind = b => b.kind || b.type;
-        const code = id => String(list(A.subjects).find(c => c.id === id && !c.archived)?.name || '').split(':')[0].trim();
-        const hour = x => ({ start: mins(x.time), end: mins(x.time) + 60, name: code(x.id), room: x.room || '' });
-        const rows = list(A.timetable?.[wd]).map((e, i) => ({ ...(e && typeof e === 'object' ? e : { id: e }), slot: e?.slot ?? i })).filter(x => code(x.id));
-        const old = !A.useSchedule?.[wd] && rows.length > 0, week = w => list(P.slotsByDay?.[DAYS[w]]).map((b, i) => ({ b, key: DAYS[w] + '-' + i }));
-        const weekly = [...week(own).filter(x => kind(x.b) !== 'class'), ...(old ? [] : week(wd).filter(x => kind(x.b) === 'class' && runs(x.b.id)))]
-            .filter(x => (!x.b.since || x.b.since <= date) && !P.skippedSlots?.[x.key]);
-        const blocks = [...weekly, ...list(D.blocks).map(b => ({ b }))].filter(x => !D.skips?.[x.b.id] && kind(x.b) !== 'marker').map(({ b, key }) => {
-            const moved = D.shifts?.[b.id]?.time, [from, to] = String(moved || b.time || '').split('-').map(mins), by = moved || !key ? 0 : num(P.adjustments?.[key]);
-            return { start: from == null || to == null ? null : from + by, end: to + by + (to <= from ? 1440 : 0), name: String(b.title || b.activity || kind(b) || 'Block'), room: b.room || '' };
-        });
-        const all = [...(old ? rows.filter(x => runs('old-' + wd + '-' + x.slot)).map(hour) : []), ...list(A.makeups?.[date]).filter(x => code(x.id)).map(hour), ...blocks]
-            .filter(x => x.start != null).sort((a, b) => a.start - b.start || a.end - b.end);
-
-        // Hours of one class that follow each other are one entry.
-        return all.reduce((out, x) => { const last = out[out.length - 1]; if (last && last.name === x.name && last.room === x.room && last.end === x.start) last.end = x.end; else out.push({ ...x }); return out; }, []);
-    }
     function next() {
         const now = new Date(), today = ymd(now), at = now.getHours() * 60 + now.getMinutes();
-        const saved = ['attendanceState_v1', 'scheduleState_v4', 'study_term_v1', 'study_schedule_dates_v1'].map(read);
         const place = x => x.name + (x.room ? ' · ' + x.room : '');
         for (let n = 0; n < 8; n++) {
-            const date = plus(today, n), day = agenda(date, ...saved), here = n ? null : day.find(x => x.start <= at && at < x.end), after = n ? day : day.filter(x => x.start > at);
+            const date = plus(today, n), day = window.ClassDay.on(date).filter(x => x.kind !== 'exam'), here = n ? null : day.find(x => x.start <= at && at < x.end), after = n ? day : day.filter(x => x.start > at);
             if (!here && !after.length) continue;
             const when = n ? noon(date).toLocaleDateString('en', { weekday: 'short' }) + ' ' : '';
-            const rows = here ? [['Now', place(here), 'till ' + clock(here.end)]] : [];
-            return rows.concat(after.slice(0, 2 - rows.length).map((x, i) => [i || here ? 'Then' : 'Next', place(x), when + clock(x.start)]));
+            const rows = here ? [['Now', place(here), 'till ' + ClassDay.clock(here.end)]] : [];
+            return rows.concat(after.slice(0, 2 - rows.length).map((x, i) => [i || here ? 'Then' : 'Next', place(x), when + ClassDay.clock(x.start)]));
         }
         return [];
     }
@@ -1128,13 +1082,12 @@ const hubDay = (() => {
 function syncHubData() {
     try {
         /* ── SHARED HELPERS ── */
-        // Today row: one number per app, with an optional good/bad tint
+        // The main number at the top of a card, with an optional good or bad tint.
         function glance(key, val, lbl, state) {
-            const g = document.querySelector('.g-item[data-g="' + key + '"]');
+            const g = document.querySelector('.c-main[data-g="' + key + '"]');
             if (!g) return;
-            g.querySelector('.g-val').textContent = val;
-            if (lbl) g.querySelector('.g-lbl').textContent = lbl;
-            g.classList.toggle('good', state === 'good');
+            g.firstChild.textContent = val;
+            if (lbl) g.lastChild.textContent = lbl.toLowerCase();
             g.classList.toggle('bad', state === 'bad');
         }
         function todayStr() {
@@ -1190,7 +1143,8 @@ function syncHubData() {
             // One decimal, same as the tracker's own cards
             const attPct = totalHeld > 0 ? (((totalP + totalDuty) / totalHeld) * 100).toFixed(1) : '0.0';
 
-            let examText = "No Exams";
+            let examText = "No";
+            sCard.querySelectorAll('.s-lbl')[2].textContent = 'exams coming';
             if (sExams.length > 0) {
                 const today = new Date(); today.setHours(0,0,0,0);
                 const upcoming = sExams
@@ -1200,10 +1154,10 @@ function syncHubData() {
                 if (upcoming.length > 0) {
                     const diffDays = Math.ceil((upcoming[0].ts - today.getTime()) / 86400000);
                     const examOf = String(upcoming[0].subject || '').split(':')[0].trim();
-                    sCard.querySelectorAll('.s-lbl')[2].textContent = examOf && examOf.length < 12 ? examOf + ' exam' : 'Next exam';
-                    if (diffDays === 0) examText = "TODAY";
+                    sCard.querySelectorAll('.s-lbl')[2].textContent = examOf && examOf.length < 12 ? examOf + ' exam' : 'next exam';
+                    if (diffDays === 0) examText = "Today";
                     else if (diffDays === 1) examText = "Tomorrow";
-                    else examText = `${diffDays} Days`;
+                    else examText = `${diffDays} days`;
                 }
             }
 
@@ -1335,14 +1289,14 @@ function syncHubData() {
                 if (pctLabel) pctLabel.textContent = '🔒 STUDY ' + neededStr + ' MORE';
                 pVals[0].textContent = studiedHrs.toFixed(1) + 'h / ' + (STUDY_SECS_CYCLE / 3600) + 'h';
                 pLbls[0].textContent = 'Study Progress';
-                glance('proc', '🔒 ' + neededStr, 'Study to unlock', 'bad');
+                glance('proc', '🔒 ' + neededStr, 'Study to unlock');
             }
 
             pVals[1].textContent = seriesCount + pTasks.length;
-            pLbls[1].textContent = 'Saved';
+            pLbls[1].textContent = 'saved';
             pVals[1].title = totalEntries + (totalEntries === 1 ? ' episode' : ' episodes');
             pVals[2].textContent = completedSeries + taskDoneCount;
-            pLbls[2].textContent = 'Finished';
+            pLbls[2].textContent = 'finished';
             pVals[2].title = watchedEntries + (watchedEntries === 1 ? ' episode' : ' episodes');
 
             // The next part of what was opened last, and the study left until one more break.
@@ -1354,7 +1308,9 @@ function syncHubData() {
                 return next && { title: i.title || 'Untitled', at: String(i.lastActivityAt || i.addedDate || ''), t: (/manga|manhwa|comic|book|novel/i.test(i.type) ? 'Ch ' : next.season > 1 ? 'S' + next.season + ' Ep ' : 'Ep ') + next.n };
             }).filter(Boolean).sort((a, b) => b.at.localeCompare(a.at));
             const toGo = Math.ceil((STUDY_SECS_CYCLE - secsIntoCycle) / 60);
-            nowRows('proc', [...parts.slice(0, 3).map((x, i) => [i ? 'Or' : 'Continue', x.title, x.t]),
+            // With nothing being watched, the saved titles lead.
+            if (!parts.length) parts.push(...pLib.filter(i => i && i.status === 'upcoming' && i.type !== 'social').sort((a, b) => (a.queuePos ?? 1e6) - (b.queuePos ?? 1e6)).map(i => ({ title: i.title || 'Untitled', t: 'not started' })));
+            nowRows('proc', [...parts.slice(0, 3).map((x, i) => [i ? 'Or' : x.at === undefined ? 'Start' : 'Continue', x.title, x.t]),
                 ...(activeSituation > 0 ? [['Next break', 'after ' + fmtMinsLeft(toGo) + ' more study', '']] : [])]);
         }
 
@@ -1446,7 +1402,7 @@ if(zCard) {
             };
 
             let kept = 0, owed = 0, next = null;
-            const open = [];
+            const open = [], late = [];
             routines.forEach(r => {
                 if (!due(r, tStr)) return;
                 for (let i = 0; i < slots(r); i++) {
@@ -1456,6 +1412,7 @@ if(zCard) {
                     if (e && e.s === 'done') { kept++; continue; }
                     if (e && e.s === 'miss') continue;               // marked ✕ — not "next up"
                     const w = win((r.times || [])[i]);
+                    if (w && w.to <= nowM) late.push(r.name);
                     if (!w || w.to > nowM) open.push([!w ? 'Anytime' : w.from <= nowM ? 'Now' : w.name.replace('Early morning', 'Early'), r.name, '', w ? w.from : 1e4]);
                     // First open ritual whose window hasn't closed; one already open reads "Now".
                     if (w && w.to > nowM && (!next || w.from < next.from)) next = { from: w.from, t: w.from <= nowM ? 'Now' : w.name, name: r.name };
@@ -1486,7 +1443,21 @@ if(zCard) {
             v[1].textContent = best;
             v[2].textContent = next ? next.t : (owed && kept === owed ? 'All done' : '—');
             l[2].textContent = 'Next Up';
-            nowRows('care', open.sort((a, b) => a[3] - b[3]).slice(0, 3).map(x => x.slice(0, 3)));
+
+            // With every window closed, the card shows what can still be ticked and what the next day starts with.
+            const rest = [];
+            if (!open.length) {
+                if (late.length) rest.push(['Still open', [...new Set(late)].slice(0, 2).join(', '), late.length > 2 ? late.length + ' left' : '']);
+                else if (owed) rest.push(['Today', 'All done', '']);
+                for (let n = 1; n < 8; n++) {
+                    const day = routines.filter(r => due(r, addD(tStr, n))).flatMap(r => (r.times && r.times.length ? r.times : ['']).map(t => ({ name: r.name, w: win(t) })))
+                        .sort((a, b) => (a.w ? a.w.from : 1e4) - (b.w ? b.w.from : 1e4));
+                    if (!day.length) continue;
+                    rest.push([n === 1 ? 'Next' : parseD(addD(tStr, n)).toLocaleDateString('en', { weekday: 'long' }), day[0].name, day[0].w ? day[0].w.name : '']);
+                    break;
+                }
+            }
+            nowRows('care', open.length ? open.sort((a, b) => a[3] - b[3]).slice(0, 3).map(x => x.slice(0, 3)) : rest);
             glance('care', routines.length ? kept + ' / ' + owed : '—', !routines.length ? 'No rituals yet' : next ? 'Next · ' + next.name : 'Rituals kept', owed && kept === owed ? 'good' : null);
         })();
 
@@ -1628,7 +1599,7 @@ if(zCard) {
     'Shopping-List.html':       { name: 'Money',                  accent: '#fabb41' }
   };
 
-  document.querySelectorAll('.card, .g-item').forEach(function (card) {
+  document.querySelectorAll('.card').forEach(function (card) {
     card.addEventListener('click', function (e) {
       var href = card.getAttribute('href');
       var meta = META[href];
@@ -1681,12 +1652,14 @@ if(zCard) {
     document.body.appendChild(el);
     var inp = el.querySelector('#hl-in'), prev = el.querySelector('#hl-prev');
     function read() { return window.BudgetCore.parseEntry(inp.value, (load() || {}).expenses || []); }
+    function usualOf(p) { return p.split ? null : window.BudgetCore.matchUsual(p.note, (load() || {}).usuals); }
     function show() {
       var p = read();
       if (!p || (!p.amt && !p.note)) { prev.textContent = 'Type what you spent and the amount.'; return; }
       if (!p.amt) { prev.innerHTML = '<span style="color:#ff5d7a">Add an amount, like chai 20</span>'; return; }
-      prev.innerHTML = '<b>' + rs(p.amt) + '</b> · ' + CATS[p.cat || 'other'] + (p.note ? ' · ' + esc(p.note) : '') +
-        (p.split ? ' · splits open in Money' : '');
+      var u = usualOf(p);
+      prev.innerHTML = '<b>' + rs(p.amt) + '</b> · ' + CATS[(u && u.cat) || p.cat || 'other'] + (p.note ? ' · ' + esc(p.note) : '') +
+        (p.split ? ' · splits open in Money' : '') + (u ? ' · counts as your ' + esc(u.name) : '');
     }
     function close() { el.remove(); }
     function go() {
@@ -1695,7 +1668,9 @@ if(zCard) {
       if (p.split) { hubGoTo('Shopping-List.html#log'); return; }
       var bb = load() || {};
       bb.expenses = bb.expenses || [];
-      bb.expenses.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), amt: p.amt, cat: p.cat || 'other', note: p.note, date: today(), ts: Date.now() });
+      var u = usualOf(p), e = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), amt: p.amt, cat: (u && u.cat) || p.cat || 'other', note: p.note, date: today(), ts: Date.now() };
+      if (u) e.usualId = u.id;
+      bb.expenses.push(e);
       localStorage.setItem('budget_v1', JSON.stringify(bb));
       close();
       if (typeof syncHubData === 'function') syncHubData();

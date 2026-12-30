@@ -109,6 +109,7 @@
     'exam_view_v1',            // Exams list layout (sort + strips/boxes) — a phone and a laptop can differ
     'study_demos_v1',          // which demos and tour this device has shown
     'hub_apps_v1',             // which apps this device shows
+    'hub_parts_v1',            // which parts of each app this device shows
     'hub_install_v1',          // when this device closed the install card
     'todo_kind_v1'             // which todo tab (Study / Other / All) this device is on
   ];
@@ -315,7 +316,8 @@
    'customTemplates_v1', 'timerHistory_v1', 'lobdellSessions_v1', 'sessionRatings_v1', 'subjectColors_v1',
    'study_today_v1', 'study_task_prefs_v1', 'budget_v1', 'shopping_list_v1', 'rituals_v1',
    'zen_garden_data', 'zen_sleep_data', 'phub_library', 'phub_tasks', 'phub_log', 'phub_schedule',
-   'phub_queued_eps', 'phub_budget', 'phub_settings'
+   'phub_queued_eps', 'phub_budget', 'phub_settings',
+   'ravel_memory_v1', 'ravel_reminders_v1', 'ravel_notify_log_v1'
   ].forEach(function (k) { MERGED[k] = true; });
 
   // Totals that grow on both devices. Each device's own share is added.
@@ -1753,6 +1755,13 @@ margin-left:8px;cursor:pointer;padding:3px;order:1}\
     },
     on: function (fn) { listeners.push(fn); return function () { listeners = listeners.filter(function (f) { return f !== fn; }); }; },
     signIn: onClickDot,
+    /** An edit made here by the agent. The page redraws as it does for another device's edit. */
+    touched: function (k, before, next) {
+      if (before !== null) state.replaced[k] = { old: before, at: Date.now() };
+      state.pendingKeys[k] = true;
+      try { window.dispatchEvent(new StorageEvent('storage', { key: k, newValue: next, oldValue: before, storageArea: window.localStorage, url: location.href })); } catch (_) {}
+      scheduleRerender();
+    },
     forceSync: async function () { await pullOnce(); await push(); },
     pair: function (code) {
       if (!decodeCode(code)) throw new Error('Invalid pairing code');

@@ -125,6 +125,9 @@ if ('serviceWorker' in navigator) {
 <script src="hub-demos.js?v=20260926a"></script>
 <script src="sync-config.js?v=20260926a"></script>
 <script src="sync-engine.js?v=20260926a"></script>
+<script src="class-day.js?v=20260926a"></script>
+<script src="agent-core.js?v=20260926a" defer></script>
+<script src="agent.js?v=20260926a" defer></script>
 <script src="push-client.js?v=20260926a"></script>
 <script src="day-parts.js?v=20260926a"></script>
 <script src="zen-rules.js?v=20261225a"></script>
@@ -301,6 +304,9 @@ window.__phubTheme = (function () {
   }
   return { apply: apply, clear: clear };
 })();
+// Average minutes per episode or chapter, by type.
+window.PHUB_AVG_MINS = { anime: 24, show: 45, movie: 110, manga: 10, manhwa: 10, novel: 15, lightnovel: 15, book: 15 };
+
 window.phubTypeLabel = function (t) {
   return t === 'novel' ? 'web novel' : t === 'lightnovel' ? 'light novel' : t;
 };
@@ -5889,6 +5895,15 @@ window.phubTypeLabel = function (t) {
     transition: all 160ms var(--ease-snap);
     text-align: center;
   }
+  .what-now-left {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    padding: 14px 16px;
+    border-color: var(--accent-cool);
+    color: var(--accent-cool);
+  }
+  .what-now-left span { color: var(--text-2); }
   .what-now-time-btn:hover {
     background: rgba(0,229,255,0.1);
     border-color: var(--accent-cool);
@@ -15862,17 +15877,7 @@ window.phubTypeLabel = function (t) {
   function openWhatNowModal(library) {
     if (!library) library = loadData(KEYS.library, [])
 
-    // Type → average minutes per episode/chapter
-    var AVG_MINS = {
-      anime:   24,
-      show:    45,
-      movie:   110,
-      manga:   10,
-      manhwa:  10,
-      novel:   15,
-      lightnovel: 15,
-      book:    15
-    }
+    var AVG_MINS = window.PHUB_AVG_MINS
 
     var TIME_OPTIONS = [
       { label: '20 MIN', mins: 20 },
@@ -15909,6 +15914,18 @@ window.phubTypeLabel = function (t) {
         '<div class="what-now-time-row" id="wn-time-row"></div>' +
         '<div class="wn-divider"></div>' +
         '<button class="wn-cancel" id="wn-cancel">CANCEL</button>'
+
+      // The break that is open now comes first. The set times stay for everyone else.
+      var gate = null
+      try { gate = window.studyGateState && window.studyGateState() } catch (_) {}
+      var leftNow = gate && gate.isUnlocked ? Math.floor(gate.activeMinsLeft) : 0
+      if (leftNow >= 1) {
+        var fit = document.createElement('button')
+        fit.className = 'what-now-time-btn what-now-left'
+        fit.innerHTML = 'FITS MY BREAK<span>' + (leftNow >= 60 ? Math.floor(leftNow / 60) + 'h ' + (leftNow % 60 ? leftNow % 60 + 'm ' : '') : leftNow + ' min ') + 'left</span>'
+        fit.addEventListener('click', function() { buildResults(leftNow) })
+        box.querySelector('#wn-time-row').before(fit)
+      }
 
       var timeRow = box.querySelector('#wn-time-row')
       TIME_OPTIONS.forEach(function(opt) {
@@ -15986,7 +16003,7 @@ window.phubTypeLabel = function (t) {
       var resultsWrap = box.querySelector('#wn-results')
 
       if (top.length === 0) {
-        resultsWrap.innerHTML = '<div style="text-align:center;padding:20px 0;font:500 11px var(--font-mono);color:var(--text-3);">Nothing in your watching list.<br>Add something to the library first.</div>'
+        resultsWrap.innerHTML = '<div style="text-align:center;padding:20px 0;font:500 11px var(--font-mono);color:var(--text-3);">' + (watching.length ? 'Nothing fits in ' + availMins + ' minutes.<br>Try a longer time.' : 'Nothing in your watching list.<br>Add something to the library first.') + '</div>'
       } else {
         top.forEach(function(s) {
           var card = document.createElement('div')
@@ -16477,6 +16494,10 @@ window.phubTypeLabel = function (t) {
         '<button id="sched-next-week" style="background:var(--surface-2);border:1px solid var(--border);color:var(--accent-cool);font:600 11px var(--font-mono);padding:5px 12px;border-radius:var(--radius-pill);cursor:pointer;transition:border-color 200ms,color 200ms;" title="Next week">NEXT ▶</button>' +
         (weekOffset > 0 ? '<button id="sched-today-week" style="background:transparent;border:1px solid var(--border);color:var(--text-3);font:600 10px var(--font-mono);padding:5px 10px;border-radius:var(--radius-pill);cursor:pointer;transition:color 200ms;" title="Jump to today">TODAY</button>' : '') +
       '</div>'
+    var whyRow = document.createElement('div')
+    whyRow.style.cssText = 'margin-bottom:var(--space-4);'
+    whyRow.innerHTML = '<button type="button" data-why="Look at my breaks and my study over the last weeks. Do they fit together, and what should I change?" hidden>Do my breaks fit my study?</button>'
+    main.appendChild(whyRow)
     main.appendChild(calHeader)
 
     var calSep = document.createElement('div')

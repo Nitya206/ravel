@@ -523,13 +523,13 @@ window.hubDemos.add({
       ['Money shows what you can still spend.', 'look .card.card-shop'],
     ] },
     { id: 'hub-day', title: 'Your day', steps: [
-      ['These numbers sum up today in every app.', 'look .g-item.card-study', 'look .g-item.card-zen'],
+      ['These numbers sum up today in every app.', 'look .card-study .c-main', 'look .card-zen .c-main'],
       ['Each card shows a little more, and a tap opens its app.', 'look .card.card-study', 'look .card.card-care'],
     ] },
     { id: 'hub-log', title: 'Log spending', steps: [
       ['Log what you spent without opening Money.', 'tap .g-add'],
       ['Type what it was and the amount.', 'type #hl-in | chai 20', 'look #hl-prev'],
-      ['It is saved in Money at once.', 'tap #hl-go', 'look .g-item.card-shop'],
+      ['It is saved in Money at once.', 'tap #hl-go', 'look .card-shop .c-main'],
     ] },
     { id: 'hub-apps', title: 'Choose your apps', steps: [
       ['Keep only the apps you use.', 'tap .hn-choose'],

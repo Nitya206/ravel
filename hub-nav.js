@@ -167,6 +167,59 @@
   const currentApp = APPS.find((a) => a.id === currentId) || APPS[0];
 
   /* ─────────────────────────────────────────
+     PARTS OF AN APP
+     Each entry is [id, name, selector]. A hidden part keeps its data, and the
+     choice belongs to one device. Study's own sections have no selector,
+     because Study hides those itself.
+  ───────────────────────────────────────── */
+  const PARTS_KEY = 'hub_parts_v1';
+  const PARTS = {
+    study: [
+      ['schedule', 'Schedule'], ['todos', 'Tasks'], ['timer', 'Timer'], ['exams', 'Exams'], ['attendance', 'Attendance'], ['marks', 'Marks'],
+      ['srs', 'Flashcards'], ['analytics', 'Analytics'], ['logs', 'Logs'],
+      ['today-next', 'Up next on Today', '[data-f01=queue]'], ['today-plan', 'Plan on Today', '[data-f01=plan]'], ['today-goal', 'Daily goal on Today', '[data-f01=goal]'],
+      ['today-week', 'Last 7 days on Today', '.f01-week'], ['today-subjects', 'Subjects this week on Today', '[data-f01=trends]>:not(.f01-week)'],
+    ],
+    proc: [
+      ['moods', 'Mood Queue', '#bottom-nav [data-section=moodqueue]'], ['plan', 'Overview', '#bottom-nav [data-section=overview]'],
+      ['dropped', 'Dropped', '#bottom-nav [data-section=graveyard]'], ['log', 'Session Log', '#bottom-nav [data-section=sessionlog]'],
+      ['mood-card', 'Mood card on Home', '#mood-widget-card'], ['time-card', 'Time card on Home', '#dash-budget-card'],
+    ],
+    zen: [
+      ['sleep', 'Sleep', ".habit-tab[onclick*=sleep]"], ['calendar', 'Calendar', '#zen-card-calendar>:not(#zen-card-reflections)'], ['reflections', 'Reflections', '#zen-card-reflections'],
+      ['rhythm', "This Week's Rhythm", '#zen-card-rhythm'], ['milestones', 'Milestones', '#zen-card-milestones'], ['wisdom', "Today's Wisdom", '#zen-card-wisdom'],
+    ],
+    rituals: [['week', 'Week', '[data-tab=week]'], ['stats', 'Insights', '[data-tab=stats]']],
+    shopping: [['list', 'List', ".tabs .tab[onclick*=\"'list'\"]"], ['goals', 'Goals', ".tabs .tab[onclick*=\"'goals'\"]"], ['insights', 'Insights', ".tabs .tab[onclick*=\"'insights'\"]"]],
+  };
+  const readParts = () => { try { const v = JSON.parse(localStorage.getItem(PARTS_KEY)); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } };
+  function hiddenParts(app) {
+    const known = PARTS[app] || [], off = [].concat((readParts().off || {})[app] || []);
+    let nav = {};
+    if (app === 'study') try { nav = JSON.parse(localStorage.getItem('v8_nav_prefs')).off || {}; } catch (_) {}
+    return known.filter(([id, , css]) => (css ? off.includes(id) : nav[id])).map((x) => x[0]);
+  }
+  function setPart(app, id, hide) {
+    const part = (PARTS[app] || []).find((x) => x[0] === id);
+    if (!part) return false;
+    if (!part[2]) return window.Study.setup.section(id, !hide);
+    const v = readParts(), off = { ...v.off, [app]: [].concat((v.off || {})[app] || []).filter((x) => x !== id).concat(hide ? id : []) };
+    try { localStorage.setItem(PARTS_KEY, JSON.stringify({ ...v, v: 1, off })); } catch (_) { return false; }
+    drawParts();
+    return true;
+  }
+  function drawParts() {
+    const off = hiddenParts(currentId), css = (PARTS[currentId] || []).filter((x) => x[2] && off.includes(x[0])).map((x) => x[2]);
+    let el = document.getElementById('hub-parts-css');
+    if (!el) { if (!css.length) return; el = document.createElement('style'); el.id = 'hub-parts-css'; document.head.appendChild(el); }
+    el.textContent = css.length ? css.join(',') + '{display:none!important}' : '';
+  }
+  drawParts();
+  window.addEventListener('storage', (e) => { if (e.key === PARTS_KEY || e.key === null) drawParts(); });
+  window.addEventListener('load', () => window.Study?.onRefresh?.([PARTS_KEY], drawParts));
+  window.hubParts = { list: PARTS, hidden: hiddenParts, set: setPart, draw: drawParts };
+
+  /* ─────────────────────────────────────────
      SECTION INDEXER  (localStorage)
   ───────────────────────────────────────── */
   /**
@@ -838,12 +891,29 @@
   };
   // Ravel's own mark, a ball of thread with one end loose. It is drawn with its tile on a 1024 grid.
   const MARK = '<style>.rv-l{stroke:url(#rv-h)}@media(prefers-color-scheme:light){.rv-l{stroke:#1b1e29}}</style><defs><linearGradient id="rv-a" gradientUnits="userSpaceOnUse" x1="34.76940023097559" y1="-164.10555736601745" x2="461.889216033338" y2="-534.0488350961111"><stop offset="0" stop-color="#ff3d6e"/><stop offset="0.5" stop-color="#ff6a45"/><stop offset="1" stop-color="#ffb04d"/></linearGradient><linearGradient id="rv-h" gradientUnits="userSpaceOnUse" x1="-193.88319071295467" y1="-311.5766916442556" x2="51.2" y2="166.4"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e9e2d6"/></linearGradient><linearGradient id="rv-s" gradientUnits="userSpaceOnUse" x1="34.76940023097559" y1="-164.10555736601745" x2="179.9901376037788" y2="-289.8862717942493"><stop offset="0" stop-color="#3a0d10" stop-opacity="0.5"/><stop offset="1" stop-color="#3a0d10" stop-opacity="0"/></linearGradient></defs><g transform="translate(512 512) scale(1.2535) translate(-134.0 203.0)"><path d="M34.8 -164.1C222.8 -271.2 393.3 -405 461.9 -534" fill="none" stroke="url(#rv-a)" stroke-width="150" stroke-linecap="round" stroke-linejoin="round"/><path d="M34.8 -164.1C222.8 -271.2 393.3 -405 461.9 -534" fill="none" stroke="url(#rv-s)" stroke-width="150" stroke-linecap="butt" stroke-linejoin="round"/><path d="M-193.9 -311.6C-78.5 -278.5 -0.1 -229.1 106.1 -71.6A128 128 0 1 1 -58.1 -114C-28.2 -129.3 1.7 -145.3 31.1 -162" fill="none" class="rv-l" stroke-width="150" stroke-linecap="round" stroke-linejoin="round"/></g>';
+  // Ask Ravel draws the same logos inside its own shadow root.
+  // The symbol a ritual's name suggests. Every symbol is one Care offers.
+  var RITUAL_ICONS = [
+    ['☀️', /sunscreen|sun ?block|\bspf/], ['🪥', /brush/], ['🦷', /floss|teeth|tooth|dentist|mouth ?wash|retainer/], ['🪒', /shav|beard|trim|razor/], ['💅', /nail/],
+    ['🧖', /mask|scrub|facial|steam/], ['💆', /hair|scalp|massage|\boil|shampoo|conditioner/], ['🧼', /face ?wash|cleans|soap|hand ?wash|wash (my )?(face|hands)/], ['🚿', /bath|shower/],
+    ['💊', /vitamin|medicine|tablet|pill|supplement|creatine|omega|\bdose/], ['🥛', /milk|protein|shake/], ['🍵', /\btea|coffee|green tea/], ['🪴', /plant|garden/], ['💧', /water|hydrat|serum|drops|toner/],
+    ['🧘', /medit|yoga|stretch|breath/], ['👟', /walk|\brun|gym|workout|exercise|steps|jog|shoe/], ['🛏️', /bed ?sheet|\bbed|pillow|blanket|sleep/], ['🧦', /sock/], ['👕', /iron|fold|clothes away|uniform/],
+    ['🧺', /laundry|clothes|towel|jeans/], ['🧹', /sweep|broom|clean|dust|vacuum|tidy|room/], ['🧽', /\bmop|wipe|dish|utensil|sink|bathroom/], ['🗑️', /trash|garbage|\bbin|rubbish/], ['🍽️', /meal|breakfast|lunch|dinner|\beat|fruit|cook/],
+    ['🐾', /\bdog|\bcat\b|\bpet/], ['📚', /read|book|journal|diary/], ['🪞', /mirror|makeup|make-up/], ['🧴', /cream|lotion|moistur|sunblock|deo|perfume|gel|lip/],
+  ];
+  window.ritualIcon = function (name) {
+    var n = String(name || '').toLowerCase(), hit = RITUAL_ICONS.find(function (x) { return x[1].test(n); });
+    return hit ? hit[0] : '';
+  };
+  window.hubGlyphs = GLYPH;
   const glyph = (app) => app.id === 'hub' ? `<svg class="hn-glyph hn-mark" viewBox="0 0 1024 1024" aria-hidden="true"></svg>` : `<svg class="hn-glyph" style="--app:${app.color}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GLYPH[app.id]}</svg>`;
 
   const demoName = () => currentId === 'study' ? (window.Study && window.Study.demos && window.Study.demos.open ? 'Study' : '') : (window.hubDemos && window.hubDemos.name) || '';
 
   // Every app has its own line. A hidden app stays listed, with a way back.
   // With one app left, the hub has nothing to show, so its line goes too.
+  let partsOpen = false;
+  const partLines = () => { const off = hiddenParts(currentId); return PARTS[currentId].map(([id, name]) => `<div class="hn-app-line${off.includes(id) ? ' hn-off' : ''}"><span class="hn-app-row"><span class="hn-app-name">${name}</span></span><button type="button" data-hn-part="${id}" aria-label="${off.includes(id) ? 'Show' : 'Hide'} ${name}">${off.includes(id) ? 'Show' : 'Hide'}</button></div>`).join(''); };
   function drawSwitcher() {
     const hidden = hiddenApps(), solo = visibleApps().length === 1;
     document.documentElement.classList.toggle('hn-solo', solo && currentId !== 'hub');
@@ -863,6 +933,7 @@
     const shown = rest.filter((a) => a.id === currentId || !hidden.includes(a.id)), off = rest.filter((a) => !shown.includes(a));
     swPopup.innerHTML = (solo && currentId !== 'hub' ? '' : line(APPS[0]) + '<div class="hn-sw-divider"></div>') + shown.map(line).join('') +
       (off.length ? '<div class="hn-sw-divider"></div><div class="hn-sw-section-label">Hidden</div>' + off.map(line).join('') : '') +
+      (PARTS[currentId] ? `<div class="hn-sw-divider"></div><div class="hn-app-line"><button type="button" class="hn-demos" data-hn-parts aria-expanded="${partsOpen}">Choose what ${currentApp.label} shows</button></div>` + (partsOpen ? partLines() : '') : '') +
       // Study has its own demos. The other pages use hub-demos.js.
       (demoName() ? `<div class="hn-sw-divider"></div><div class="hn-app-line"><button type="button" class="hn-demos" data-hn-demos>How ${demoName()} works</button></div>` : '') +
       (window.hubDemos && window.hubDemos.name && window.hubDemos.trial && currentId === 'hub' ? '<div class="hn-app-line"><button type="button" class="hn-demos" data-hn-sample>Try with sample data</button></div>' : '') +
@@ -938,6 +1009,9 @@
     if (e.target.closest('[data-hn-install]')) { e.preventDefault(); closeSwitcher(true); install(); return; }
     if (e.target.closest('[data-hn-demos]')) { e.preventDefault(); closeSwitcher(true); if (currentId === 'study') window.Study.demos.open('app'); else window.hubDemos.open(); return; }
     if (e.target.closest('[data-hn-sample]')) { e.preventDefault(); closeSwitcher(true); window.hubDemos.trial(); return; }
+    if (e.target.closest('[data-hn-parts]')) { e.preventDefault(); e.stopPropagation(); partsOpen = !partsOpen; drawSwitcher(); swPopup.querySelector('[data-hn-parts]').focus({ preventScroll: true }); return; }
+    const part = e.target.closest('[data-hn-part]');
+    if (part) { e.preventDefault(); e.stopPropagation(); const id = part.dataset.hnPart; setPart(currentId, id, !hiddenParts(currentId).includes(id)); drawSwitcher(); swPopup.querySelector(`[data-hn-part="${id}"]`).focus({ preventScroll: true }); return; }
     const b = e.target.closest('[data-hn-hide],[data-hn-show]');
     if (!b) return;
     e.preventDefault(); e.stopPropagation();

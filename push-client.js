@@ -53,8 +53,12 @@
     rituals:        true,   // a reminder as each Rituals window opens
     windows:        true,   // todos & sessions planned for a window, as it opens
     budget:         true,   // evening money check-in, plus 80% / 100% of the month
-    budgetHour:     21
+    budgetHour:     21,
+    classes:        true,   // a class or a timed exam is about to start
+    smart:          false,  // off until someone turns it on: reminders wait for a class or a study session to end
+    usual:          []      // keys of reminders that keep their usual time
   };
+  var CLASS_LEAD = 10, EXAM_LEAD = 60;   // minutes before the start
   function prefs() {
     try { return Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem(PREFS_KEY) || '{}')); }
     catch (_) { return Object.assign({}, DEFAULTS); }
@@ -375,8 +379,7 @@
     var todos = (LS('todosState_v4', {}) || {}).todos || [], exams = LS('exams_v1', []) || [], srs = LS('studypro_v7_srs', {}) || {};
     var low = p.attendance ? lowAttendance() : null;
     for (var day = 0; day < PLAN_DAYS; day++) {
-      var when = atHour(day, p.digestHour), dk = localDate(when), said = [], reason = false, study = false;
-      if (when <= new Date()) continue;
+      var when = atHour(day, p.digestHour), dk = localDate(when), said = [], reason = false, study = false, gone = when <= new Date(), urgent = false;
 
       if (p.exams) {
         var next = null;
@@ -386,7 +389,7 @@
           if (days >= 0 && days <= 14 && (!next || days < next.days)) next = { days: days, e: e };
         });
         if (next) {
-          study = true;
+          study = true; urgent = next.days <= 1;
           if ([0, 1, 3, 7].indexOf(next.days) >= 0) reason = true;
           said.push({ rank: next.days < 2 ? 0 : 2, text: ((next.e.subject || '') + ' ' + (next.e.name || 'exam')).trim() + (next.days === 0 ? ' is today' : next.days === 1 ? ' is tomorrow' : ' in ' + next.days + ' days') });
         }
@@ -416,14 +419,14 @@
         }
         windowsOf(dk, p).forEach(function (g) {
           if (Math.abs(g.w.from - p.digestHour * 60) > 30) return;
-          reason = true; taken[dk + g.w.id] = true;
+          reason = true; if (!gone) taken[dk + g.w.id] = true;
           said.push({ rank: 6, text: 'This morning: ' + names(g.items) });
         });
       }
       if (!reason) continue;
       said.sort(function (a, b) { return a.rank - b.rank; });
       var rest = said.slice(1, 4).map(function (x) { return first(x.text) + '.'; }).join(' ');
-      rows.push({ key: 'morning:' + dk, send_at: when.toISOString(), title: first(said[0].text), body: rest || 'That’s the only thing this morning.',
+      rows.push({ key: 'morning:' + dk, pick: true, exam: urgent, send_at: when.toISOString(), title: first(said[0].text), body: rest || 'That’s the only thing this morning.',
                   url: study ? './Study-Schedule-Pro.html' : said.every(function (x) { return x.money; }) ? './Shopping-List.html' : './index.html', tag: 'morning' });
     }
   }
@@ -442,20 +445,20 @@
         // The streak of a later evening depends on days that have not happened yet.
         var streak = 0, cur = dayAt(-1);
         if (day === 0) while (marked[localDate(cur)]) { streak++; cur.setDate(cur.getDate() - 1); }
-        put(p.zenHour, streak ? { say: 'keep your ' + streak + '-day habit streak', title: 'Keep your ' + streak + '-day habit streak', body: 'Mark today before midnight.', url: './zen-garden-tracker.html' }
-          : { say: 'mark today in Habits', title: 'How did today go?', body: 'Mark it in Habits before midnight.', url: './zen-garden-tracker.html' });
+        put(p.zenHour, streak ? { habit: true, say: 'keep your ' + streak + '-day habit streak', title: 'Keep your ' + streak + '-day habit streak', body: 'Mark today before midnight.', url: './zen-garden-tracker.html' }
+          : { habit: true, say: 'mark today in Habits', title: 'How did today go?', body: 'Mark it in Habits before midnight.', url: './zen-garden-tracker.html' });
       }
       Object.keys(hours).forEach(function (hour) {
-        var when = atHour(day, +hour), list = hours[hour];
-        if (when <= new Date()) return;
+        var when = atHour(day, +hour), list = hours[hour], gone = when <= new Date();
         windowsOf(dk, p).forEach(function (g) {
           if (Math.abs(g.w.from - hour * 60) > 30) return;
-          taken[dk + g.w.id] = true;
+          if (!gone) taken[dk + g.w.id] = true;
           list.push({ say: 'do ' + names(g.items), title: names(g.items), body: 'Before you sleep.', url: pageOf(g.apps) });
         });
         var one = list.length === 1 && list[0];
-        rows.push({ key: 'evening:' + dk + ':' + hour, send_at: when.toISOString(), title: one ? one.title : (['', '', 'Two', 'Three', 'Four'][list.length] || 'A few') + ' quick things before bed',
-                    body: one ? one.body : first(names(list.map(function (x) { return x.say; }))) + '.', url: one ? one.url : './index.html', tag: 'evening' });
+        rows.push({ key: 'evening:' + dk + ':' + hour, pick: true, habit: list.some(function (x) { return x.habit; }), send_at: when.toISOString(), title: one ? one.title : (['', '', 'Two', 'Three', 'Four'][list.length] || 'A few') + ' quick things before bed',
+                    body: one ? one.body : first(names(list.map(function (x) { return x.say; }))) + '.', url: one ? one.url : './index.html', tag: 'evening',
+                    nudge: { say: list.map(function (x) { return x.say; }), last: 1410 } });
       });
     }
   }
@@ -466,10 +469,11 @@
       var base = dayAt(day), dk = localDate(base);
       windowsOf(dk, p).forEach(function (g) {
         var when = new Date(base); when.setHours(Math.floor(g.w.from / 60), g.w.from % 60, 0, 0);
-        if (taken[dk + g.w.id] || when <= new Date()) return;
+        if (taken[dk + g.w.id]) return;
         var many = g.items.length > 1, end = g.w.to != null ? 'Any time before ' + hm(g.w.to) + '.' : 'Time for it now.';
-        rows.push({ key: 'window:' + dk + 'T' + g.w.id, send_at: when.toISOString(), title: many ? (g.w.name || hm(g.w.from)) + ': ' + g.items.length + ' things' : g.items[0],
-                    body: many ? names(g.items, 4) + '. ' + end : end, url: pageOf(g.apps), tag: 'window-' + g.w.id });
+        rows.push({ key: 'window:' + dk + 'T' + g.w.id, pick: true, send_at: when.toISOString(), title: many ? (g.w.name || hm(g.w.from)) + ': ' + g.items.length + ' things' : g.items[0],
+                    body: many ? names(g.items, 4) + '. ' + end : end, url: pageOf(g.apps), tag: 'window-' + g.w.id,
+                    nudge: { say: ['do ' + names(g.items)], last: g.w.to != null ? g.w.to : 1410 } });
       });
     }
   }
@@ -494,6 +498,19 @@
     }
   }
 
+  /** Reminders the person or the agent set, at the exact time. */
+  function planReminders(rows) {
+    var list = LS('ravel_reminders_v1', []) || [];
+    for (var day = 0; day < RECUR_DAYS; day++) {
+      var base = dayAt(day), dk = localDate(base);
+      list.forEach(function (r) {
+        if (!r || !r.text || !/^\d{2}:\d{2}$/.test(r.time || '') || (r.days ? r.days.indexOf(base.getDay()) < 0 || dk < r.date : r.date !== dk)) return;
+        var q = r.time.split(':'), when = new Date(base); when.setHours(+q[0], +q[1], 0, 0);
+        if (r.auto || when > new Date()) rows.push({ key: 'remind:' + r.id + ':' + dk + 'T' + r.time, pick: !!r.auto, send_at: when.toISOString(), title: r.text, body: 'Your reminder for ' + hm(+q[0] * 60 + +q[1]), url: './index.html', tag: 'remind-' + r.id });
+      });
+    }
+  }
+
   /** The month's money at 80% and when it runs out, once each per month. */
   function planBudget(rows, p) {
     var b = LS('budget_v1', null), ym = localDate().slice(0, 7), m = b && b.months && b.months[ym];
@@ -509,59 +526,124 @@
     // Skipped once the Budget app has already shown the same alert this month
     var seen = (b.alerted || {})[ym] || {}, soon = new Date(Date.now() + 60000).toISOString();
     if (used >= spendable && !seen.m100) {
-      rows.push({ key: 'budget:100:' + ym, send_at: soon, title: 'This month’s money is used up', body: rupees(used) + ' of ' + rupees(spendable) + ' spent.', url: './Shopping-List.html', tag: 'budget-alert' });
+      rows.push({ key: 'budget:100:' + ym, pick: true, send_at: soon, title: 'This month’s money is used up', body: rupees(used) + ' of ' + rupees(spendable) + ' spent.', url: './Shopping-List.html', tag: 'budget-alert', nudge: { say: ['check this month’s money'], last: 1410 } });
     } else if (used >= spendable * 0.8 && used < spendable && !seen.m80) {
-      rows.push({ key: 'budget:80:' + ym, send_at: soon, title: rupees(spendable - used) + ' left this month', body: 'You’ve used ' + Math.floor(used / spendable * 100) + '% of it.', url: './Shopping-List.html', tag: 'budget-alert' });
+      rows.push({ key: 'budget:80:' + ym, pick: true, send_at: soon, title: rupees(spendable - used) + ' left this month', body: 'You’ve used ' + Math.floor(used / spendable * 100) + '% of it.', url: './Shopping-List.html', tag: 'budget-alert', nudge: { say: ['check this month’s money'], last: 1410 } });
     }
   }
 
   /**
-   * A reward, not a nag. The procrastination hub unlocks budget once you've
-   * studied enough; telling you the moment it happens is the whole point.
+   * The running study session with the steps still ahead, or null when nothing runs.
+   * Study replays the same plan in advance() of src/session.js.
    */
-  function planGate(rows, p) {
-    if (!p.gate) return;
-    var CYCLE = 3.5 * 3600;                       // must match STUDY_SECS_CYCLE in Procrastination-Hub.html
-    var data  = LS('todosState_v4', {}) || {};
-    var ts    = data.todayStats || {};
-    if (ts.date && ts.date !== new Date().toDateString()) return;
-    var studied = parseFloat(ts.studied) || 0;
-    var into    = studied % CYCLE;
-    var left    = CYCLE - into;
-    if (left <= 0 || left > 3600) return;         // only when it's genuinely close
-    var when = new Date(Date.now() + left * 1000);
-    rows.push({
-      key: 'gate:' + localDate() + ':' + Math.floor(studied / CYCLE),
-      send_at: when.toISOString(),
-      title: 'Break unlocked',
-      body: 'You studied for it. 1 more hour is yours.',
-      url: './Procrastination-Hub.html',
-      tag: 'gate'
+  function session() {
+    var l = LS('study_live_session_v1', null);
+    if (!l || l.state !== 'running' || !Array.isArray(l.plan) || !Array.isArray(l.segments) || !l.segments.length) return null;
+    var check = (LS('study_focus_prefs_v1', {}) || {}).checkMin || 90, tail = l.segments[l.segments.length - 1], counted = 0, had = 0, steps = [];
+    l.segments.slice(0, -1).forEach(function (s) {
+      var sec = Math.max(0, (s.end - s.start) / 1000) || 0;
+      if (s.step === 'study' || s.step === 'process') counted += sec;
+      if (s.p === tail.p && s.step !== 'pause') had += sec;
     });
+    var at = tail.start;
+    for (var i = tail.p; i < l.plan.length; i++) {
+      var x = l.plan[i], done = (x.done || 0) + (i === tail.p ? had : 0), end = at + Math.max(0, (x.sec || x.check || check * 60) - done) * 1000;
+      steps.push({ step: x.step, start: at, end: end, open: !x.sec }); at = end;
+    }
+    return { id: l.id, counted: counted, steps: steps, subject: tail.subjectId, task: tail.taskId, rest: l.plan.every(function (x) { return x.step === 'break'; }) };
+  }
+
+  /** The break that study unlocks. It is booked only while a session runs, for the moment the study hours are reached. */
+  function planGate(rows, p) {
+    var run = p.gate && session();
+    if (!run) return;
+    var today = localDate(), g = LS('phub_gate_v1', {}) || {};
+    if (g.next && g.next.from <= today) g = Object.assign({}, g, g.next);
+    var ts = (LS('todosState_v4', {}) || {}).todayStats || {}, cycle = (parseFloat(g.study) || 2.5) * 3600;
+    var studied = (ts.date && ts.date !== new Date().toDateString() ? 0 : parseFloat(ts.studied) || 0) + run.counted;
+    var round = Math.floor(studied / cycle), left = (round + 1) * cycle - studied;
+    for (var i = 0; i < run.steps.length; i++) {
+      var s = run.steps[i], sec = (s.end - s.start) / 1000;
+      if (s.step === 'break') continue;
+      if (left > sec) { left -= sec; continue; }
+      var when = new Date(s.start + left * 1000);
+      rows.push({ key: 'gate:' + today + ':' + round, pick: true, send_at: when.toISOString(), title: 'Break unlocked', body: 'You studied for it. Your break is ready.',
+        url: './Procrastination-Hub.html', tag: 'gate', nudge: { say: ['take the break you earned'], last: 1439 } });
+      return;
+    }
   }
 
   /**
-   * Timers are the odd one out. iOS freezes a backgrounded web app, so an
-   * in-page countdown can never fire once you leave — the push has to be
-   * booked with the server the moment the timer starts.
+   * iOS freezes a web app in the background, so its own countdown can't fire there. Each step end is booked with the server.
+   * The server sends a key once, so the key holds the session and the minute.
    */
   function planTimer(rows, p) {
     if (!p.timers) return;
-    var t = LS('activeTimer', null);
-    if (!t || t.isPaused || !t.startTimestamp) return;
-    var targetMins = parseFloat(t.targetMinutes || t.durationMinutes || 0);
-    if (!targetMins) return;
+    var run = session(), now = Date.now(), NAME = { study: 'Study', process: 'Process', break: 'Break' };
+    if (run) {
+      var todo = run.task != null && ((LS('todosState_v4', {}) || {}).todos || []).find(function (t) { return t && String(t.id) === String(run.task); });
+      run.steps.forEach(function (s, i) {
+        var next = run.steps[i + 1];
+        if (s.end <= now) return;
+        rows.push({ key: 'timer:' + run.id + ':' + Math.round(s.end / 60000), send_at: new Date(s.end).toISOString(),
+          title: run.rest ? 'Break over' : next ? NAME[s.step] + ' done. ' + NAME[next.step] + ' next' : s.open ? 'Still studying?' : 'Session complete',
+          body: run.rest ? 'Ready when you are.' : todo && todo.task ? todo.task : Math.round((s.end - s.start) / 60000) + ' min finished.',
+          url: './Study-Schedule-Pro.html', tag: 'timer' });
+      });
+      return;
+    }
 
-    var endsAt  = t.startTimestamp + targetMins * 60000;
-    var now     = Date.now();
+    // A timer saved by an older version of Study.
+    var t = LS('activeTimer', null), mins = t && !t.live && !t.isPaused && t.startTimestamp ? parseFloat(t.targetMinutes || t.durationMinutes || 0) : 0, end = mins ? t.startTimestamp + mins * 60000 : 0;
+    if (end > now) rows.push({ key: 'timer:end:' + Math.round(end / 60000), send_at: new Date(end).toISOString(), title: Math.round(mins) + ' min done', body: 'Take a break.', url: './Study-Schedule-Pro.html', tag: 'timer' });
+  }
 
-    if (endsAt > now) {
-      rows.push({
-        key: 'timer:end', send_at: new Date(endsAt).toISOString(),
-        title: Math.round(targetMins) + ' min done', body: 'Take a break.',
-        url: './Study-Schedule-Pro.html', tag: 'timer'
+  /** Classes and timed exams, from the timetable with its skips, shifts, holidays and make-ups. */
+  function agenda(dk) { try { return window.ClassDay ? window.ClassDay.on(dk).filter(function (x) { return x.kind === 'class' || x.kind === 'exam'; }) : []; } catch (e) { warn('could not read the timetable', e); return []; } }
+  function atMin(dk, m) { var q = dk.split('-'); return new Date(+q[0], +q[1] - 1, +q[2], 0, m); }
+  function planClasses(rows, p) {
+    if (!p.classes) return;
+    for (var day = 0; day < PLAN_DAYS; day++) {
+      var dk = localDate(dayAt(day)), at = {};
+      agenda(dk).forEach(function (x) { var m = x.start - (x.kind === 'exam' ? EXAM_LEAD : CLASS_LEAD); (at[m] = at[m] || []).push(x); });
+      Object.keys(at).forEach(function (m) {
+        var when = atMin(dk, +m), x = at[m][0], exam = x.kind === 'exam';
+        if (when <= new Date()) return;
+        rows.push({ key: 'class:' + dk + ':' + m, send_at: when.toISOString(), title: names(at[m].map(function (y) { return y.name; })) + (exam ? ' in 1 hour' : ' in ' + CLASS_LEAD + ' min'),
+          body: at[m].map(function (y) { return (y.room ? 'Room ' + y.room + ', ' : '') + hm(y.start) + ' to ' + hm(y.end); }).join('. ') + '.', url: './Study-Schedule-Pro.html', tag: 'class' });
       });
     }
+  }
+
+  /* ── The time that suits you. Exams, classes, timers and exact task times never move. ── */
+  var GAP = 5, NEAR = 15;   // minutes after a class ends, and minutes within which reminders share one message
+  function busyOn(dk) {
+    var list = agenda(dk).map(function (x) { return { from: +atMin(dk, x.start), to: +atMin(dk, x.end), why: x.name + ' ends' }; }), run = session();
+    if (run && !run.rest) run.steps.forEach(function (s) { if (s.step !== 'break') list.push({ from: s.start, to: s.end, why: 'your study session ends' }); });
+    return list.sort(function (a, b) { return a.from - b.from; });
+  }
+  function settle(rows, p, booked) {
+    var fixed = rows.filter(function (r) { return !r.nudge; }), soft = rows.filter(function (r) { return r.nudge; }), days = {}, out = [];
+    if (!p.smart) return rows;
+    soft.forEach(function (r) {
+      var usual = +new Date(r.send_at), dk = localDate(new Date(usual)), busy = days[dk] || (days[dk] = busyOn(dk)), at = usual, why = '';
+      busy.forEach(function (b) { if (at >= b.from && at < b.to) { at = b.to + GAP * 60000; why = b.why + ' at ' + hm(new Date(b.to).getHours() * 60 + new Date(b.to).getMinutes()); } });
+      if (at === usual) return;
+
+      // A reminder that would come too late to act on keeps its usual time.
+      if (at >= +atMin(dk, r.nudge.last)) return;
+      r.waits = { usual: usual, why: why };
+      if (p.usual.indexOf(r.key) < 0) r.send_at = new Date(at).toISOString(); else r.waits.off = true;
+    });
+    soft.sort(function (a, b) { return a.send_at < b.send_at ? -1 : a.send_at > b.send_at ? 1 : 0; }).forEach(function (r) {
+      // A reminder the AI decided, one that was put back and one whose time has passed each stay on their own.
+      var g = out[out.length - 1], at = +new Date(r.send_at), kept = function (x) { return (x.waits && x.waits.off) || x.ai || x.sent || (+new Date(x.send_at) <= Date.now() && !heldFor(x, booked)); };
+      if (!g || kept(r) || kept(g) || at - g.first > NEAR * 60000 || at >= +atMin(localDate(new Date(g.first)), g.nudge.last)) { r.first = at; r.parts = [r]; out.push(r); return; }
+      var say = g.nudge.say.concat(r.nudge.say);
+      out[out.length - 1] = Object.assign({}, g, { send_at: r.send_at, title: (['', '', 'Two', 'Three', 'Four'][say.length] || say.length) + ' quick things', body: first(names(say)) + '.',
+        url: g.url === r.url ? g.url : './index.html', tag: 'together', habit: g.habit || r.habit, nudge: { say: say, last: Math.min(g.nudge.last, r.nudge.last) }, waits: g.waits || r.waits, parts: g.parts.concat(r) });
+    });
+    return fixed.concat(out);
   }
 
   // An app that a person hid sends nothing. Their switches stay as they were.
@@ -571,11 +653,128 @@
     if (off.indexOf('rituals') >= 0) q.rituals = false;
     if (off.indexOf('shopping') >= 0) q.budget = false;
     if (off.indexOf('proc') >= 0) q.gate = false;
+    if (off.indexOf('study') >= 0) q.classes = false;
     return q;
   }
 
-  function build(p) {
-    p = withoutHidden(p);
+  /* ── Reminders booked for later than usual ──
+     A held or moved reminder stays in the plan after its usual time has passed. */
+  var BOOKED_KEY = '__sync_push_booked';   // this device only
+  function heldFor(r, booked) {
+    var b = booked[r.key];
+    return b && b.at > Date.now() && b.at > b.usual && b.usual === r.usual ? b.at : 0;
+  }
+  function remember(rows) {
+    var had = LS(BOOKED_KEY, {}) || {}, out = {}, now = Date.now();
+    Object.keys(had).forEach(function (k) { if (had[k].at <= now && had[k].at > now - 2 * 86400000) out[k] = had[k]; });
+    rows.forEach(function (r) { out[r.key] = { at: +new Date(r.send_at), usual: r.usual, tag: r.tag, url: r.url, pick: !!r.pick }; });
+    try { localStorage.setItem(BOOKED_KEY, JSON.stringify(out)); } catch (_) {}
+  }
+
+  /* ── The AI's choices for the reminders it may decide ── */
+  var DECIDED = 'ravel_decisions_v1', PER_DAY = 4, WAKE = 7 * 60, SLEEP = 23 * 60;
+  var LINKS = { study: './Study-Schedule-Pro.html', breaks: './Procrastination-Hub.html', habits: './zen-garden-tracker.html', care: './rituals-tracker.html', money: './Shopping-List.html', home: './index.html' };
+  var APP_ID = { study: 'study', breaks: 'proc', habits: 'zen', care: 'rituals', money: 'shopping' };
+  function record() {
+    var a = LS('ravel_agent_v1', {}) || {}, d = LS(DECIDED, null);
+    return a.ok && a.auto && d && d.until > Date.now() && d.items && typeof d.items === 'object' ? d : null;
+  }
+  function stamp(r) {
+    var s = r.title + '\n' + r.body, h = 5381;
+    for (var i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0;
+    return h.toString(36);
+  }
+  function cut(v, max) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max); }
+  function note(trail, r, action, reason, at) {
+    if (trail) trail.push({ key: r.key, action: action, reason: reason, title: r.title, usual: r.usual, at: at || r.usual });
+  }
+
+  function decide(rows, rec, p, trail) {
+    var by = {}, gone = {}, joins = {}, items = rec.items;
+    rows.forEach(function (r) { by[r.key] = r; });
+    var same = function (k) { return by[k] && items[k] && stamp(by[k]) === items[k].was; };
+    var usual = function (k) { return p.usual.indexOf(k) >= 0; };
+    // Where a reminder would go out once its own move is applied.
+    var lands = function (k) { var x = items[k]; return x && x.action === 'move' && x.at > rec.made ? x.at : by[k].usual; };
+    Object.keys(items).forEach(function (k) {
+      var x = items[k];
+      if (x && x.action === 'join') (joins[x.into] = joins[x.into] || []).push(k);
+    });
+
+    // A joined message is used only when every part of it is still as the AI saw it.
+    Object.keys(joins).forEach(function (into) {
+      var to = by[into], own = items[into], list = joins[into];
+      var fine = to && to.pick && !to.sent && !to.habit && !to.exam && !usual(into) && !(own && (own.action === 'drop' || own.action === 'join')) &&
+        list.every(function (k) {
+          return by[k] && by[k].pick && !by[k].sent && k !== into && !by[k].habit && !by[k].exam && !usual(k) && same(k) && items[k].intoWas === stamp(to) &&
+            (lands(into) > Date.now() || by[k].usual <= Date.now());
+        });
+      var words = items[list[0]];
+      if (!fine || !cut(words.title, 60) || !cut(words.body, 160)) return;
+      list.forEach(function (k) {
+        gone[k] = true;
+        note(trail, by[k], 'join', cut(words.reason, 100) || 'Said together with another one');
+      });
+      to.title = cut(words.title, 60); to.body = cut(words.body, 160); to.ai = true;
+      note(trail, to, 'reword', cut(words.reason, 100) || 'Said together with another one');
+    });
+
+    rows.forEach(function (r) {
+      var x = items[r.key];
+      if (r.pick && !x && joins[r.key] && usual(r.key)) note(trail, r, 'off', 'At its usual time, as you chose');
+      if (!r.pick || r.sent || !x || gone[r.key]) return;
+      if (usual(r.key)) { note(trail, r, 'off', 'At its usual time, as you chose'); return; }
+      var reason = cut(x.reason, 100), fresh = same(r.key);
+      if (x.action === 'drop') {
+        if (fresh && !r.exam) { gone[r.key] = true; note(trail, r, 'drop', reason || 'Not needed today'); }
+        return;
+      }
+      var changed = false;
+      if (x.action === 'move' && !r.exam && x.at > rec.made && localDate(new Date(x.at)) === localDate(new Date(r.usual))) {
+        r.send_at = new Date(x.at).toISOString(); changed = true;
+      }
+      if ((x.action === 'move' || x.action === 'reword') && fresh && !r.habit && cut(x.title, 60) && cut(x.body, 160)) {
+        r.title = cut(x.title, 60); r.body = cut(x.body, 160); changed = true;
+      }
+      if (changed) { r.ai = true; note(trail, r, x.action, reason, +new Date(r.send_at)); }
+    });
+
+    var off = (LS('hub_apps_v1', {}) || {}).hidden || [];
+    (Array.isArray(rec.extra) ? rec.extra : []).slice(0, PER_DAY).forEach(function (x, i) {
+      if (!x || !(x.at > rec.made) || !cut(x.text, 60) || off.indexOf(APP_ID[x.link]) >= 0) return;
+      var d = new Date(x.at), key = 'ai:' + rec.made + ':' + i;
+      var r = { key: key, pick: true, ai: true, usual: x.at, send_at: d.toISOString(), title: cut(x.text, 60), body: cut(x.reason, 100) || 'Picked by Ravel',
+                url: LINKS[x.link] || LINKS.home, tag: 'ai-extra-' + i, nudge: { say: [cut(x.text, 60)], last: 1410 } };
+      if (usual(key)) { note(trail, r, 'removed', 'Removed'); return; }
+      note(trail, r, 'add', cut(x.reason, 100) || 'Added by Ravel', x.at);
+      rows.push(r);
+    });
+    return rows.filter(function (r) { return !gone[r.key]; });
+  }
+
+  // Code has the last word: a few a day, none late at night and none in class.
+  function guard(rows, p, trail) {
+    var count = {}, classes = {}, gone = {};
+    var rank = function (r) { return r.sent || r.exam ? 0 : p.usual.indexOf(r.key) >= 0 ? 1 : 2; };
+    rows.filter(function (r) { return r.pick; }).sort(function (a, b) { return rank(a) - rank(b) || new Date(a.send_at) - new Date(b.send_at); }).forEach(function (r) {
+      var at = new Date(r.send_at), dk = localDate(at), n = count[dk] || 0;
+      if (r.sent || rank(r) === 1) { count[dk] = n + 1; return; }
+      var busy = classes[dk] || (classes[dk] = agenda(dk).sort(function (a, b) { return a.start - b.start; }));
+      var was = at.getHours() * 60 + at.getMinutes(), m = Math.max(was, WAKE);
+      busy.forEach(function (c) { if (m >= c.start && m < c.end) m = c.end + GAP; });
+      var late = m >= SLEEP || (m !== was && r.nudge && +atMin(dk, m) >= +atMin(dk, r.nudge.last));
+      var why = late ? 'Not at night or in class' : n >= PER_DAY && !r.exam ? 'At most ' + PER_DAY + ' of these a day' : '';
+      if (why && !r.exam) { gone[r.key] = true; note(trail, r, 'drop', why); return; }
+      count[dk] = n + 1;
+      if (m !== was && !late) {
+        r.send_at = atMin(dk, m).toISOString();
+        note(trail, r, 'move', 'Not at night or in class', +atMin(dk, m));
+      }
+    });
+    return rows.filter(function (r) { return !gone[r.key]; });
+  }
+
+  function planners(p) {
     var rows = [], taken = {};
     planMorning(rows, p, taken);
     planEvening(rows, p, taken);
@@ -584,17 +783,67 @@
     planGate(rows, p);
     planTimer(rows, p);
     planBudget(rows, p);
+    planReminders(rows);
+    planClasses(rows, p);
+    rows.forEach(function (r) { r.usual = +new Date(r.send_at); });
     return rows;
   }
 
+  // `trail` collects what the AI's choices did, for the list in the bell.
+  function build(p, trail) {
+    p = withoutHidden(p);
+    var rec = record(), booked = LS(BOOKED_KEY, {}) || {};
+    // What was booked for a time now past has been sent. It only counts toward the day.
+    var fresh = function () {
+      return planners(p).map(function (r) {
+        var b = booked[r.key];
+        if (b && b.at <= Date.now()) { r.sent = true; r.send_at = new Date(b.at).toISOString(); }
+        return r;
+      });
+    };
+    var rows = fresh();
+    if (rec) {
+      try { var list = []; rows = guard(decide(rows, rec, p, list), p, list); if (trail) trail.push.apply(trail, list); }
+      catch (e) { warn('could not use the AI choices', e); rows = fresh(); }
+    }
+    rows = settle(rows, p, booked);
+    var now = Date.now();
+    return rows.filter(function (r) {
+      if (r.sent) return false;
+      if (+new Date(r.send_at) > now) return true;
+      var held = heldFor(r, booked);
+      if (held) r.send_at = new Date(held).toISOString();
+      return !!held;
+    });
+  }
+
+  /** The next day's reminders that the AI may decide, as they stand without it. */
+  function candidates() {
+    var p = withoutHidden(prefs()), now = Date.now();
+    return planners(p).filter(function (r) { var at = +new Date(r.send_at); return r.pick && at > now && at < now + 86400000 && p.usual.indexOf(r.key) < 0; }).map(function (r) {
+      return { key: r.key, kind: r.habit ? 'habit' : r.key.split(':')[0], at: r.usual, title: r.title, body: r.body, habit: !!r.habit, exam: !!r.exam, was: stamp(r) };
+    });
+  }
+
+  /** Today's messages that the AI changed, added or left out. */
+  function today() {
+    var trail = [], seen = {}, dk = localDate();
+    build(prefs(), trail);
+    for (var i = trail.length - 1; i >= 0; i--) {
+      var x = trail[i];
+      if (localDate(new Date(x.at)) === dk && !seen[x.key]) seen[x.key] = x;
+    }
+    return Object.keys(seen).map(function (k) { return seen[k]; }).sort(function (a, b) { return a.at - b.at; });
+  }
+
   /* ── build the plan and hand it to the server ─────────────────────────── */
-  var planning = false;
+  var planning = false, again = false;
   async function plan() {
     var p = prefs();
     if (!p.enabled) return;
     var c = client(), uid = userId();
     if (!c || !uid) return;
-    if (planning) return;
+    if (planning) { again = true; return; }
     planning = true;
 
     try {
@@ -608,10 +857,11 @@
       await del;
 
       if (rows.length) {
-        var payload = rows.map(function (r) { return Object.assign({ user_id: uid }, r); });
+        var payload = rows.map(function (r) { return { user_id: uid, key: r.key, send_at: r.send_at, title: r.title, body: r.body, url: r.url, tag: r.tag }; });
         var res = await c.from('scheduled_pushes').upsert(payload, { onConflict: 'user_id,key' });
         if (res.error) throw res.error;
       }
+      remember(rows);
       log('planned', rows.length, 'notification(s)');
       return rows;
     } catch (e) {
@@ -622,6 +872,7 @@
       }
     } finally {
       planning = false;
+      if (again) { again = false; schedulePlan(); }
     }
   }
 
@@ -635,6 +886,17 @@
     if (replanTimer) clearTimeout(replanTimer);
     replanTimer = setTimeout(function () { replanTimer = null; plan(); }, 4000);
   }
+  function planNow() { if (replanTimer) { clearTimeout(replanTimer); replanTimer = null; } return plan(); }
+
+  // A phone often locks right after a timer starts, so the timer is booked at once.
+  var ran = localStorage.getItem('study_live_session_v1');
+  function timerChanged() {
+    var now = localStorage.getItem('study_live_session_v1');
+    if (now === ran) return;
+    ran = now;
+    if (prefs().enabled) planNow();
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden && replanTimer) planNow(); });
   window.addEventListener('trackers-sync', function (e) {
     var t = e.detail && e.detail.type;
     if (t === 'push' || t === 'remote' || t === 'pull') { schedulePlan(); setUpHere(); }
@@ -703,7 +965,10 @@
     enable: enable, disable: disable, test: test, plan: plan, diagnose: diagnose,
     // The messages these settings would book, without sending any.
     preview: function (p) { return build(Object.assign(prefs(), p)); },
-    replan: schedulePlan, prefs: prefs, setPrefs: function (p) { setPrefs(p); schedulePlan(); },
+    replan: schedulePlan, timerChanged: timerChanged, candidates: candidates, today: today,
+    // Whether the server sends this kind to this device, so the app needn't show its own.
+    sends: function (k) { var p = withoutHidden(prefs()); return !!(p.enabled && p[k] && userId() && api.permission() === 'granted' && !localStorage.getItem(OFF_KEY)); },
+    prefs: prefs, setPrefs: function (p) { setPrefs(p); schedulePlan(); },
     isStandalone: isStandalone, isIOS: isIOS,
     permission: function () { return (typeof Notification !== 'undefined') ? Notification.permission : 'unsupported'; },
     status: async function () {
@@ -793,11 +1058,64 @@ border-radius:7px;color:#fff;padding:5px 7px;font-size:12px;font-family:inherit;
     ['exams',      'Exam countdown',      'In the morning message 7, 3 and 1 days before, and on the day'],
     ['zenStreak',  'Habit streak',          'In the evening message if the day is unmarked'],
     ['gate',       'Break unlocked',      'When you earn procrastination budget'],
-    ['timers',     'Timer alerts',        'When a timer ends'],
+    ['classes',    'Classes and exams',   '10 minutes before a class, with its room. 1 hour before a timed exam'],
+    ['timers',     'Timer alerts',        'When a timer or one of its steps ends'],
     ['rituals',    'Ritual reminders',    'As each part of the day opens — skipped once ticked'],
     ['windows',    'Planned times',       'Todos and sessions you put in a window (as it opens) or at an exact time (when it is due)'],
-    ['budget',     'Money check-in',      'In the evening message, plus alerts at 80% and 100% of the month']
+    ['budget',     'Money check-in',      'In the evening message, plus alerts at 80% and 100% of the month'],
+    ['smart',      'Hold reminders during class', 'Habit, Care, Money and break reminders come after a class or study session ends. Off means the usual times']
   ];
+
+  /** The reminders that wait, why they wait, and a button that puts each back at its usual time. */
+  function drawWaits(box) {
+    if (!box) return;
+    box.textContent = '';
+    var clock = function (ms) { var d = new Date(ms); return (localDate(d) === localDate() ? '' : d.toLocaleDateString('en', { weekday: 'short' }) + ' ') + hm(d.getHours() * 60 + d.getMinutes()); };
+    build(prefs()).reduce(function (l, r) { return l.concat((r.parts || []).filter(function (x) { return x.waits; }).map(function (x) { return { r: x, at: +new Date(r.send_at) }; })); }, []).slice(0, 4).forEach(function (x) {
+      var w = x.r.waits, row = document.createElement('div'), b = document.createElement('button');
+      row.className = 'tpush-row'; row.innerHTML = '<div><span></span><small></small></div>';
+      row.querySelector('span').textContent = x.r.title;
+      row.querySelector('small').textContent = w.off ? 'Comes at ' + clock(w.usual) + ', its usual time' : 'Moved from ' + clock(w.usual) + ' to ' + clock(x.at) + ', because ' + w.why;
+      b.type = 'button'; b.className = 'tpush-btn tpush-small'; b.textContent = w.off ? 'Wait instead' : 'Keep ' + hm(new Date(w.usual).getHours() * 60 + new Date(w.usual).getMinutes());
+      b.onclick = function () {
+        var list = prefs().usual.filter(function (k) { return k !== x.r.key; });
+        api.setPrefs({ usual: w.off ? list : list.concat(x.r.key).slice(-30) });
+        drawWaits(box);
+        var again = box.querySelector('button'); if (again) again.focus();
+      };
+      row.appendChild(b); box.appendChild(row);
+    });
+  }
+
+  /** In AI mode, what the AI did to today's messages, with a way back for each. */
+  function drawToday(box, redraw) {
+    if (!box) return;
+    box.textContent = '';
+    var list = record() ? today() : [];
+    box.hidden = !list.length;
+    if (!list.length) return;
+    box.innerHTML = '<div class="tpush-row"><div><b>Today</b></div></div>';
+    list.forEach(function (x) {
+      var row = document.createElement('div'), back = x.action === 'off' || x.action === 'removed';
+      var d = new Date(x.at), time = hm(d.getHours() * 60 + d.getMinutes()), name = time + ', ' + x.title;
+      row.className = 'tpush-row'; row.innerHTML = '<div><span></span><small></small></div>';
+      row.querySelector('span').textContent = name;
+      row.querySelector('small').textContent = (x.action === 'drop' || x.action === 'join' ? 'Left out. ' : '') + x.reason;
+      // A time that has passed cannot come back.
+      if (x.usual > Date.now()) {
+        var b = document.createElement('button'), label = back ? 'Undo' : x.action === 'add' ? 'Remove' : 'Usual';
+        b.type = 'button'; b.className = 'tpush-btn tpush-small'; b.textContent = label; b.setAttribute('aria-label', label + ': ' + name);
+        b.onclick = function () {
+          var keys = prefs().usual.filter(function (k) { return k !== x.key; });
+          api.setPrefs({ usual: back ? keys : keys.concat(x.key).slice(-30) });
+          redraw();
+          var next = box.querySelector('button'); if (next) next.focus();
+        };
+        row.appendChild(b);
+      }
+      box.appendChild(row);
+    });
+  }
 
   async function sheet() {
     style();
@@ -843,6 +1161,8 @@ border-radius:7px;color:#fff;padding:5px 7px;font-size:12px;font-family:inherit;
             return '<div class="tpush-row"><div>' + t[1] + '<small>' + t[2] + '</small></div>' +
                    toggle(t[0], t[1]) + '</div>';
           }).join('') +
+          '<div class="tpush-today" hidden></div>' +
+          '<div class="tpush-waits"></div>' +
           '<div class="tpush-row"><div>Times<small>Digest hour · zen hour · money check-in hour</small></div><div>' +
           '<input class="tpush-num" id="tpush-dh" type="number" min="0" max="23" value="' + p.digestHour + '"> ' +
           '<input class="tpush-num" id="tpush-zh" type="number" min="0" max="23" value="' + p.zenHour + '"> ' +
@@ -857,6 +1177,8 @@ border-radius:7px;color:#fff;padding:5px 7px;font-size:12px;font-family:inherit;
     document.body.appendChild(el);
     var places = function () { return drawPlaces(el.querySelector('.tpush-places')).catch(function (e) { warn('could not list the devices', e); }); };
     places();
+    var lists = function () { drawToday(el.querySelector('.tpush-today'), lists); drawWaits(el.querySelector('.tpush-waits')); };
+    lists();
     var msg = el.querySelector('#tpush-msg'), signIn = el.querySelector('#tpush-signin');
     if (signIn) signIn.onclick = function () { el.querySelector('#tpush-close').click(); window.TrackersSync.signIn(); };
     function say(kind, text) { msg.className = 'tpush-msg show ' + kind; msg.innerHTML = text; }
@@ -879,6 +1201,7 @@ border-radius:7px;color:#fff;padding:5px 7px;font-size:12px;font-family:inherit;
           } catch (err) { say('bad', err.message); return; }
         } else {
           api.setPrefs(JSON.parse('{"' + k + '":' + on + '}'));
+          lists();
         }
         sw.dataset.on = on ? '1' : '0'; sw.setAttribute('aria-checked', String(on));
       };

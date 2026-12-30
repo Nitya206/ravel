@@ -53,8 +53,11 @@ if ('serviceWorker' in navigator) {
 <script src="hub-demos.js?v=20260926a"></script>
 <script src="sync-config.js?v=20260926a"></script>
 <script src="sync-engine.js?v=20260926a"></script>
+<script src="class-day.js?v=20260926a"></script>
+<script src="agent-core.js?v=20260926a" defer></script>
+<script src="agent.js?v=20260926a" defer></script>
 <script src="push-client.js?v=20260926a"></script>
-<script src="budget-core.js?v=20260926a"></script>
+<script src="budget-core.js?v=20261231a"></script>
 
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.onload=null;this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"></noscript>
@@ -494,6 +497,11 @@ function loadBudget() {
 }
 function saveBudget(b) { localStorage.setItem(BUDGET_KEY, JSON.stringify(b)); }
 
+// The month's numbers come from budget-core.js, which Ask Ravel uses too.
+var { monthPlan, subDue, subPaid, subSkipped, subLive, subInMonth,
+      subNextDue, calc, savingsPool, efOn, efBalance, efDeposits,
+      efTarget, nextYM, efMonthlyBase } = window.BudgetCore;
+
 // ═══════════════════════ SHOPPING ↔ EXPENSES ═══════════════════════
 // A bought shopping item with a price becomes a Shopping expense, and un-ticking
 // it removes that expense. This runs on every render, so ticks made from Study
@@ -527,208 +535,31 @@ function reconcileShop() {
 // Pay yourself first. Savings come off the month's money up front, and what's
 // left is spread across the remaining days. Daily usuals (lunch, chai) are
 // reserved for every remaining day, so "free today" is money you can actually use.
-function monthPlan(b, ym) {
-  const m = b.months[ym];
-  if (!m || !m.income) return null;
-  const pct = m.savePct != null ? m.savePct : b.savePct;
-  const save = Math.round(m.income * pct / 100);
-  const topUp = m.topUp || 0;
-  const extra = (b.incomes || []).filter(x => !x.toSavings && monthKey(x.date) === ym).reduce((s, x) => s + x.amt, 0);
-  return { income: m.income, pct, save, topUp, extra, spendable: m.income - save + topUp + extra };
-}
-
 // ═══════════════════════ MONTH-END LEFTOVER ═══════════════════════
 // When a month ends, whatever wasn't spent moves to savings, or into the goal
 // you picked. Each month rolls over once, and the amount is fixed from then on.
 function applyRollover() {
-  const b = loadBudget(), cur = monthKey();
-  b.rolled = b.rolled || {};
-  let changed = false, notice = null;
-  Object.keys(b.months).sort().forEach(ym => {
-    if (ym >= cur || ym in b.rolled) return;
-    const p = monthPlan(b, ym);
-    if (!p) return;
-    const spent = b.expenses.filter(e => monthKey(e.date) === ym).reduce((s, e) => s + e.amt, 0);
-    const amt = Math.max(0, Math.round(p.spendable - spent));
-    b.rolled[ym] = amt;
-    changed = true;
-    let to = 'savings';
-    const g = amt && b.leftoverTo !== 'savings' && b.goals.find(x => x.id === b.leftoverTo);
-    if (g) {
-      const put = Math.min(amt, Math.max(0, g.target - (g.saved || 0)));
-      g.saved = (g.saved || 0) + put;
-      if (put) to = g.id;
-    }
-    notice = { ym, amt, to };
-  });
-  if (notice) b.rollNotice = notice;
-  if (changed) saveBudget(b);
+  const b = loadBudget();
+  if (window.BudgetCore.rollOver(b)) saveBudget(b);
 }
 
 // ═══════════════════════ SUBSCRIPTIONS ═══════════════════════
 // A subscription is charged once a month on its day. On or after that day the
 // charge is logged by itself, and until then it is set aside from this month's money.
-function subDue(sub, ym) {
-  const [y, m] = ym.split('-').map(Number);
-  const dim = new Date(y, m, 0).getDate();
-  return ym + '-' + String(Math.min(sub.day, dim)).padStart(2, '0');
-}
-const subPaid = (b, sub, ym) => b.expenses.some(e => e.subId === sub.id && e.subYM === ym);
-const subSkipped = (sub, ym) => !!(sub.skip && sub.skip[ym]);
-const subLive = (sub, ym) => !sub.paused && ym >= sub.startYM && subInMonth(sub, ym);
-// A yearly subscription is only charged in its own month
-const subInMonth = (sub, ym) => sub.every !== 'year' || +ym.slice(5) === +sub.startYM.slice(5);
-function subNextDue(sub, ym) {
-  let y = ym;
-  for (let i = 0; i < 13; i++) { if (y >= sub.startYM && subInMonth(sub, y)) return subDue(sub, y); y = nextYM(y); }
-  return subDue(sub, sub.startYM);
-}
-
-function nextYM(ym) {
-  const [y, m] = ym.split('-').map(Number);
-  return m === 12 ? (y + 1) + '-01' : y + '-' + String(m + 1).padStart(2, '0');
-}
-
 // Log every charge that has come due, catching up months the app wasn't opened
 function applySubs() {
   const b = loadBudget();
-  if (!b.subs || !b.subs.length) return;
-  const today = localDate(), cur = monthKey(today);
-  let changed = false;
-  b.subs.forEach(sub => {
-    if (sub.paused) return;
-    let ym = sub.startYM, guard = 0;
-    while (ym <= cur && guard++ < 36) {
-      const due = subDue(sub, ym);
-      if (subInMonth(sub, ym) && due <= today && !subPaid(b, sub, ym) && !subSkipped(sub, ym)) {
-        b.expenses.push({ id: uid(), amt: sub.amt, cat: sub.cat, note: sub.name, date: due,
-                          ts: new Date(due + 'T09:00:00').getTime(), subId: sub.id, subYM: ym });
-        changed = true;
-      }
-      ym = nextYM(ym);
-    }
-  });
-  if (changed) saveBudget(b);
-}
-
-// Charges still to come this month, which "free today" has to leave room for
-function subsAhead(b, ym, today) {
-  return (b.subs || []).filter(sub => subLive(sub, ym) && !subPaid(b, sub, ym) && !subSkipped(sub, ym) && subDue(sub, ym) > today);
-}
-
-function calc(b) {
-  const today = localDate(), ym = monthKey(today);
-  const now = new Date();
-  const dim = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-  const daysLeft = dim - now.getDate() + 1;
-  const plan = monthPlan(b, ym);
-
-  const monthExp = b.expenses.filter(e => monthKey(e.date) === ym);
-  const spent = monthExp.reduce((s, e) => s + e.amt, 0);
-  const todayExp = monthExp.filter(e => e.date === today);
-  const spentToday = todayExp.reduce((s, e) => s + e.amt, 0);
-
-  const daily = b.usuals.filter(u => u.daily);
-  const fixedPerDay = daily.reduce((s, u) => s + u.amt, 0);
-  // Money already spent today on each daily usual, capped at its planned amount
-  const fixedSpentToday = daily.reduce((s, u) => {
-    const got = todayExp.filter(e => e.usualId === u.id).reduce((a, e) => a + e.amt, 0);
-    return s + Math.min(got, u.amt);
-  }, 0);
-
-  if (!plan) return { today, ym, dim, daysLeft, plan: null, spent, spentToday, monthExp, fixedPerDay };
-
-  const bills = subsAhead(b, ym, today);
-  const monthEnd = ym + '-' + String(dim).padStart(2, '0');
-  const plans = (b.plans || []).filter(p => !p.done && p.date <= monthEnd);
-  const plansAhead = plans.reduce((s, p) => s + p.amt, 0);
-  const billsAhead = bills.reduce((s, x) => s + x.amt, 0) + plansAhead;
-
-  const lent = (b.owed || []).filter(o => !o.paid).reduce((s, o) => s + o.amt, 0);
-  const left = plan.spendable - spent - lent;
-  const startOfToday = left + spentToday;
-  const flexPerDay = (startOfToday - fixedPerDay * daysLeft - billsAhead) / daysLeft;
-  const freeToday = flexPerDay - (spentToday - fixedSpentToday);
-  const reservedAhead = fixedPerDay * (daysLeft - 1) + (fixedPerDay - fixedSpentToday) + billsAhead;
-  const freeMonth = left - reservedAhead;
-
-  return { today, ym, dim, daysLeft, plan, spent, spentToday, monthExp, left, flexPerDay, freeToday, freeMonth, fixedPerDay, fixedSpentToday, bills, billsAhead, lent, plans, plansAhead,
-           yesterday: yesterdayResult(b, plan, ym, dim, daily, fixedPerDay) };
-}
-
-// How yesterday went against the allowance it started with. Only within this month,
-// and only when something was logged that day.
-function yesterdayResult(b, plan, ym, dim, daily, fixedPerDay) {
-  const y = localDate(new Date(Date.now() - 864e5));
-  if (monthKey(y) !== ym) return null;
-  const dayN = +y.slice(8), daysLeftY = dim - dayN + 1;
-  const before = b.expenses.filter(e => monthKey(e.date) === ym && e.date < y).reduce((s, e) => s + e.amt, 0);
-  const yExp = b.expenses.filter(e => e.date === y);
-  const spentY = yExp.reduce((s, e) => s + e.amt, 0);
-  if (!yExp.length) return null;     // nothing logged is more likely forgotten than saved
-  const billsY = (b.subs || []).filter(sub => subLive(sub, ym) && !subSkipped(sub, ym) && subDue(sub, ym) > y).reduce((s, x) => s + x.amt, 0);
-  const fixedY = daily.reduce((s, u) => s + Math.min(u.amt, yExp.filter(e => e.usualId === u.id).reduce((a, e) => a + e.amt, 0)), 0);
-  const billsPaidY = yExp.filter(e => e.subId).reduce((s, e) => s + e.amt, 0);
-  const allowance = (plan.spendable - before - fixedPerDay * daysLeftY - billsY) / daysLeftY;
-  if (!(allowance > 0)) return null;
-  const flexSpent = spentY - fixedY - billsPaidY;
-  return { allowance, diff: Math.round(allowance - flexSpent) };
-}
-
-// Everything set aside so far: each month's savings, minus what went into goals
-function savingsPool(b) {
-  const total = Object.keys(b.months).filter(ym => ym <= monthKey()).reduce((s, ym) => {
-    const p = monthPlan(b, ym); return s + (p ? p.save : 0);
-  }, 0);
-  const rolled = Object.values(b.rolled || {}).reduce((s, x) => s + x, 0);
-  const saved = (b.incomes || []).filter(x => x.toSavings && monthKey(x.date) <= monthKey()).reduce((s, x) => s + x.amt, 0);
-  const inGoals = b.goals.reduce((s, g) => s + (g.saved || 0), 0);
-  const inEF = efDeposits(b);
-  return { total: total + rolled + saved, rolled, inGoals, inEF, free: total + rolled + saved - inGoals - inEF - (b.savedOut || 0) };
+  if (window.BudgetCore.chargeSubs(b)) saveBudget(b);
 }
 
 // ═══════════════════════ EMERGENCY FUND ═══════════════════════
 // A ledger of deposits (+) and uses (−). Money taken out tops up that month's
 // budget, so an emergency doesn't eat into your daily spending money.
 const EF_BLANK = { months: 3, custom: null, autoPct: 50, log: [] };
-const efOn = b => !!b.ef;
-const efBalance = b => efOn(b) ? b.ef.log.reduce((s, x) => s + x.amt, 0) : 0;
-const efDeposits = b => efOn(b) ? b.ef.log.filter(x => x.amt > 0).reduce((s, x) => s + x.amt, 0) : 0;
-
-// Average spend of up to three past months, or this month's plan when there's no history yet
-function efMonthlyBase(b) {
-  const ym = monthKey();
-  const totals = {};
-  b.expenses.forEach(e => { const m = monthKey(e.date); if (m < ym) totals[m] = (totals[m] || 0) + e.amt; });
-  const past = Object.keys(totals).sort().slice(-3);
-  if (past.length) return past.reduce((s, m) => s + totals[m], 0) / past.length;
-  const p = monthPlan(b, ym);
-  return p ? p.income - p.save : 0;
-}
-function efTarget(b) {
-  if (!efOn(b)) return 0;
-  if (b.ef.custom) return b.ef.custom;
-  return Math.ceil(efMonthlyBase(b) * b.ef.months / 100) * 100;
-}
-
 // This month's automatic deposit: autoPct of the month's savings, capped at what the fund still needs
 function applyAutoEF() {
   const b = loadBudget();
-  if (!efOn(b)) return;
-  const ym = monthKey(), p = monthPlan(b, ym);
-  const idx = b.ef.log.findIndex(x => x.kind === 'auto' && x.ym === ym);
-  const cur = idx === -1 ? 0 : b.ef.log[idx].amt;
-  let want = 0;
-  if (p && b.ef.autoPct > 0) {
-    const room = Math.max(0, efTarget(b) - (efBalance(b) - cur));
-    const free = savingsPool(b).free + cur;
-    want = Math.max(0, Math.min(Math.round(p.save * b.ef.autoPct / 100), room, free));
-  }
-  if (want === cur) return;
-  if (idx === -1) b.ef.log.push({ id: uid(), amt: want, kind: 'auto', ym, date: localDate(), note: 'Auto from savings' });
-  else if (want) b.ef.log[idx].amt = want;
-  else b.ef.log.splice(idx, 1);
-  saveBudget(b);
+  if (window.BudgetCore.autoEF(b)) saveBudget(b);
 }
 
 function editEF() {
@@ -973,6 +804,26 @@ function tapUsual(id) {
   const e = addExpense(u.amt, u.cat, u.name, localDate(), { usualId: u.id });
   if (navigator.vibrate) try { navigator.vibrate(12); } catch (_) {}
   showToast(`${escapeHtml(u.emoji || catOf(u.cat).icon)} ${escapeHtml(u.name)} · ${money(u.amt)}`, { label: 'Change', fn: () => editExpense(e.id) });
+}
+
+// Things logged by hand again and again, without being saved as a usual.
+function againList(b) {
+  const from = localDate(new Date(Date.now() - 30 * 864e5)), h = new Date().getHours(), seen = {};
+  const known = new Set(b.usuals.map(u => u.name.toLowerCase()));
+  b.expenses.forEach(e => {
+    const name = (e.note || '').trim(), key = name.toLowerCase() + '|' + e.amt;
+    if (!name || e.date < from || e.usualId || e.subId || e.planId || e.shopId || e.split || known.has(name.toLowerCase())) return;
+    const d = Math.abs(new Date(e.ts).getHours() - h), x = seen[key] = seen[key] || { name, amt: e.amt, cat: e.cat, n: 0, d: 24 };
+    x.n++; x.d = Math.min(x.d, d, 24 - d);
+  });
+  return Object.values(seen).filter(x => x.n >= 3).sort((a, c) => a.d - c.d || c.n - a.n).slice(0, 3);
+}
+let againNow = [];
+function logAgain(i) {
+  const x = againNow[i];
+  if (!x) return;
+  const e = addExpense(x.amt, x.cat, x.name, localDate());
+  showToast(`${escapeHtml(catOf(x.cat).icon)} ${escapeHtml(x.name)} · ${money(x.amt)}`, { label: 'Undo', fn: () => deleteExpenseSilently(e.id) });
 }
 
 function editUsual(id, preset) {
@@ -1221,15 +1072,7 @@ function wishToGoal(itemId) {
 // Type "chai 20" or "80 lunch". The amount and note are read from the line and
 // the category is guessed from what you've logged before, until you tap one.
 // "lunch 60" matches a usual called "Lunch" or "Lunch thali", so it uses up that usual's set-aside money
-function matchUsual(note) {
-  const n = String(note || '').trim().toLowerCase();
-  if (!n) return null;
-  const first = s => s.split(/\s+/)[0];
-  const us = loadBudget().usuals;
-  return us.find(u => u.name.toLowerCase() === n)
-      || us.find(u => first(u.name.toLowerCase()) === n || u.name.toLowerCase() === first(n))
-      || null;
-}
+function matchUsual(note) { return window.BudgetCore.matchUsual(note, loadBudget().usuals); }
 
 function readQuick() {
   const el = document.getElementById('qaText');
@@ -1337,20 +1180,7 @@ function settlePlanNow(id, skip) {
 // ═══════════════════════════ ALERTS ═══════════════════════════
 // Once per month each: 80% and 100% of the month, and of any category limit
 function checkAlerts() {
-  const b = loadBudget(), k = calc(b);
-  if (!k.plan) return;
-  b.alerted = b.alerted || {};
-  const seen = b.alerted[k.ym] = b.alerted[k.ym] || {};
-  const say = [];
-  const pct = (k.spent + k.lent) / Math.max(1, k.plan.spendable);
-  if (pct >= 1 && !seen.m100) { seen.m100 = seen.m80 = 1; say.push(`You've used all of this month's money`); }
-  else if (pct >= .8 && !seen.m80) { seen.m80 = 1; say.push(`80% of this month's money is gone · ${money(k.left)} left`); }
-  Object.entries(b.limits || {}).forEach(([cat, lim]) => {
-    if (!(lim > 0)) return;
-    const used = k.monthExp.filter(e => e.cat === cat).reduce((s, e) => s + e.amt, 0), c = catOf(cat);
-    if (used >= lim && !seen['c100' + cat]) { seen['c100' + cat] = seen['c80' + cat] = 1; say.push(`${c.icon} ${c.label} is over its ${money(lim)} limit`); }
-    else if (used >= lim * .8 && !seen['c80' + cat]) { seen['c80' + cat] = 1; say.push(`${c.icon} ${c.label}: ${money(used)} of ${money(lim)} used`); }
-  });
+  const b = loadBudget(), say = window.BudgetCore.dueAlerts(b, catOf);
   if (!say.length) return;
   saveBudget(b);
   setTimeout(() => say.forEach((m, i) => setTimeout(() => showToast('⚠️ ' + m, null, 4000), i * 600)), 900);
@@ -1490,31 +1320,9 @@ function affordAnswer(v) {
   const out = document.getElementById('affordOut'), price = num(v);
   if (!out) return;
   if (!price) { out.innerHTML = ''; return; }
-  const b = loadBudget(), k = calc(b);
-  if (!k.plan) { out.innerHTML = `<p>Set this month's money on Today first, so there's something to check against.</p>`; return; }
-  const pool = savingsPool(b), days = k.daysLeft;
-  const perDay = x => money(Math.max(0, Math.floor(x)));
-  const savePerDay = k.plan.save / 30;
-  const saveDays = savePerDay > 0 ? Math.ceil(price / savePerDay) : null;
-  const goal = b.goals.filter(g => (g.saved || 0) < g.target).sort((a, c) => (a.date || '9999') < (c.date || '9999') ? -1 : 1)[0];
-  let verdict, cls, more = [];
-  if (price <= k.freeToday) {
-    verdict = 'Yes, it fits in today.'; cls = 'yes';
-    more.push(`You'd still have ${money(Math.floor(k.freeToday - price))} free today.`);
-  } else if (price <= k.freeMonth) {
-    verdict = 'Yes, but it eats into the rest of the month.'; cls = 'maybe';
-    const after = (k.freeMonth - price) / days;
-    more.push(`Your daily amount drops from ${perDay(k.freeMonth / days)} to ${perDay(after)} for the next ${days} day${days === 1 ? '' : 's'}.`);
-  } else if (pool.free >= price) {
-    verdict = 'Not from this month, but your savings could cover it.'; cls = 'maybe';
-    more.push(`You have ${money(pool.free)} of savings not in a goal.`);
-  } else {
-    verdict = 'Not right now.'; cls = 'no';
-    more.push(`It's ${money(Math.ceil(price - Math.max(0, k.freeMonth)))} more than you have left this month.`);
-  }
-  if (saveDays) more.push(`At your saving pace, that's about ${saveDays} day${saveDays === 1 ? '' : 's'} of saving.`);
-  if (goal && saveDays && cls !== 'yes') more.push(`Buying it could push ${escapeHtml(goal.emoji || '🎯')} ${escapeHtml(goal.name)} back by around ${saveDays} day${saveDays === 1 ? '' : 's'}.`);
-  out.innerHTML = `<div class="afford-verdict ${cls}">${verdict}</div>${more.map(m => `<p>${m}</p>`).join('')}`;
+  const a = window.BudgetCore.afford(loadBudget(), price, escapeHtml);
+  if (!a) { out.innerHTML = `<p>Set this month's money on Today first, so there's something to check against.</p>`; return; }
+  out.innerHTML = `<div class="afford-verdict ${a.cls}">${a.verdict}</div>${a.more.map(m => `<p>${m}</p>`).join('')}`;
 }
 
 // ═══════════════════════════ PASTE A PAYMENT SMS ═══════════════════════════
@@ -1790,6 +1598,7 @@ function renderToday(b, k) {
     </div>` : '';
 
   const loggedToday = new Set(b.expenses.filter(e => e.date === k.today && e.usualId).map(e => e.usualId));
+  againNow = againList(b);
   const usuals = `
     <div class="section-label"><span>⚡ Usuals · one tap</span></div>
     <div class="usuals">
@@ -1803,6 +1612,9 @@ function renderToday(b, k) {
         </button>`).join('')}
       <button class="usual add" onclick="editUsual(null)">＋ ${b.usuals.length ? 'Add' : 'Add a usual, e.g. lunch'}</button>
     </div>
+    ${againNow.length ? `<div class="again-box"><div class="hint" style="margin:10px 0 8px">Log again, from what you often type</div>
+    <div class="usuals">${againNow.map((x, i) => `
+        <button class="usual again" onclick="logAgain(${i})"><span>↻</span>${escapeHtml(x.name)} <span class="amt mono">${money(x.amt)}</span></button>`).join('')}</div></div>` : ''}
     ${b.usuals.length ? '<div class="hint">Tap to log. Long-press or right-click to edit. The ones you usually log around now come first.</div>' : ''}`;
 
   const planned = (b.plans || []).filter(p => !p.done).sort((a, c) => a.date < c.date ? -1 : 1);
@@ -2212,7 +2024,7 @@ function render() {
   if (k.plan) sub = `${money(k.left)} left · ${k.daysLeft} day${k.daysLeft === 1 ? '' : 's'} to go`;
   else sub = 'Set this month\'s money to start';
 
-  const view = tab === 'list' ? renderList(b, k) : tab === 'goals' ? renderGoals(b, k) : tab === 'insights' ? renderInsights(b, k)
+  const view = tab === 'list' ? renderList(b, k) : tab === 'goals' ? renderGoals(b, k) : tab === 'insights' ? (k.monthExp.length ? '<div style="margin:0 0 12px"><button type="button" data-why="Look at my spending this month against last month. Where is the money going, why, and what is the easiest thing to cut?" hidden>Where is my money going?</button></div>' : '') + renderInsights(b, k)
              : tab === 'history' ? renderHistory(b) : renderToday(b, k);
 
   // Keep typed-but-unsent text across re-renders (sync can redraw at any moment)
@@ -2220,7 +2032,10 @@ function render() {
   ['qaText', 'addInput', 'addPrice', 'addDate'].forEach(id => { const el = document.getElementById(id); if (el && el.value) keep[id] = el.value; });
   const focused = document.activeElement && document.activeElement.id;
 
+  const ravel = document.querySelector('#app .ravel-bar'), typing = ravel && ravel.shadowRoot.activeElement;
   document.getElementById('app').innerHTML = header(sub) + view;
+  if (window.placeMoneyBar) window.placeMoneyBar();
+  if (typing) typing.focus({ preventScroll: true });
 
   Object.entries(keep).forEach(([id, v]) => { const el = document.getElementById(id); if (el) el.value = v; });
   if (focused) {

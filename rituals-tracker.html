@@ -58,6 +58,9 @@ if ('serviceWorker' in navigator) {
 <script src="hub-demos.js?v=20260926a"></script>
 <script src="sync-config.js?v=20260926a"></script>
 <script src="sync-engine.js?v=20260926a"></script>
+<script src="class-day.js?v=20260926a"></script>
+<script src="agent-core.js?v=20260926a" defer></script>
+<script src="agent.js?v=20260926a" defer></script>
 <script src="push-client.js?v=20260926a"></script>
 <script src="zen-rules.js?v=20261225a"></script>
 
@@ -271,6 +274,12 @@ input, textarea, select { font: inherit; color: inherit; }
 .btn.primary { background: var(--rose); color: #2a1712; border-color: var(--rose); }
 .btn.primary:hover { background: #ecb6aa; color: #2a1712; }
 .btn.ghost { border-color: transparent; }
+.close-day { display: flex; align-items: center; gap: 8px; margin: 0 0 18px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--glass); }
+.close-day p { flex: 1; min-width: 0; margin: 0; font-size: 13px; }
+.close-day span { display: block; color: var(--ink-3); font-size: 12px; }
+.first3 { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+.first3 small { flex-basis: 100%; color: var(--ink-3); font-size: 12px; }
+.first3 em { margin-left: 6px; color: var(--ink-3); font-style: normal; }
 .btn.small { height: 30px; padding: 0 12px; font-size: 11.5px; }
 .btn.danger { color: var(--danger); border-color: rgba(224, 140, 134, 0.35); }
 .icon-btn { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line-2); display: grid; place-items: center;
@@ -1119,7 +1128,7 @@ function renderToday(v) {
   }
   var groups = {};
   slots.forEach(function (s) { var g = s.part ? s.part.id : 'any'; (groups[g] = groups[g] || []).push(s); });
-  var k = 0, html = head;
+  var k = 0, html = head + firstHTML(slots) + closeHTML(slots);
   PART_IDS.concat('any').forEach(function (g) {
     var list = groups[g]; if (!list) return;
     var p = list[0].part, ph = p ? phase(p, ui.day) : 'before', count = list.length + ' ritual' + (list.length > 1 ? 's' : '');
@@ -1136,6 +1145,27 @@ function renderToday(v) {
   v.innerHTML = html + weekStrip();
   var ta = v.querySelector('[data-note]');
   if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+}
+
+// Rituals whose part of the day is over and that were never answered.
+function leftOver(slots) {
+  return slots.filter(function (s) { return !resolved(s.e) && s.part && phase(s.part, ui.day) === 'past'; });
+}
+function closeHTML(slots) {
+  var n = leftOver(slots).length;
+  if (n < 2) return '';
+  return '<div class="close-day"><p><b>' + n + ' not marked</b><span>' + (ui.day === today() ? 'from earlier today' : 'on this day') + '</span></p>' +
+    '<button class="btn small" data-act="close-done">I did them</button><button class="btn small ghost" data-act="close-miss">Not done</button></div>';
+}
+// With a long list open, the three longest runs come first, because a miss costs them most.
+function firstHTML(slots) {
+  if (ui.day !== today()) return '';
+  var open = slots.filter(function (s) { return !resolved(s.e) && s.part && phase(s.part, ui.day) === 'live'; });
+  if (open.length < 5) return '';
+  var top = open.map(function (s) { return { s: s, n: streak(s.r) }; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 3);
+  return '<div class="first3"><small>' + open.length + ' open now. Start with these</small>' + top.map(function (x) {
+    return '<button class="chip" data-act="show-slot" data-to="' + esc(x.s.r.id + '|' + x.s.i) + '">' + x.s.r.emoji + ' ' + esc(x.s.r.name) + (x.n > 1 ? '<em>' + x.n + ' days running</em>' : '') + '</button>';
+  }).join('') + '</div>';
 }
 
 function emptyHTML() {
@@ -1234,7 +1264,7 @@ document.addEventListener('focusout', function (ev) {
 function renderStats(v) {
   var t = today(), monthStart = t.slice(0, 8) + '01', wkStart = add(t, -((parse(t).getDay() + 6) % 7));
   var rs = S.routines;
-  var html = '<div class="page-head"><div><div class="eyebrow">How it\'s going</div><h2>Insights</h2></div></div>';
+  var html = '<div class="page-head"><div><div class="eyebrow">How it\'s going</div><h2>Insights</h2></div>' + (rs.length ? '<button type="button" data-why="Look at my rituals over the last weeks. Which do I miss, why might that be, and what should I change so the list fits my day?" hidden>What should I change?</button>' : '') + '</div>';
   if (!rs.length) { v.innerHTML = html + emptyHTML(); return; }
   var wkDue = 0, wkDone = 0, monthKept = 0;
   rs.forEach(function (r) {
@@ -1331,6 +1361,20 @@ document.addEventListener('click', function (ev) {
   var a = ev.target.closest('[data-act]'); if (!a) return;
   var act = a.dataset.act, s = findSlot(a);
 
+  if (act === 'close-done' || act === 'close-miss') {
+    var doneAll = act === 'close-done', closeOn = ui.day, was = leftOver(slotsOn(closeOn)).map(function (x) { return { r: x.r, i: x.i, items: x.e && x.e.items || null }; });
+    // No time is kept, because the tick came later than the ritual.
+    was.forEach(function (x) { setEntry(closeOn, x.r, x.i, { s: doneAll ? 'done' : 'miss', items: doneAll ? null : x.items }); });
+    render();
+    toast(was.length + (doneAll ? ' kept' : ' not done'), function () { was.forEach(function (x) { setEntry(closeOn, x.r, x.i, { s: null, items: x.items }); }); render(); });
+    return;
+  }
+  if (act === 'show-slot') {
+    var to = document.querySelector('.slot[data-key="' + CSS.escape(a.dataset.to) + '"]');
+    if (to) { to.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); to.querySelector('.check').focus({ preventScroll: true }); }
+    return;
+  }
+
   if (act === 'toggle' && s) {
     var e = entry(ui.day, s.r, s.i);
     var nowDone = !(e && e.s === 'done');
@@ -1414,6 +1458,7 @@ function openSheet(r, tpl) {
   var f = JSON.parse(JSON.stringify(base));
   f.schedule = Object.assign({ type: 'days', days: [0,1,2,3,4,5,6], every: 2, start: today() }, f.schedule || {});
   f.checklist = f.checklist || []; f.times = f.times || [];
+  var picked = false;
 
   var scrim = document.createElement('div');
   scrim.className = 'scrim';
@@ -1453,7 +1498,14 @@ function openSheet(r, tpl) {
       '<div class="sheet-foot">' + (isNew ? '<span></span>' : '<button type="button" class="btn danger small" data-del>Delete</button>') +
         '<div style="display:flex;gap:8px"><button type="button" class="btn ghost" data-cancel>Cancel</button><button type="button" class="btn primary" data-save>' + (isNew ? 'Add ritual' : 'Save') + '</button></div></div>';
     var name = sh.querySelector('#f-name');
-    name.addEventListener('input', function () { f.name = name.value; sh.querySelector('#e-name').textContent = ''; });
+    name.addEventListener('input', function () {
+      f.name = name.value; sh.querySelector('#e-name').textContent = '';
+
+      // A new ritual takes the symbol its name suggests, until one is chosen by hand.
+      if (!isNew || tpl || picked) return;
+      f.emoji = window.ritualIcon && window.ritualIcon(f.name) || '🧴';
+      sh.querySelectorAll('[data-emoji]').forEach(function (b) { b.classList.toggle('on', b.dataset.emoji === f.emoji); });
+    });
     var item = sh.querySelector('#f-item');
     item.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' && item.value.trim()) { e.preventDefault(); f.checklist.push(item.value.trim()); draw(); sh.querySelector('#f-item').focus(); }
@@ -1468,7 +1520,7 @@ function openSheet(r, tpl) {
   sh.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     var d = b.dataset;
-    if (d.emoji) { f.emoji = d.emoji; draw(); }
+    if (d.emoji) { picked = true; f.emoji = d.emoji; draw(); }
     else if (d.color) { f.color = d.color; draw(); }
     else if (d.cat) { f.category = d.cat; draw(); }
     else if (d.part) {
@@ -1487,6 +1539,7 @@ function openSheet(r, tpl) {
     else if (d.cancel !== undefined) closeSheet();
     else if (d.del !== undefined) {
       var idx = S.routines.findIndex(function (x) { return x.id === r.id; });
+      if (idx < 0) { closeSheet(); render(); return; }
       var removed = S.routines.splice(idx, 1)[0]; save(); closeSheet(); render();
       toast('Deleted ' + removed.name, function () { S.routines.splice(idx, 0, removed); save(); render(); });
     }
@@ -1497,6 +1550,8 @@ function openSheet(r, tpl) {
       if (f.schedule.type === 'days' && !f.schedule.days.length) { sh.querySelector('#e-days').textContent = 'Pick at least one day.'; ok = false; }
       if (!ok) return;
       f.times = PART_IDS.filter(function (id) { return f.times.indexOf(id) !== -1; });
+      // Another tab, device or the assistant can reload S while the sheet is open.
+      if (!isNew) r = S.routines.find(function (x) { return x.id === r.id; }) || (S.routines.push(r), r);
       // Keep past ticks on the window they belong to if the set of windows changed.
       if (!isNew && JSON.stringify(r.times || []) !== JSON.stringify(f.times)) remapLog(S.log, r, r.times || [], f.times);
       var clean = { name: f.name, emoji: f.emoji, color: f.color, category: f.category, times: f.times,

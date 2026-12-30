@@ -67,6 +67,9 @@ if ('serviceWorker' in navigator) {
 <script src="hub-demos.js?v=20260926a"></script>
 <script src="sync-config.js?v=20260926a"></script>
 <script src="sync-engine.js?v=20260926a"></script>
+<script src="class-day.js?v=20260926a"></script>
+<script src="agent-core.js?v=20260926a" defer></script>
+<script src="agent.js?v=20260926a" defer></script>
 <script src="push-client.js?v=20260926a"></script>
 <script src="zen-rules.js?v=20261225a"></script>
 
@@ -1406,6 +1409,14 @@ function calcTotal(data) {
   return Object.values(data.days).filter(Boolean).length;
 }
 
+// The run that ended last, for the way back after a missed day.
+function calcLastRun(data) {
+  const days = Object.keys(data.days).filter(k => data.days[k]).sort();
+  let run = days.length ? 1 : 0;
+  for (let i = days.length - 1; i > 0 && Math.round((new Date(days[i]) - new Date(days[i - 1])) / 86400000) === 1; i--) run++;
+  return run;
+}
+
 function calcBestStreak(data) {
   const sorted = Object.keys(data.days).filter(k => data.days[k]).sort();
   if (!sorted.length) return 0;
@@ -1581,7 +1592,8 @@ function render() {
   const todayDone = !!data.days[todayStr()];
   const todaySkipped = !!data.skipped[todayStr()];
   const week = getWeekData(data);
-  const milestones = getMilestones(streak, total);
+  const milestones = getMilestones(Math.max(streak, best), total);
+  const lastRun = streak ? 0 : calcLastRun(data);
   const quote = getQuote();
   const journal = data.journal[todayStr()] || '';
 
@@ -1677,8 +1689,8 @@ function render() {
       <div class="streak-left">
         <div class="streak-flame">${streak > 0 ? '🔥' : h.zeroFlame}</div>
         <div class="streak-info">
-          <h2>${streak > 0 ? `<em>${streak}</em> day${streak > 1 ? 's' : ''} ${h.streakUnit}` : 'Start your journey today'}</h2>
-          <p>${todayDone ? h.doneStatusMsg : todaySkipped ? h.skipStatusMsg : h.awaitMsg}</p>
+          <h2>${streak > 0 ? `<em>${streak}</em> day${streak > 1 ? 's' : ''} ${h.streakUnit}` : lastRun ? 'Pick it back up' : 'Start your journey today'}</h2>
+          <p>${todayDone ? h.doneStatusMsg : todaySkipped ? h.skipStatusMsg : lastRun ? `Last run ${lastRun} day${lastRun > 1 ? 's' : ''}, best ${best}. Your badges stay.` : h.awaitMsg}</p>
         </div>
       </div>
       <div class="streak-right">
@@ -1719,6 +1731,7 @@ function render() {
       <div class="side-panel">
         <div class="card" id="zen-card-rhythm">
           <div class="card-title">This Week's Rhythm</div>
+          <div style="margin:0 0 12px"><button type="button" data-why="Look at the last weeks of my habit and sleep. When do I slip, is there a pattern with my study days, and what small thing could help?" hidden>When do I slip?</button></div>
           <div class="rhythm-row">
             ${week.map(w => `
               <div class="rhythm-bar">
@@ -1873,7 +1886,7 @@ function dayAction(key, action) {
     delete data.days[key];
     data.skipped[key] = true;
     saveData(data);
-    fireWarning(calcStreak(data));
+    if (key === todayStr()) fireWarning(calcStreak(data));
   } else if (action === 'clear') {
     delete data.days[key];
     delete data.skipped[key];

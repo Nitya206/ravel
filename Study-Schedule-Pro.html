@@ -489,8 +489,11 @@ if ('serviceWorker' in navigator) {
 </script>
 <script src="sync-config.js?v=20260926a"></script>
 <script src="sync-engine.js?v=20260926a"></script>
+<script src="class-day.js?v=20260926a"></script>
+<script src="agent-core.js?v=20260926a" defer></script>
+<script src="agent.js?v=20260926a" defer></script>
 <script src="push-client.js?v=20260926a"></script>
-<script src="budget-core.js?v=20260926a"></script>
+<script src="budget-core.js?v=20261231a"></script>
 <script src="day-parts.js?v=20260926a"></script>
 
     
@@ -18771,6 +18774,13 @@ body:is(.reduce-motion,.reduced-motion) [data-feature] input.f11-switch::after{t
 .f03-value.faint{color:var(--muted)!important}
 .f03-value[data-act]:hover,.f03-time:hover span{text-decoration:underline dotted;text-underline-offset:4px}
 .f03-row .fx-meta{align-items:center;margin-top:2px!important}
+/* A task from another app carries that app's logo, colour and name. */
+.f03-app{position:relative;display:inline-flex;align-items:center;gap:5px;margin:0!important;padding:1px 8px 1px 2px!important;min-width:0!important;min-height:0!important;height:auto!important;border:1px solid color-mix(in srgb,var(--app) 60%,transparent)!important;border-radius:8px!important;background:color-mix(in srgb,var(--app) 16%,transparent)!important;box-shadow:none!important;color:var(--ink)!important;font:600 calc(12.5px*var(--fs,1))/1.4 inherit;font-family:inherit!important}
+.f03-app svg{width:16px;height:16px;box-sizing:border-box;padding:2px;border-radius:5px;background:var(--app);fill:none;stroke:#0b0f18;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+button.f03-app{cursor:pointer}
+button.f03-app::after{content:'';position:absolute;inset:-9px -4px}
+.f03-from .f03-app{margin-right:6px!important}
+.f03-smart{margin-top:3px!important;color:var(--muted);font-size:calc(13px*var(--fs,1));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .f03-pick{padding:0 10px!important;min-height:28px!important;border:1px dashed var(--warm)!important;border-radius:14px!important;color:var(--warm)!important;font-size:calc(13px*var(--fs,1))!important}
 .f03-tags,.f03-reasons{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:5px!important}
 /* Reasons are .fx-chip.auto. Long ones stay on one line; the full text opens in the reason popover. */
@@ -19176,6 +19186,13 @@ body:is(.reduce-motion,.reduced-motion) :is(.f05-topics,.f05-notice,.f05-bump){a
 /* A strip of day chips puts its label on its own line, so the chips flow from the left edge. */
 .f06-strip:has(.f06-chip)>span:first-child{flex-basis:100%}
 .f06-strip .fx-input{width:auto!important}
+.f06-strip.f06-over{margin-bottom:14px!important}
+.f06-sem{display:grid;gap:12px}
+.f06-sem .fx-row{padding-block:0!important}
+[data-key=past] summary{cursor:pointer}
+[data-key=past] summary .fx-meta{display:inline-block;white-space:nowrap}
+[data-key=past] .fx-row{flex-wrap:wrap}
+[data-key=past] details{flex:1 1 220px;min-width:0}
 .f06-chip b{color:var(--warm);font-weight:560}
 .f06-strip .f06-chip{--chip-bg:var(--panel)}
 .f06-courses .f06-choice{margin:12px 0 0!important}
@@ -19704,8 +19721,10 @@ body:is(.reduce-motion,.reduced-motion) .f10-item::before,body:is(.reduce-motion
 #v8Today .f01-hero h3 button{display:inline!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;background:none!important;color:inherit!important;font:inherit!important;letter-spacing:inherit!important;text-align:left;cursor:pointer;box-shadow:none!important}
 #v8Today .f01-hero h3 button:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
 .f01-about{max-width:66%;margin:0!important;font-size:calc(17px*var(--fs,1))!important;color:var(--ink)!important}
-.f01-chips{display:flex;flex-wrap:wrap;gap:8px!important;max-width:70%}
+.f01-chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px!important;max-width:70%}
 /* The space above and below the text shows only once a chip wraps. */
+/* The app tag is the same pill as the chips beside it. */
+#v8Today .f01-chips .f03-app{min-height:30px!important;padding:0 12px 0 7px!important;border-radius:999px!important;font-size:calc(13px*var(--fs,1))}
 #v8Today .f01-chips .fx-chip{--chip-bg:color-mix(in srgb,var(--panel) 82%,transparent);padding:6px 12px!important;text-align:left}
 .f01-booked{display:flex!important;flex-wrap:wrap;align-items:center;gap:6px 10px!important;margin:0!important;font-size:calc(14px*var(--fs,1))!important;color:var(--ink)!important}
 .f01-hero :is(.f01-main,.f01-lead){display:grid;justify-items:start;gap:12px!important}
@@ -19761,6 +19780,7 @@ body:is(.reduce-motion,.reduced-motion) .f10-item::before,body:is(.reduce-motion
 
 .f01-pair{display:grid;grid-template-columns:minmax(0,2fr) minmax(330px,1fr);gap:18px!important;min-width:0}
 .f01-pair.even{grid-template-columns:repeat(2,minmax(0,1fr))}
+
 .f01-line{position:relative;display:grid;gap:4px!important;margin-top:6px!important;padding:10px 0 6px!important}
 .f01-line>div{position:relative;height:30px;border-radius:8px;background:var(--well);overflow:hidden}
 .f01-line>.did{height:10px;border-radius:5px}
@@ -27358,12 +27378,16 @@ function renderTodos() {}
             });
         }
 
+        function systemNote(title, options) {
+            try { new Notification(title, options); } catch (_) { navigator.serviceWorker?.ready.then(r => r.showNotification(title, options)).catch(() => {}); }
+        }
+
         function sendNotification(title, body, type = 'info', tag = null) {
             if (!notificationsEnabled) return;
             
             // Browser notification
             if ('Notification' in window && Notification.permission === 'granted') {
-                new Notification('Study · '+title, {
+                systemNote('Study · '+title, {
                     body: body,
                     icon: '🎯',
                     badge: '📚',
@@ -34459,7 +34483,9 @@ function revert(before,after,now,derived=false,field=''){
  return CLASH
 }
 const untracked=key=>key.startsWith('v8_last_')||key==='activeTimer'
-const snapshot=()=>Object.fromEntries(studyKeys.filter(k=>!untracked(k)).map(k=>[k,localStorage.getItem(k)]))
+// Hidden parts belong to the whole Hub, so they stay out of studyKeys and its backups.
+const HUB_PARTS='hub_parts_v1'
+const snapshot=()=>Object.fromEntries([...studyKeys.filter(k=>!untracked(k)),HUB_PARTS].map(k=>[k,localStorage.getItem(k)]))
 const history=[]
 let running=0,held=null
 const plainToast=window.showToast
@@ -34486,7 +34512,14 @@ function undoEntry(entry){
   next[key]=value===undefined?null:typeof value==='string'?value:JSON.stringify(value)
  }
  const run0=entry.keys.includes(LEDGER)?bestRun():0
- try{S.quietly(()=>studyBackup.apply(next))}
+ try{S.quietly(()=>{
+  studyBackup.apply(next)
+
+  // apply() writes Study's own keys only.
+  if(!(HUB_PARTS in next))return
+  if(next[HUB_PARTS]===null)localStorage.removeItem(HUB_PARTS)
+  else localStorage.setItem(HUB_PARTS,/** @type {string} */(next[HUB_PARTS]))
+ })}
  catch{plainToast('Could not undo. Check available storage.','error');return false}
  if(entry.also)try{entry.also()}catch(error){console.warn('[Study] linked undo failed',error)}
  const i=history.indexOf(entry)
@@ -34543,6 +34576,12 @@ S.undo={
   const bad=stopped()
   if(bad.size){takeBack(before,bad);return notSaved()}
   return{...finish(label,before,options),result}
+ },
+ // Takes back a change saved before this page opened. Returns the changes that belong to other apps, or null when it could not.
+ adopt(label,changes){
+  const mine=changes.filter(([k])=>k===HUB_PARTS||studyKeys.includes(k)&&!untracked(k)),pick=side=>Object.fromEntries(mine.map(([k,x])=>[k,x[side]]))
+  if(mine.length&&!undoEntry({label,keys:mine.map(x=>x[0]),before:pick('before'),after:pick('after'),at:Date.now(),notice:''}))return null
+  return changes.filter(x=>!mine.includes(x))
  },
  // A step that a function takes back, such as a restore point after a reload. message shows the notice with Undo.
  add(label,fn,message=''){
@@ -40281,9 +40320,11 @@ function draw(ahead){
  if(!onScreen()&&ahead!==true){st.dirty=true;return}
  st.dirty=false;st.minute=ui.minute()
  const days=weekDays(st.date),loads=days.map(P.load),study=loads.reduce((n,x)=>n+x.sum,0),shared=loads.reduce((n,x)=>n+x.overlap,0),n=days.reduce((n,d)=>n+P.on(d).blocks.filter(b=>isClass(b)&&P.busy(b)).length,0)
+ const typing=aiBar?.shadowRoot.activeElement
  const ok=K.draw(host,K.head('Schedule',{sub:n||study?ui.plural(n,'class','classes')+' and '+dur(study)+' of study blocks '+inWeekText()+(shared?', '+dur(shared)+' overlaps':''):'Build your week once. It repeats until you change it.',actionsHtml:K.button('Plan my week',{kind:'primary',iconName:'sparkle',attrs:{'data-do':'plan',disabled:weekOver()}})+K.button('Copy day',{attrs:{'data-do':'copy'}})+'<button type="button" class="fx-btn quiet f02-tools" data-do="tools" aria-haspopup="menu"><span>Tools</span>'+K.icon('chevron-down')+'</button>'})+notices()+strip()+
   '<div class="f02-main"><div class="f02-day">'+entry()+'<section class="fx-panel f02-dayPanel" aria-label="Day">'+dayHead()+(st.view==='hours'?grid():agenda())+(!P.term.current()&&S.replaced.has('F11')&&P.hasTimetable()?'<p class="fx-note f02-term">Classes repeat with no end date. '+K.button('Add term dates',{small:true,kind:'quiet',attrs:{'data-do':'term'}})+'</p>':'')+'</section></div><aside>'+planPanel()+balance()+'</aside></div>')
  if(!ok)return
+ placeBar(typing)
  // The options stay tied to their button, so the same button goes back into the new row.
  const button=pop&&host.querySelector('[data-pop="'+CSS.escape(pop.ref)+'"]')
  if(button&&button!==pop.anchor&&pop.anchor.matches('[data-pop]')){pop.anchor.setAttribute('aria-label',button.getAttribute('aria-label'));button.replaceWith(pop.anchor)}
@@ -40527,7 +40568,7 @@ function reminderPlan(date=today()){
   const ahead=on.filter(x=>x[1]<=start),one=rest&&on.find(x=>x[2]==='notifyBreaks')||ahead.reduce((a,x)=>!a||x[1]<a[1]?x:a,null)
   for(const[,at,source,title,body,tone,haptic]of settings.blockAlerts==='all'?on:one?[one]:[]){
    const k=b.date+'~'+b.id+'|'+at;if(at<0||at>=1440||taken.has(k))continue
-   taken.add(k);out.push({date,min:at,at:P.clock(at),title,body,tone,haptic,source,block:b.date+'~'+b.id})
+   taken.add(k);out.push({date,min:at,at:P.clock(at),title,body,tone,haptic,source,kind:kind(b),block:b.date+'~'+b.id})
   }
  }
  return out.sort((a,b)=>a.min-b.min)
@@ -40539,7 +40580,11 @@ function remind(){
  const date=today(),m=now()
  for(const x of reminderPlan(date).filter(x=>x.min===m)){
   const k=date+'|'+m+'|'+x.block;if(sent.has(k))continue
-  sent.add(k);sendNotification(x.title,x.body,x.tone,'study-'+k);if(x.haptic)hapticFeedback(x.haptic)
+  sent.add(k)
+  // The server already alerts this device about classes and exams, so here only the page says it.
+  if((x.kind==='class'||x.kind==='exam')&&window.TrackersPush?.sends?.('classes')){showToast(x.title+': '+x.body,x.tone);if(settings.notifySounds)playNotificationSound()}
+  else sendNotification(x.title,x.body,x.tone,'study-'+k)
+  if(x.haptic)hapticFeedback(x.haptic)
  }
  if(sent.size>200)for(const k of [...sent].slice(0,100))sent.delete(k)
 }
@@ -40583,7 +40628,63 @@ Object.assign(window,{
  },
  updateScheduleAccuracyDisplay(){const el=document.getElementById('scheduleAccuracyDisplay');if(el)el.textContent=getScheduleAccuracyPercent()+'% of blocks followed'}
 })
-S.schedule={calendar,reminderPlan,plan:makePlan,open:(date,action)=>S.open({feature:'schedule',date,action})}
+
+// ---------- Drafts from the AI ----------
+
+// Each position in a weekday can carry an older weekly time change, which a new time replaces.
+function retime(w,id){
+ const k=key(w)+'-'+P.weekly(w).findIndex(b=>b.id===id)
+ if(adjustments[k]){delete adjustments[k];saveScheduleState()}
+}
+const put=(target,block)=>{const r=P.saveBlock(target,block);if(!r.ok)throw new Error(r.problem||'This class could not be saved');return r.block}
+const subjectOfBlock=b=>{const x=S.subjects.byCode(b.activity);return x&&x.id!=='s-other'?{...b,subjectId:x.id}:b}
+/** A confirmed timetable photo. The caller holds the one undo. */
+function importWeek({subjects=[],restore=[],days=[]}){
+ for(const x of subjects){const r=S.subjects.add(x);if(!r.ok)throw new Error(r.problem||x.code+' could not be added')}
+ for(const id of restore)S.subjects.update(id,{archived:false})
+ for(const d of days){
+  for(const id of d.drop)P.removeBlock({weekday:d.w,id})
+  forget(d.drop)
+  for(const{id,fields}of d.update){
+   const old=P.weekly(d.w).find(b=>b.id===id);if(!old)continue
+   if(old.time!==fields.time)retime(d.w,id)
+   put({weekday:d.w},{...old,...fields})
+  }
+  for(const b of d.add)put({weekday:d.w},subjectOfBlock({...b,kind:'class',type:'class',adjustable:true,skippable:true,since:today()}))
+ }
+ queue()
+}
+/** Confirmed changes to single classes, weekly or for one date. */
+function changeClasses(ops){
+ // Every block is read before the first write, so a swap sees both as they were.
+ const slots=new Map(ops.filter(o=>o.w!=null).map(o=>[o,structuredClone(P.weekly(o.w).find(b=>b.id===o.id))]))
+ const shown=new Map(ops.filter(o=>o.date&&o.id).map(o=>[o,P.block(o.date,o.id)]))
+ for(const o of ops){
+  if(o.w!=null){
+   const old=slots.get(o);if(!old)throw new Error('That class is gone')
+   if(o.op==='remove'){P.removeBlock({weekday:o.w,id:o.id});forget([o.id]);continue}
+   if(o.time&&o.time!==old.time)retime(o.w,o.id)
+   const moves=o.toW!=null&&o.toW!==o.w
+   if(moves)P.removeBlock({weekday:o.w,id:o.id})
+   put({weekday:moves?o.toW:o.w},{...old,...(o.time&&{time:o.time}),...(o.room!==undefined&&{room:o.room}),...(moves&&{since:today()})})
+  }else if(o.op==='shift')P.change(o.date,o.id,{shift:o.time})
+  else if(o.op==='skip')P.change(o.date,o.id,{skip:o.reason})
+  else{
+   const from=o.id?shown.get(o):null
+   if(o.id){if(!from)throw new Error('That class is gone');P.change(o.date,o.id,{skip:'skip'})}
+   put({date:o.to},subjectOfBlock({kind:'class',type:'class',classType:from?.classType,subjectId:from?.subjectId,activity:from?.activity,title:from?.title,room:from?.room,time:from?.time,...o.fields,adjustable:true,skippable:true}))
+  }
+ }
+ queue()
+}
+// The AI bar sits under the heading and goes back there after each redraw.
+let aiBar=null
+function placeBar(typing){
+ if(!aiBar||!host.firstElementChild)return
+ if(!aiBar.isConnected){host.firstElementChild.after(aiBar);typing?.focus({preventScroll:true})}
+}
+const mountBar=bar=>{aiBar=bar;bar.style.margin='0 0 14px';placeBar()}
+S.schedule={importWeek,changeClasses,mountBar,calendar,reminderPlan,plan:makePlan,open:(date,action)=>S.open({feature:'schedule',date,action})}
 
 // Print shows the whole week as a plain list.
 const sheet=document.createElement('div');sheet.className='f02-print';sheet.setAttribute('aria-hidden','true');host.after(sheet)
@@ -40718,7 +40819,7 @@ function advance(l,now){
   if(now<end)break
   const next=l.plan[s.p+1]
   s.end=end
-  if(next)push(l,next.step,end,s.p+1)
+  if(next)push(l,next.step,end,s.p+1,next.refs)
   else l.state='ended'
   moved={at:end,from:s.step,to:next?.step||null}
  }
@@ -40952,7 +41053,7 @@ function skip(){
   const s=tail(l),next=l.plan[s.p+1]
   if(l.state==='ended'||!next)return false
   s.end=now;l.skipped=true
-  push(l,l.state==='paused'?'pause':next.step,now,s.p+1)
+  push(l,l.state==='paused'?'pause':next.step,now,s.p+1,next.refs)
  },{message:'Step skipped'}),now=live()
  if(done&&now&&onScreen())sayStep(stepWords(now.plan[tail(now).p]))
  return done
@@ -41302,6 +41403,7 @@ function convert(){
 let booted=false,syncing=false
 function boot(){booted=true;convert();sync();render()}
 function sync(){
+ window.TrackersPush?.timerChanged?.()
  if(!booted||syncing)return
  syncing=true
  try{project()}catch(error){console.warn('[Study] older timer fields not updated',error)}finally{syncing=false}
@@ -41385,7 +41487,7 @@ function signal(l,moved){
  if(!fresh)return
  try{playTimerSound()}catch{}
  hapticFeedback('success')
- if('Notification'in window&&Notification.permission==='granted')try{new Notification((/^Study\b/.test(text)?'':'Study · ')+text,{body:quick(l)?'Ready when you are':plainTitle(l),tag:l.id})}catch{}
+ if('Notification'in window&&Notification.permission==='granted')try{new Notification((/^Study\b/.test(text)?'':'Study · ')+text,{body:quick(l)?'Ready when you are':plainTitle(l),tag:'timer'})}catch{}
  if(!onScreen()){if(moved.to)showToast(text,'info')}
  else if(moved.to||!quick(l))sayStep(moved.to?stepWords(l.plan[tail(l).p]):text)
 }
@@ -44136,15 +44238,44 @@ function openTry(e){
  return false
 }
 // The need for the end paper an exam stands for. Any other exam gives null.
+// The mark for the grade a person aims at. Grades are relative, so it stays an estimate.
+function aimText(hit,paper){
+ const aim=model().plan.aims[hit.course.id];if(!aim||R.step(aim)<=R.step('D'))return''
+ const n=R.need(hit.course,hit.kind==='attempt'?hit.attempt:null,paper,aim,cuts(),marksState.rules)
+ return n.status==='needed'?', about '+needMarks(n)+' for your '+aim+' aim':n.status==='secured'?', your '+aim+' aim is met':n.status==='blocked'?'':', '+aim+' looks out of reach'
+}
 function needFor(examId,target='D'){
+ const plain=arguments.length<2
  const e=S.record('exam',examId),hit=e&&linkOf(e);if(!hit)return null
  const paper=hit.kind==='attempt'?paperOf(e,hit.course):R.roleIn(hit.part);if(!ROLE_ORDER.includes(paper))return null
  const need=R.need(hit.course,hit.kind==='attempt'?hit.attempt:null,paper,target,cuts(),marksState.rules)
  if(['no-paper','entered'].includes(need.status))return null
  const n={paper,...need}
- return{need,text:paperName(paper)+' '+needMarks(n)+' '+(target==='D'?'to pass':'for '+target)+' · '+ruleText(n)+(need.assumes.length?' · assumes '+need.assumes.join(', '):''),courseId:hit.course.id,...(hit.kind==='attempt'?{attemptId:hit.id}:{componentId:hit.id})}
+ return{need,text:paperName(paper)+' '+needMarks(n)+' '+(target==='D'?'to pass':'for '+target)+(plain&&['needed','secured'].includes(need.status)?aimText(hit,paper):'')+' · '+ruleText(n)+(need.assumes.length?' · assumes '+need.assumes.join(', '):''),courseId:hit.course.id,...(hit.kind==='attempt'?{attemptId:hit.id}:{componentId:hit.id})}
 }
-S.marks={needFor,openEntry,triesFor,openAttendanceTable,suggestAttendance,link:linkExam,linkFor:id=>{const e=S.record('exam',id),h=e&&linkOf(e);return h?{kind:h.kind,id:h.id,courseId:h.course.id,linkId:h.linkId,...(h.kind==='attempt'&&{role:paperOf(e,h.course),name:tryNames(resultOf(h.course))[h.id]})}:null},
+// One mark typed for a component, or for a paper of a retake attempt.
+const setScore=(key,scored,total)=>saveScore(key,total?scored+'/'+total:String(scored))
+// A result sheet. Grades are actual, the old grade stays in the history, and missing courses are made.
+function setGrades(termId,termName,rows){
+ return change('Results for '+termName,s=>{
+  let term=termOf(termId)
+  if(!term){term=newTerm(termName);s.semesters.push(term)}
+  for(const r of rows){
+   let c=term.subjects.find(c=>code(c.name).toUpperCase()===r.code)
+   if(!c){
+    const own=S.subjects.byCode(r.code)
+    c=newCourse({name:r.code+(r.name||own?.name?': '+(r.name||own.name):''),credits:r.credits??own?.credits,subjectId:own?.id})
+    term.subjects.push(c)
+   }
+   if(r.credits!=null)c.credits=r.credits
+   if(r.grade&&r.grade!==c.grade){
+    if(c.grade)c.gradeHistory=[...(c.gradeHistory||[]),{id:S.uid('gh-'),grade:c.grade,at:Date.now()}]
+    c.grade=r.grade
+   }
+  }
+ })
+}
+S.marks={removeCourse,setScore,setGrades,needFor,openEntry,triesFor,openAttendanceTable,suggestAttendance,link:linkExam,linkFor:id=>{const e=S.record('exam',id),h=e&&linkOf(e);return h?{kind:h.kind,id:h.id,courseId:h.course.id,linkId:h.linkId,...(h.kind==='attempt'&&{role:paperOf(e,h.course),name:tryNames(resultOf(h.course))[h.id]})}:null},
  aimFor:id=>{const e=S.record('exam',id),h=e&&linkOf(e);return h?model().plan.aims[h.course.id]||null:null},
  // With a course or subject id: its grade, stage and the attempt it can take. Without one: the current term.
  standing(id){
@@ -45378,7 +45509,28 @@ for(const[key,label,fn]of[[' ','Show answer',flip],['1','Again',()=>rate(1)],['2
 
 const api=/** @type {any} */(window)
 // Every view that counts due cards uses this rule. due returns the cards, and count their number.
-S.cards={isDue,due:(now=Date.now())=>entries().filter(e=>isDue(e.card,now)),count:(now=Date.now())=>S.cards.due(now).length}
+const front=t=>String(t).trim().replace(/\s+/g,' ').toLowerCase()
+// Blank cards and questions the deck already has are left out.
+function fresh(code,rows){
+ const seen=new Set(Object.values(srs()[code]||{}).map(c=>front(c.front||'')))
+ return rows.map(([a,b])=>[String(a||'').trim(),String(b||'').trim()]).filter(([a,b])=>a&&b&&!seen.has(front(a))&&!!seen.add(front(a)))
+}
+function addMany(code,rows){
+ const list=fresh(code,rows)
+ return list.length?{...addCards(code,list),count:list.length}:{ok:false,problem:'Those cards are already in '+code,count:0}
+}
+// A hard card makes way for simpler ones. It is suspended, so its history stays.
+function split(id,rows){
+ const hit=find(String(id));if(!hit)return{ok:false,problem:'That card is gone'}
+ const list=fresh(hit.code,rows)
+ if(!list.length)return{ok:false,problem:'The simpler cards are already in the deck'}
+ return{...change(nameOf(hit.card)+' split into '+plural(list.length,'card'),()=>{
+  for(const[a,b]of list)insert(hit.code,a,b)
+  suspend(hit.card,true)
+  fitAll(srs())
+ }),count:list.length}
+}
+S.cards={addMany,split,remove:removeCards,move:moveCards,pause:(ids,on)=>each(ids,n=>n+(on?' paused':' resumed'),c=>suspend(c,on)),isDue,due:(now=Date.now())=>entries().filter(e=>isDue(e.card,now)),count:(now=Date.now())=>S.cards.due(now).length}
 api.f08={
  model,memory,classic,parseList,
  render:queueDraw,
@@ -47297,6 +47449,31 @@ window.editDeskGoal=()=>goalPopover(document.activeElement)
 
 // The first-run card for other pages.
 S.setup={
+ // Shows or hides one section. False means its tab would be left empty.
+ section(id,on){
+  const tab=Object.keys(SECTIONS).find(k=>SECTIONS[k].includes(id));if(!tab)return false
+  showSection(tab,id,on)
+  return navState()[tab].find(x=>x.id===id).off===!on
+ },
+ // Changes made from outside this page, such as by Ravel. Each one is a step in the caller's undo.
+ change(key,value){
+  if(key==='themeMode')theme(value)
+  else if(key==='fontSize')textSize(value)
+  else if(key==='timerSound')sound(value)
+  else if(key==='reducedMotion')motion(value)
+  else if(key==='highContrastMode')access(key,value,'High contrast')
+  else if(key==='breakReminders'||key==='adaptiveReminders')feature(key,value,'Alerts changed')
+  else if(key.includes('.'))S.settings.set(key,value)
+  else put(key,value,'Setting changed')
+  if(key==='accentColor')applyVisual()
+ },
+ plan({week,days={},rest}){
+  if(week)useOwn(week)
+  const map={...goals(),...days},off=rest||restDays(),keep=[...new Set([...pins(),...Object.keys(days).map(Number)])].filter(d=>!off.includes(d))
+  for(const d of off)if(!(+map[d]>0))map[d]=GOALS[d]||1
+  if(week&&!Object.keys(days).length)return writeGoals('Daily goals split from the weekly target',share(map,off.slice(),off,T.week(today()).hours),off.slice(),off)
+  writeGoals('Daily goals changed',map,keep,off)
+ },
  readSubject,
  // Checks a pasted list in a window over the page the person is on.
  check:text=>{state.paste=text;state.hold={};review()},
@@ -47386,7 +47563,7 @@ const MONEY='Money is filled by the Money app. Add and change its items there.'
 const STATUS=[['open','Open','Everything still to do'],['today','Today','The due date is today'],['overdue','Overdue','Due before today, or at a set time today that has passed'],['urgent','Urgent','High priority, or due today or earlier'],['undated','No date','Open without a due date'],
  ['stale','Open over a week','Added more than a week ago'],['notdone','Not done','Tasks you marked not done. The ones set to Not today come back to Open tomorrow'],['done','Finished','Ticked off'],['all','All tasks','Open, not done and finished']]
 const meaning=id=>STATUS.find(x=>x[0]===id)?.[2]||''
-const SORTS=[['due','Due date'],['rank','Best next'],['priority','Priority'],['subject','Subject'],['newest','Newest'],['mine','Your order']]
+const SORTS=[['due','Due date'],['rank','Best next'],['priority','Priority'],['subject','Subject'],['newest','Newest'],['mine','Your order'],['smart','Smart order']]
 const wide=matchMedia('(min-width:820px)')
 const cap=s=>s?s[0].toUpperCase()+s.slice(1):''
 /** @param {string} id */
@@ -47439,6 +47616,19 @@ async function saveForm(options,write){
 
 const find=id=>todos.find(t=>String(t.id)===String(id))
 const hub=t=>t.ritual?(t.ritual.rid==='__zen'||t.ritual.rid==='__sleep'?'Habits':'Care'):t.shopping||t.budget?'Money':''
+
+// Each app's file, colour and logo, as the app switcher in hub-nav.js draws them.
+const HUB_APPS={
+ Habits:['zen-garden-tracker.html','#c1a0fb','<path d="M11 20A7 7 0 0 1 9.8 6.2C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10zM3 21c0-3 1.9-5.4 5-6 2.5-.5 5-2 6-3"/>'],
+ Care:['rituals-tracker.html','#fc947e','<circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.5 2.5 4.7-5.2"/>'],
+ Money:['Shopping-List.html','#fabb41','<path d="M19.5 7.5V5a1.5 1.5 0 0 0-1.5-1.5H5a2 2 0 0 0 0 4h14a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H5a2 2 0 0 1-2-2v-13"/><path d="M16.5 14h.01"/>'],
+}
+// The chip that names the app a task comes from. It opens that app where tapping cannot mean something else.
+const appChip=(t,tap)=>{
+ const name=hub(t);if(!name)return''
+ const[,color,logo]=HUB_APPS[name],open=tap&&/** @type {any} */(window).hubOpen,tag=open?'button':'span'
+ return'<'+tag+' class="f03-app" style="--app:'+color+'"'+(open?' type="button" data-act="openapp" data-app="'+name+'" aria-label="From '+name+'. Open '+name+'"':' title="From '+name+'"')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+logo+'</svg>'+name+'</'+tag+'>'
+}
 // Ritual and shopping bridges store escaped names.
 const plainText=s=>String(s??'').replace(/&(amp|lt|gt);/g,(_,k)=>({amp:'&',lt:'<',gt:'>'}[k]))
 const titleOf=t=>t.ritual||t.shopping?plainText(t.task):String(t.task??'')
@@ -47524,7 +47714,10 @@ const setReminder=(t,{hours=null,at=null}={})=>{
  else if(at){delete t.reminderHours;t.reminderAt=at}
  else{delete t.reminderHours;delete t.reminderAt}
 }
-const setDue=(t,date)=>{t.dueDate=date||null;if(!date){t.dueTime=null;t.dueWindow=null}if(t.reminderHours!=null)setReminder(t,{hours:date?t.reminderHours:null})}
+const setDue=(t,date)=>{
+ // Counts how often a task that had come due was pushed later.
+ if(t.dueDate&&date>t.dueDate&&t.dueDate<=localDate())t.putOff=(+t.putOff||0)+1
+ t.dueDate=date||null;if(!date){t.dueTime=null;t.dueWindow=null}if(t.reminderHours!=null)setReminder(t,{hours:date?t.reminderHours:null})}
 
 // ---------- Faster planner reads ----------
 
@@ -47563,7 +47756,35 @@ const rows=()=>{
  return ranked.filter(r=>find(r.task.id)===r.task||(r.task=find(r.task.id)))
 }
 const ranking=()=>prefs().switches.ranking
-const sortNow=()=>{const p=prefs();return p.sort==='rank'&&!p.switches.ranking?'due':p.sort}
+// Smart order is the AI's last saved list. Without one it reads as Best next.
+const sortNow=()=>{const p=prefs(),sort=p.sort==='smart'&&!p.smart?.ids?.length?'rank':p.sort;return sort==='rank'&&!p.switches.ranking?'due':sort}
+// Set once the AI bar is in place, which only happens for an account that may use it.
+let smartBar=null
+const sortChoices=()=>SORTS.filter(x=>x[0]!=='smart'||smartBar||sortNow()==='smart')
+const deadlineOf=t=>(t.dueDate||'')+' '+(t.dueTime||'')
+const smartStale=()=>{const s=prefs().smart;return!s?.ids?.length||localDate(new Date(s.at))!==localDate()||s.ids.some(id=>{const t=find(id);return t&&isOpen(t)&&s.dues?.[id]!==deadlineOf(t)})}
+// Listed tasks keep the AI's order. A newer task goes in after its neighbour in the Best next order.
+const smartIds=()=>{
+ const open=todos.filter(isOpen),have=new Set(open.map(t=>String(t.id))),out=(prefs().smart?.ids||[]).map(String).filter(id=>have.has(id)),known=new Set(out)
+ const base=[...rows().map(r=>String(r.task.id)),...have]
+ base.forEach((id,i)=>{if(known.has(id)||!have.has(id))return;out.splice((i?out.indexOf(base[i-1]):-1)+1,0,id);known.add(id)})
+ return out
+}
+function askSmart(){
+ if(!navigator.onLine){
+  const had=!!prefs().smart?.ids?.length
+  setSort(had?'smart':'rank',true)
+  return showToast(had?'No internet. Showing your last smart order.':'Smart order needs the internet. Showing Best next.','info')
+ }
+ const chat=smartBar?.ravel;if(!chat)return
+ smartBar.scrollIntoView({block:'nearest'})
+ if(/** @type {any} */(window).RavelAgent.prefs().ok)chat.ask('Order my tasks');else chat.input.focus()
+}
+// The AI's list is kept beside Your order, which it never touches.
+function smartSave({ids,why}){
+ savePrefs(p=>{p.sort='smart';p.smart={ids:ids.map(String),why,at:Date.now(),dues:Object.fromEntries(ids.map(id=>[id,deadlineOf(find(id)||{})]))}})
+ paint()
+}
 // New tasks join beside their neighbour. Everything else waits for the next update.
 const settle=fresh=>{
  const ids=fresh.map(r=>String(r.task.id)),known=new Set(ids)
@@ -47669,7 +47890,7 @@ function carryEarlier(t,next){
 function copyFor(t,due){
  const next={...structuredClone(t),id:newId(),previousRecurringId:t.id,dueDate:due,createdAt:new Date().toISOString(),completed:false,accumulatedSeconds:0,lastStartTime:null,archived:false,isFocusTodo:false,progress:0,
   subtasks:steps(t).map(s=>({...s,completed:false})),sessionNotes:[],sessionRatings:[]}
- for(const k of ['notDone','notDoneDate','completedAt','rankPin','remindedFor','dependsOn','dependencies','missed'])delete next[k]
+ for(const k of ['notDone','notDoneDate','completedAt','rankPin','remindedFor','dependsOn','dependencies','missed','putOff'])delete next[k]
  setRepeat(next,repeatOf(t))
  if(next.reminderHours!=null)setReminder(next,{hours:next.reminderHours});else if(next.reminderAt)delete next.reminderAt
  return next
@@ -47685,7 +47906,7 @@ function nextOccurrence(t){
 }
 // True while the student left the copy as the app made it. Another date of the same repeat is fine.
 function untouched(t,copy){
- const r=repeatOf(t),own=new Set(['id','createdAt','dueDate','missed','dependsOn','dependencies','remindedFor'])
+ const r=repeatOf(t),own=new Set(['id','createdAt','dueDate','missed','dependsOn','dependencies','remindedFor','putOff'])
  const facts=x=>JSON.stringify(Object.keys(x).filter(k=>!own.has(k)&&!(k==='reminderAt'&&x.reminderHours!=null)&&x[k]!=null&&x[k]!==false).sort().map(k=>[k,x[k]]))
  return!!r&&!!copy.dueDate&&onRepeat(r,baseOf(t))(copy.dueDate)&&!(firstDep(copy)!=null&&firstDep(t)==null)&&!trackedSec(copy)&&String(running()?.id)!==String(copy.id)&&!S.links.for('task',copy.id).length&&facts(copy)===facts(copyFor(t,copy.dueDate))
 }
@@ -47773,7 +47994,8 @@ function toggle(id){
 }
 const rowOf=id=>/** @type {any} */(host.querySelector('.f03-row[data-id="'+CSS.escape(String(id))+'"]'))
 // Focus lands on a menu button or the add line, where Space changes no task.
-const land=(at=0)=>{const all=[...host.querySelectorAll('.f03-row')];/** @type {any} */(all[Math.min(Math.max(0,at),all.length-1)]?.querySelector('.f03-more-btn')||(wide.matches?line:host.querySelector('[data-act="tools"]')||line)).focus({preventScroll:true})}
+const land=(at=0)=>{const all=[...host.querySelectorAll('.f03-row')];/** @type {any} */(all[Math.min(Math.max(0,at),all.length-1)]?.querySelector('.f03-more-btn')||(wide.matches&&!lineHidden()?line:host.querySelector('[data-act="tools"]')||line)).focus({preventScroll:true})}
+const lineHidden=()=>host.querySelector('.f03-add').style.display==='none'
 const lost=()=>!document.activeElement||document.activeElement===document.body
 // The finished row shows its tick for a moment, then folds away before the list closes the gap.
 const back=new Set()
@@ -47852,7 +48074,7 @@ function duplicate(id){
  const t=find(id);if(!t)return
  const copy={...structuredClone(t),id:newId(),task:titleOf(t),kind:hub(t)?'other':t.kind,completed:false,accumulatedSeconds:0,lastStartTime:null,createdAt:new Date().toISOString(),archived:false,isFocusTodo:false,progress:0,
   subtasks:steps(t).map(s=>({...s,id:S.uid('st-'),completed:false})),sessionNotes:[],sessionRatings:[]}
- for(const k of ['completedAt','notDone','notDoneDate','previousRecurringId','repeatEnded','rankPin','remindedFor','ritual','shopping','budget','examPlanId','examPlanStep','examPlanDue','examPlanPart','missed','isPreset','presetMinutes'])delete copy[k]
+ for(const k of ['completedAt','notDone','notDoneDate','previousRecurringId','repeatEnded','rankPin','remindedFor','ritual','shopping','budget','examPlanId','examPlanStep','examPlanDue','examPlanPart','missed','putOff','isPreset','presetMinutes'])delete copy[k]
  if(S.undo.run(quoted(t)+' duplicated',()=>{todos.splice(todos.indexOf(t)+1,0,copy);save()}).ok)reveal(copy.id)
 }
 function depend(id,on){
@@ -48096,7 +48318,7 @@ function rowHtml(t,r,lead){
  const meta=[],due=(done&&t.dueDate?'Was due ':'')+dueText(t)
  if(needsSubject(t)&&!bulkMode)meta.push('<button type="button" class="f03-pick" data-edit="task:'+esc(t.id)+':subject">Pick subject</button>')
  else if(t.subject&&t.subject!=='Other')meta.push(inline?value(t,'subject',t.subject,'Subject'):'<span>'+esc(t.subject)+'</span>')
- if(lock)meta.push('<span>From '+esc(lock)+'</span>')
+ if(lock)meta.unshift(appChip(t,!bulkMode))
  if(t.dueDate||inline&&!lock)meta.push(lock||!inline?'<span>'+esc(due)+'</span>':value(t,'due',due,'Due date',t.dueDate?'':'faint'))
  if(inline&&!lock)meta.push(value(t,'priority',normalizedTaskPriority(t.priority),'Priority'))
  if(done&&t.completedAt)meta.push('<span>Finished '+esc(dayText(localDate(new Date(t.completedAt))))+'</span>')
@@ -48107,14 +48329,14 @@ function rowHtml(t,r,lead){
  else if(+t.progress)meta.push('<span>'+Math.round(t.progress)+'%</span>')
  if(plan)meta.push(K.badge('Planned '+(plan[0].date===localDate()?P.clock(plan[0].start):dayText(plan[0].date)),'good'))
  const tags=[t.isFocusTodo&&K.badge('Main focus','good'),t.pinned&&K.badge('Pinned'),r?.placed&&'<span class="f03-wait">'+K.badge('Placed by you')+(bulkMode?'':btn('unplace','Reset',{kind:'quiet',attrs:{'aria-label':'Reset the place of '+title}}))+'</span>',!done&&away(t)&&K.badge('Not today'),t.notDone&&!done&&K.badge('Not done','warn'),waitChip(t)].filter(Boolean).join('')
- const why=r&&!bulkMode?reasonHtml(r,inline&&!lock):'',choice=bulkMode||done?'':away(t)?btn('dotoday','Do today',{attrs:{'aria-label':'Do today. '+title}}):r?.group==='next'?btn('nottoday','Not today',{attrs:{'aria-label':'Not today. '+title}}):''
- const movable=inline&&!bulkMode&&!done&&(sortNow()==='rank'?r?.group==='next':sortNow()==='mine')
+ const smart=sortNow()==='smart'&&!done?prefs().smart.why?.[t.id]:'',why=r&&!bulkMode&&!smart?reasonHtml(r,inline&&!lock):'',choice=bulkMode||done?'':away(t)?btn('dotoday','Do today',{attrs:{'aria-label':'Do today. '+title}}):r?.group==='next'?btn('nottoday','Not today',{attrs:{'aria-label':'Not today. '+title}}):''
+ const movable=inline&&!bulkMode&&!done&&(sortNow()==='rank'?r?.group==='next':['mine','smart'].includes(sortNow()))
  const check=bulkMode?'<span class="f03-check pick'+(chosen?' on':'')+'" aria-hidden="true">'+(chosen?K.icon('check'):'')+'</span>':
   '<button type="button" class="f03-check'+(done?' on':'')+'" data-act="tick" aria-label="'+(done?'Reopen ':'Finish ')+esc(title)+'">'+K.icon('check')+'</button>'
  return'<li class="fx-row f03-row'+(lead?' f03-lead':'')+(open?' open':'')+(done?' done':'')+(chosen?' chosen':'')+'" tabindex="0" data-id="'+esc(t.id)+'" data-ref="task:'+esc(t.id)+'"'+(bulkMode?' role="option" aria-selected="'+chosen+'"':wide.matches?' aria-expanded="'+open+'"':'')+' aria-label="'+esc(title)+'">'+
   (movable?'<button type="button" class="f03-grip" data-handle aria-label="Move '+esc(title)+'. Drag, or press Alt and an arrow key">'+K.icon('equal')+'</button>':wide.matches&&!lead?'<i class="f03-grip" aria-hidden="true"></i>':'')+check+
   '<div class="grow">'+(lock||!inline?'<span class="title">'+esc(title)+'</span>':'<button type="button" class="title f03-title" data-edit="task:'+esc(t.id)+':title">'+esc(title)+'</button>')+
-  '<div class="fx-meta">'+meta.join('')+'</div>'+(tags?'<div class="f03-tags">'+tags+'</div>':'')+(choice||why?'<div class="f03-reasons">'+choice+why+'</div>':'')+'</div>'+
+  '<div class="fx-meta">'+meta.join('')+'</div>'+(tags?'<div class="f03-tags">'+tags+'</div>':'')+(smart?'<div class="f03-smart" title="'+esc(smart)+'">'+esc(smart)+'</div>':'')+(choice||why?'<div class="f03-reasons">'+choice+why+'</div>':'')+'</div>'+
   (bulkMode?'':'<div class="f03-side">'+(done||lock?'':'<span class="f03-play">'+btn('play',lead?(on?nowRunning.paused?'Resume':'Pause':'Start'):'',{iconName:on&&!nowRunning.paused?'timer':'play',kind:lead?'primary':'quiet',attrs:{'aria-label':(on?nowRunning.paused?'Resume ':'Pause ':'Start ')+title}})+
    (inline?btn('timers','',{iconName:'chevron-down',kind:'quiet',attrs:{'aria-label':'Timer choices for '+title}}):'')+'</span>')+
    '<button type="button" class="fx-btn quiet small only f03-more-btn" data-more="task:'+esc(t.id)+'" aria-label="More actions for '+esc(title)+'">'+K.icon('ellipsis')+'</button></div>')+
@@ -48127,7 +48349,7 @@ function detailHtml(t,inSheet){
  const facts=S.facts.html('task',t.id),related=S.links.for('task',t.id).filter(l=>l.type!=='task-block').length?S.links.chips('task',t.id):''
  const est=+t.estimatedMinutes?span(Math.round(+t.estimatedMinutes)):'Add estimate'
  return(inSheet?'<h3 class="f03-sheet-title">'+(lock?esc(titleOf(t)):'<button type="button" class="f03-title" data-edit="task:'+esc(t.id)+':title">'+esc(titleOf(t))+'</button>')+'</h3>':'')+
-  (lock?'<p class="fx-note">The title, date and time come from '+esc(lock)+'. Change them there.</p>':'')+
+  (lock?'<p class="fx-note f03-from">'+appChip(t,true)+' The title, date and time come from there. Change them in '+esc(lock)+'.</p>':'')+
   '<div class="f03-cells">'+
   cell('Subject',value(t,'subject',t.subject||'Other','Subject'))+
   cell('Due date',lock?still(dueText(t)):value(t,'due',t.dueDate?dayText(t.dueDate):'Add date','Due date'))+
@@ -48160,7 +48382,7 @@ const put=(el,html)=>{
 }
 const wire=root=>{
  const list=root.querySelector('[data-rows]')
- if(list&&(sortNow()==='rank'||sortNow()==='mine'))ui.reorder(list,{onMove:(id,to)=>moveTo(id,to,[...list.children].map(x=>x.dataset.id).filter(Boolean))})
+ if(list&&['rank','mine','smart'].includes(sortNow()))ui.reorder(list,{onMove:(id,to)=>moveTo(id,to,[...list.children].map(x=>x.dataset.id).filter(Boolean))})
  for(const el of root.querySelectorAll('[data-steps]')){
   el.addEventListener('pointerdown',e=>{if(e.target.closest('[data-handle]'))e.stopPropagation()})
   ui.reorder(el,{onMove:(_,to,from)=>moveStep(el.dataset.steps,from,to)})
@@ -48302,8 +48524,8 @@ function paintList(p,rank,fresh,list){
    group('Not today','Back in Open tomorrow',g('later').filter(r=>r.notToday),'later',r=>rowHtml(r.task,r))+
    group('Decided','Finished or marked not done',rest,'flat',t=>rowHtml(t,null)).replace('data-rows','data-static')+after)
  }
- const sort=SORTERS[sortNow()]||byDue,sorted=v.list.filter(t=>!inFold.has(t)).map((t,i)=>({t,i})).sort((a,b)=>+!!a.t.completed-+!!b.t.completed||(['mine','due'].includes(sortNow())?+!!b.t.pinned-+!!a.t.pinned:0)||(view.status==='done'?byFinish(a.t,b.t):0)||sort(a.t,b.t)||a.i-b.i).map(x=>x.t)
- put(part('list'),hint+money+group(STATUS.find(x=>x[0]===view.status)[1],(about?about+'. ':'')+(view.status==='done'?'Latest first':'Sorted by '+SORTS.find(x=>x[0]===sortNow())[1].toLowerCase()),sorted,'flat',t=>rowHtml(t,v.by.get(t.id)))+after)
+ const place=sortNow()==='smart'&&new Map(smartIds().map((id,i)=>[id,i])),sort=place?(a,b)=>(place.get(String(a.id))??1e9)-(place.get(String(b.id))??1e9):SORTERS[sortNow()]||byDue,sorted=v.list.filter(t=>!inFold.has(t)).map((t,i)=>({t,i})).sort((a,b)=>+!!a.t.completed-+!!b.t.completed||(['mine','due','smart'].includes(sortNow())?+!!b.t.pinned-+!!a.t.pinned:0)||(view.status==='done'?byFinish(a.t,b.t):0)||sort(a.t,b.t)||a.i-b.i).map(x=>x.t)
+ put(part('list'),hint+money+group(STATUS.find(x=>x[0]===view.status)[1],(about?about+'. ':'')+(view.status==='done'?'Latest first':'Sorted by '+SORTS.find(x=>x[0]===sortNow())[1].toLowerCase())+(prefs().sort==='smart'&&sortNow()!=='smart'?'. No smart order is saved yet':''),sorted,'flat',t=>rowHtml(t,v.by.get(t.id)),sortNow()==='smart'&&smartBar&&smartStale()?btn('smartrefresh','Refresh order',{iconName:'zap'}):'')+after)
 }
 function paintBulk(){
  const n=selectedTodos.size,off=!n
@@ -48344,6 +48566,11 @@ function moveTo(id,to,ids){
  const t=find(id);if(!t)return
  const seen=ids.filter(x=>x!==String(id)),after=seen[to],before=seen[to-1]
  const place=all=>{const list=all.filter(x=>x!==String(id)),at=after!=null?list.indexOf(after):list.indexOf(before)+1;list.splice(at<0?list.length:at,0,String(id));return list}
+ if(sortNow()==='smart'){
+  const order=place(smartIds())
+  S.undo.run(quoted(t)+' moved to place '+(to+1),()=>savePrefs(p=>{p.smart.ids=order}));paint()
+  return
+ }
  if(sortNow()==='mine'){
   S.undo.run(quoted(t)+' moved to place '+(to+1),()=>{const order=place(todos.map(x=>String(x.id))),by=new Map(todos.map(x=>[String(x.id),x]));todos=order.map(x=>by.get(x));save()})
   return
@@ -48675,7 +48902,7 @@ function showArchiveSheet(/** @type {{id?:any,q?:string}} */{id,q=''}={}){
   const all=inArchiveAll(),list=inArchive(query),top=api.body.scrollTop,searching=!!wordsOf(query).length
   K.draw(api.body,!all.length?K.empty('Archived tasks appear here'):
    '<div class="f03-archtop"><input class="fx-input" type="search" id="f03Arch" aria-label="Search archived tasks" placeholder="Search archived tasks" value="'+esc(query)+'"><p class="fx-note" role="status">'+(searching?list.length+' of '+plural(all.length,'archived task')+(list.length===1?' matches':' match'):plural(all.length,'archived task'))+'</p></div>'+
-   (list.length?'<ul class="fx-list">'+list.map(t=>'<li class="fx-row f03-archrow" tabindex="-1" data-task="'+esc(t.id)+'" data-ref="arch:'+esc(t.id)+'"><div class="grow"><span class="title">'+esc(titleOf(t))+'</span><div class="fx-meta"><span>'+esc(t.subject||'Other')+'</span><span>'+esc(t.completed?'Finished':dueText(t))+'</span></div></div><button type="button" class="fx-btn small" data-arch="restore" aria-label="Restore '+esc(titleOf(t))+'">Restore</button><button type="button" class="fx-btn quiet small" data-arch="drop" aria-label="Delete '+esc(titleOf(t))+'">Delete</button></li>').join('')+'</ul>':K.empty('No archived task matches "'+query+'"','','search')))
+   (list.length?'<ul class="fx-list">'+list.map(t=>'<li class="fx-row f03-archrow" tabindex="-1" data-task="'+esc(t.id)+'" data-ref="arch:'+esc(t.id)+'"><div class="grow"><span class="title">'+esc(titleOf(t))+'</span><div class="fx-meta">'+appChip(t)+'<span>'+esc(t.subject||'Other')+'</span><span>'+esc(t.completed?'Finished':dueText(t))+'</span></div></div><button type="button" class="fx-btn small" data-arch="restore" aria-label="Restore '+esc(titleOf(t))+'">Restore</button><button type="button" class="fx-btn quiet small" data-arch="drop" aria-label="Delete '+esc(titleOf(t))+'">Delete</button></li>').join('')+'</ul>':K.empty('No archived task matches "'+query+'"','','search')))
   api.body.scrollTop=top
   api.setActions([...(list.length?[{label:searching?'Delete '+list.length+' shown':'Delete all',danger:true,run:async()=>{await clearArchived(list);lift(api);draw()}}]:[]),{label:'Close'}])
   hold(api)
@@ -48765,7 +48992,7 @@ ui.editable('step',{text:{label:'Step',required:true,get:id=>{const{t,i}=stepAt(
 const setBulk=on=>{bulkMode=on;if(on)openId=null;selectedTodos.clear();paint()}
 const sayChosen=()=>ui.say(selectedTodos.size+' selected')
 const pickId=id=>{const t=find(id);if(!t)return;if(selectedTodos.has(t.id))selectedTodos.delete(t.id);else selectedTodos.add(t.id);paint();sayChosen()}
-const setSort=v=>{reorder();setPrefs('Sorted by '+SORTS.find(x=>x[0]===v)[1].toLowerCase(),p=>{p.sort=v;if(v==='rank')p.switches={...p.switches,ranking:true}},{toast:false})}
+const setSort=(v,as)=>{if(v==='smart'&&!as&&smartStale())return askSmart();reorder();setPrefs('Sorted by '+SORTS.find(x=>x[0]===v)[1].toLowerCase(),p=>{p.sort=v;if(v==='rank')p.switches={...p.switches,ranking:true}},{toast:false})}
 const setFocus=id=>{const t=find(id),on=!!t&&!t.isFocusTodo;if(t)S.undo.run(quoted(t)+(on?' is the main focus':' is no longer the main focus'),()=>{for(const x of todos)if(x.isFocusTodo)x.isFocusTodo=false;if(on)t.isFocusTodo=true;save()})}
 const pin=id=>{const t=find(id);if(t){reorder();edit(id,n=>n+(t.pinned?' unpinned':' pinned'),x=>{x.pinned=!x.pinned})}}
 // Every date is worked out over the whole overdue list, so a row moves to the date it shows.
@@ -48784,10 +49011,10 @@ function viewsMenu(el){
 const subjectItems=()=>{const top=/** @type {any} */(window.v7)?._currentTop?.subject,x=top&&S.subjects.byCode(top);return[['','All subjects'],...(x?[[x.id,'Top subject, '+x.code]]:[]),...S.subjects.list().filter(y=>y.id!=='s-other').map(y=>[y.id,y.code+(y.name?' · '+y.name:'')]),['s-other','No subject']]}
 function filterSheet(){
  const api=ui.sheet({title:'Filter tasks',kind:'sheet',content:body=>{body.classList.add('f03-sheet');const p=prefs()
-  body.innerHTML=[['list','List',LISTS,view.list],['status','Status',STATUS,view.status],['subjectId','Subject',subjectItems(),view.subjectId],['priority','Priority',[['','Any priority'],['High','High'],['Medium','Medium'],['Low','Low']],view.priority],['sort','Sort',SORTS,sortNow()]].map(([k,l,o,v])=>field(l,'<select class="fx-input" data-f="'+k+'">'+options(o,v)+'</select>')+(k==='status'||k==='list'?'<p class="fx-note" data-about="'+k+'"></p>':'')).join('')+'<div class="f03-chips">'+'<button type="button" class="fx-btn small" data-views>Saved views</button></div>'
+  body.innerHTML=[['list','List',LISTS,view.list],['status','Status',STATUS,view.status],['subjectId','Subject',subjectItems(),view.subjectId],['priority','Priority',[['','Any priority'],['High','High'],['Medium','Medium'],['Low','Low']],view.priority],['sort','Sort',sortChoices(),sortNow()]].map(([k,l,o,v])=>field(l,'<select class="fx-input" data-f="'+k+'">'+options(o,v)+'</select>')+(k==='status'||k==='list'?'<p class="fx-note" data-about="'+k+'"></p>':'')).join('')+'<div class="f03-chips">'+'<button type="button" class="fx-btn small" data-views>Saved views</button></div>'
   const about=()=>{body.querySelector('[data-about=status]').textContent=meaning(view.status);body.querySelector('[data-about=list]').textContent=view.list==='shopping'?MONEY:''}
   about()
-  body.addEventListener('change',e=>{const el=/** @type {any} */(e.target);if(!el.dataset.f)return;if(el.dataset.f==='sort')setSort(el.value);else setView({[el.dataset.f]:el.value});about()})
+  body.addEventListener('change',e=>{const el=/** @type {any} */(e.target);if(!el.dataset.f)return;if(el.dataset.f==='sort'){if(el.value==='smart'&&smartStale())api.close();setSort(el.value)}else setView({[el.dataset.f]:el.value});about()})
   body.querySelector('[data-views]').addEventListener('click',e=>viewsMenu(e.currentTarget))},actions:[{label:'Clear filters',run:s=>{clearView();s.close()}},{label:'Show tasks',primary:true}]})
  return api
 }
@@ -48798,6 +49025,7 @@ const acts={
  select:(_,id)=>id!=null?pickId(id):setBulk(!bulkMode),
  selectall:()=>selectVisibleTasks(),
  play:(_,id)=>start(id),timers:(el,id)=>timerMenu(el,id),stop,timerpage:()=>jump('timer'),
+ openapp:el=>/** @type {any} */(window).hubOpen(HUB_APPS[el.dataset.app][0]),
  open:(_,id)=>reveal(id),sessions:(_,id)=>sessionsSheet(id),addtime:(_,id)=>addTime(id),
  why:(_,id)=>whySheet(id),update:()=>{reorder();paint()},unplace:(_,id)=>unplace(id),
  repeat:(el,id)=>{const t=find(id);repeatPop(el,r=>edit(id,n=>n+(r?' repeats '+repeatText(r).replace('Every','every'):' no longer repeats'),x=>applyRepeat(x,r)),repeatOf(t),t)},
@@ -48816,7 +49044,7 @@ const acts={
  movedate(el,id){ui.popover(el,(box,close)=>{box.innerHTML='<input class="fx-input" type="date" aria-label="New date" min="'+firstMove(find(id))+'" value="'+newDates(overdueList())[id]+'">';/** @type {any} */(box.firstChild).onchange=e=>{if(e.target.value>=firstMove(find(id))){moves[id]=e.target.value;close();paint()}}},{label:'New date'})},
  statusmenu:el=>choose(el,'Status',STATUS,v=>setView({status:v})),subjectmenu:el=>choose(el,'Subject',subjectItems(),v=>setView({subjectId:v})),
  prioritymenu:el=>choose(el,'Priority',[['','Any priority'],['High','High'],['Medium','Medium'],['Low','Low']],v=>setView({priority:v})),
- sort:el=>choose(el,'Sort',SORTS,setSort),views:viewsMenu,filters:filterSheet,clear:clearView,
+ sort:el=>choose(el,'Sort',sortChoices(),v=>setSort(v)),smartrefresh:()=>askSmart(),views:viewsMenu,filters:filterSheet,clear:clearView,
  useview:el=>{const v=prefs().views.find(x=>x.id===el.dataset.view);if(v)setView({status:'open',subjectId:'',priority:'',q:'',...v.filters})},
  everywhere:()=>setView({list:'all',status:'all',subjectId:'',priority:''}),
  donefold:()=>{showDone=!showDone;paint()},archfind:()=>showArchiveSheet({q:view.q}),
@@ -48856,7 +49084,7 @@ host.addEventListener('input',e=>{const el=/** @type {any} */(e.target);if(el.id
 host.addEventListener('keydown',e=>{const el=/** @type {any} */(e.target);if(e.key==='Escape'&&el.id==='f03Search'&&view.q){e.preventDefault();el.value='';setView({q:''})}})
 
 S.actions.register('task',t=>{
- const lock=hub(t),id=t.id,rank=visible()&&(sortNow()==='mine'||sortNow()==='rank'&&rows().some(r=>r.task===t&&r.group==='next'))
+ const lock=hub(t),id=t.id,rank=visible()&&(['mine','smart'].includes(sortNow())||sortNow()==='rank'&&rows().some(r=>r.task===t&&r.group==='next'))
  return[{label:'Open',detail:'See and change every detail',run:()=>reveal(id)},{label:t.completed?'Reopen':'Mark done',run:()=>finish(id)},!t.completed&&!lock&&{label:'Place in free time',run:()=>placeSheet(id)},
   !t.completed&&(away(t)?{label:'Do today',run:()=>doToday(id)}:{label:'Not today',run:()=>notToday(id)}),!t.completed&&{label:t.notDone?'Clear not done':'Mark not done',run:()=>markNotDone(id)},
   !t.completed&&{label:t.pinned?'Unpin':'Pin to top',run:()=>pin(id)},!t.completed&&{label:t.isFocusTodo?'Remove main focus':'Make main focus',run:()=>setFocus(id)},
@@ -48881,7 +49109,67 @@ const drop=id=>{const at=[...host.querySelectorAll('.f03-row')].indexOf(rowNow()
 // ---------- Names other code calls ----------
 
 const statusOf=f=>({active:'open',all:'all',today:'today',urgent:'urgent',overdue:'overdue',notdone:'notdone',duetoday:'today',stale:'stale',undated:'undated',nodate:'undated',done:'done'})[f]||'open'
+
+// ---------- Drafts from the AI ----------
+
+// The AI bar stands in for the add line. Anything that focuses the line brings it back.
+function mountBar(bar){
+ smartBar=bar
+ const box=document.createElement('div'),hand=document.createElement('button')
+ box.style.cssText='display:grid;gap:6px;margin:0 0 12px'
+ hand.type='button';hand.className='fx-btn quiet small';hand.style.justifySelf='end'
+ const show=on=>{form.style.display=on?'':'none';hand.textContent=on?'Hide the add line':'Add by hand';hand.setAttribute('aria-expanded',String(on))}
+ line.focus=o=>{if(lineHidden())show(true);HTMLElement.prototype.focus.call(line,o)}
+ hand.onclick=()=>{if(!lineHidden())return show(false);line.focus()}
+ box.append(bar,hand);form.before(box);show(!!line.value);paint()
+}
+const DAYSETS={daily:[0,1,2,3,4,5,6],weekdays:[1,2,3,4,5]}
+const repeatDays=(kind,t)=>DAYSETS[kind]||[S.parseDay(t.dueDate||localDate()).getDay()]
+const newSteps=list=>list.map(text=>({id:S.uid('st-'),text,completed:false}))
+const newLinks=list=>list.map(url=>({id:S.uid('lk-'),url:safeTaskUrl(url),label:new URL(url).hostname.replace(/^www\./,'')}))
+function addDraft(x){
+ const had=new Set(todos.map(t=>t.id))
+ const made=S.quietly(()=>createTasks({task:x.title,subjects:[Object.hasOwn(allocation,x.subject)?x.subject:'Other'],priority:x.priority,kind:x.kind,dueDate:x.due,dueTime:x.time,estimatedMinutes:x.minutes,recurring:x.repeat,...(x.repeat&&{repeat:{days:repeatDays(x.repeat,{dueDate:x.due})}})}))
+ const t=made&&todos.find(t=>!had.has(t.id))
+ if(!t)throw new Error('"'+x.title+'" could not be added')
+ if(x.steps.length)t.subtasks=newSteps(x.steps)
+ if(x.links.length)t.links=newLinks(x.links)
+ if(x.remind)setReminder(t,x.remind)
+}
+function changeDraft({id,set}){
+ const t=find(id);if(!t)throw new Error('That task is gone')
+ if(set.title!==undefined){renameBlocks(t.id,titleOf(t),set.title);t.task=set.title}
+ if(set.subject!==undefined)setSubject(t,set.subject)
+ if(set.priority)t.priority=set.priority
+ if(set.minutes!==undefined)t.estimatedMinutes=set.minutes
+ if(set.time!==undefined){t.dueTime=set.time;if(set.time)t.dueWindow=null}
+ if(set.due!==undefined)setDue(t,set.due)
+ else if(set.time!==undefined&&t.reminderHours!=null)setReminder(t,{hours:t.reminderHours})
+ if(set.repeat!==undefined)applyRepeat(t,set.repeat&&{days:repeatDays(set.repeat,t)})
+ if(set.steps){t.subtasks=[...steps(t),...newSteps(set.steps)];t.progress=progress(t)}
+ if(set.tick||set.drop||set.rename){
+  t.subtasks=steps(t).filter(s=>!set.drop?.includes(s.text)).map(s=>({...s,completed:s.completed||!!set.tick?.includes(s.text),text:set.rename?.[0]===s.text?set.rename[1]:s.text}))
+  t.progress=progress(t)
+ }
+ if(set.links)t.links=[...(t.links||[]),...newLinks(set.links)]
+ if(set.remind!==undefined)setReminder(t,set.remind||{})
+}
+// The caller holds the one undo.
+function applyDraft({add=[],change=[]}){
+ // Each new task goes to the top, so the last one is made first.
+ for(const x of [...add].reverse())addDraft(x)
+ for(const x of change)changeDraft(x)
+ if(add.length||change.length){reorder();save()}
+ for(const done of [true,false]){
+  const list=change.filter(x=>x.set.done===done).map(x=>find(x.id)).filter(Boolean)
+  // A Hub task also changes its own app, so its tick keeps its own Undo.
+  const own=list.filter(t=>!hub(t))
+  if(own.length){const r=completeMany(own,done);if(r.problem)throw new Error(r.problem);if(r.blocked)throw new Error('Some tasks still wait for another one')}
+  for(const t of list.filter(hub))setTimeout(()=>window.setTodoDone(t.id,done),50)
+ }
+}
 S.tasks={
+ apply:applyDraft,mountBar,smartSave,appChip,
  // Shows one status over every list, without other filters, so it holds all the tasks its caller counted.
  // An empty list keeps the one on screen.
  filter(name,list='all'){
@@ -48977,7 +49265,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 S.on([STATE,PREFS,'study_links_v1','study_sessions_v1','study_live_session_v1','study_schedule_dates_v1','exams_v1','study_subjects_v1','study_today_v1','settings_v4','smartFeatures_v5'],()=>{paint();fitDraw?.()})
 S.onRefresh([STATE,PREFS,'study_links_v1','study_sessions_v1','study_schedule_dates_v1','customTemplates_v1'],keys=>{if(keys.includes('customTemplates_v1')){loadTemplates();templatesDraw?.()}paint();archiveApi?.draw();fitDraw?.()})
 S.tick(()=>{remind();paint()})
-document.addEventListener('studyview',e=>{if(/** @type {any} */(e).detail!=='todos')return;reorder();readLine();paint();if(wide.matches&&!todos.some(isOpen)&&!document.querySelector('dialog[open]'))line.focus({preventScroll:true})})
+document.addEventListener('studyview',e=>{if(/** @type {any} */(e).detail!=='todos')return;reorder();readLine();paint();if(wide.matches&&!lineHidden()&&!todos.some(isOpen)&&!document.querySelector('dialog[open]'))line.focus({preventScroll:true})})
 wide.addEventListener('change',()=>{if(sheet)sheet.api.close();last.delete(part('bar'));paint()})
 drawMore();readLine()
 })()
@@ -50256,7 +50544,81 @@ Object.assign(window,{
  toggleExamTopic:(id,i)=>{const t=find(id)?.topics?.[i];if(t)setTopic(t.id,{done:!t.done},t.name+(t.done?' reopened':' done'))},
  removeExamTopic:(id,i)=>{const x=find(id),t=x?.topics?.[i];if(t)removeTopic(x,t)}
 })
-S.exams={form:(id,prefill)=>openForm(id??null,prefill),plan:id=>createExamStudyPlan(id),topics:id=>showExamTopicsChecklist(id),compose,datesheet,title,broken:id=>{const x=find(id);memo.clear();return x?broken(x):null}}
+// ---------- Lists from another feature ----------
+
+// Adds a whole datesheet as one change. A paper that is already set is left alone.
+function addMany(list){
+ const ids=[]
+ const u=change(plural(list.length,'exam')+' added',()=>{
+  for(const{topics,...e}of list){
+   const mode=examKindsFor(e.cat).find(k=>k.id===e.kind)?.mode?e.mode||'theory':null
+   const f={...e,mode,subjectId:exact(e.subject),name:e.name||examComposeName({...e,mode})||e.subject+' Exam'}
+   if(twin(f))continue
+   const x=insert(f);ids.push(x.id)
+   if(topics?.length)addTopics(x,topics)
+  }
+ })
+ return{...u,ids}
+}
+function newTopics(id,names){
+ const x=find(id);if(!x)return{ok:false,problem:'That exam is gone'}
+ const have=new Set((x.topics||[]).map(t=>ui.fold(t.name).trim())),fresh=names.filter(n=>{const k=ui.fold(n).trim();return k&&!have.has(k)&&!!have.add(k)})
+ if(!fresh.length)return{ok:false,problem:'Those topics are already on the list'}
+ return{...change(plural(fresh.length,'topic')+' added to '+title(x),()=>{addTopics(x,fresh)}),count:fresh.length,title:title(x)}
+}
+/** Copies topics with their confidence and minutes. Each exam keeps the topics it has. */
+function copyMany(fromId,toIds,openOnly){
+ const from=find(fromId),to=toIds.map(find)
+ if(!from||to.some(x=>!x))return{ok:false,problem:'That exam is gone'}
+ const key=t=>ui.fold(t.name).trim(),list=(from.topics||[]).filter(t=>!openOnly||!t.done)
+ return change('Topics copied from '+title(from),()=>{
+  for(const x of to){const have=new Set((x.topics||[]).map(key));for(const t of list)if(!have.has(key(t)))addTopics(x,[t.name],()=>({...(t.confidence&&{confidence:t.confidence}),...(t.estimatedMinutes&&{estimatedMinutes:t.estimatedMinutes})}))}
+ })
+}
+function editFields(id,fields){
+ const x=find(id);if(!x)return{ok:false,problem:'That exam is gone'}
+ const u=change(title(x)+' updated',()=>setFields(x,fields))
+ return{...u,title:title(x)+' '+ui.date(x.date)}
+}
+// Its plan tasks and blocks stay, without the link.
+function removeKeeping(id){
+ const x=find(id);if(!x)return{ok:false,problem:'That exam is gone'}
+ memo.delete(x.id)
+ const name=title(x),u=change(name+' deleted',()=>{
+  const loose=todos.filter(t=>isPlan(t,x)&&!t.completed);loose.forEach(unlinkTask)
+  dropLinks(new Set(['exam:'+x.id,...(x.topics||[]).map(t=>'topic:'+t.id)]))
+  if(loose.length){saveTodosState();renderTodos()}
+  exams=exams.filter(e=>e!==x)
+ })
+ return{...u,title:name}
+}
+// The default plan of the plan sheet: timed steps for all work no plan covers. `dry` only counts.
+function autoPlan(id,dry){
+ memo.clear()
+ const x=find(id)
+ if(!x||!ahead(x)||daysTo(x)<1)return{problem:'There is no day left to plan before that exam'}
+ const rows=unplanned(x)
+ if(!rows.length)return{problem:'Everything for this exam is already planned'}
+ const r=place(x,rows),dates=r.placed.map(p=>p.date).sort()
+ const out={title:title(x),placed:r.placed.length,unplaced:r.unplaced.length,from:dates[0],to:dates.at(-1)}
+ if(!r.placed.length)return{...out,problem:'No free time fits before this exam'}
+ if(dry)return out
+ const u=change(plural(out.placed,'step')+' planned for '+out.title,()=>{
+  for(const s of plan(x).loose.filter(spare))dropBlock(s)
+  for(const p of r.placed){
+   const row={...p.item,key:p.item.own},task=makeTask(x,{title:row.title,minutes:row.minutes,due:p.date,step:row.step,topic:row.topic})
+   const part=PARTS[row.kind]?row.kind:null
+   if(part)task.examPlanPart=part
+   task.examPlanTitle=row.title
+   putBlock(x,row,p,task,row.reason+' · '+title(x)+' '+ui.date(x.date))
+  }
+  saveTodosState();renderTodos()
+  x.planPrefs={...x.planPrefs,classic:false,datesOnly:false,for:x.date}
+ })
+ return{...out,...u}
+}
+
+S.exams={addMany,addTopics:newTopics,copyTopics:copyMany,edit:editFields,remove:removeKeeping,autoPlan,form:(id,prefill)=>openForm(id??null,prefill),plan:id=>createExamStudyPlan(id),topics:id=>showExamTopicsChecklist(id),compose,datesheet,title,broken:id=>{const x=find(id);memo.clear();return x?broken(x):null}}
 
 // ---------- Startup ----------
 
@@ -50432,6 +50794,8 @@ function adopt(c,day,rec,log){
 
 const prefs=()=>attendanceState.blockPrefs||{}
 const oldRows=wd=>(attendanceState.timetable?.[wd]||[]).map((e,i)=>{const x=e&&typeof e==='object'?e:{id:e};return{...x,slot:x.slot??i,index:i,course:course(x.id)}}).filter(x=>x.course)
+// Archived when its semester ended.
+const ended=c=>!!c.archived&&!!c.semester
 const usesOld=wd=>!attendanceState.useSchedule?.[wd]&&oldRows(wd).some(x=>!x.course.archived)
 const isClass=b=>(b?.kind||b?.type)==='class'
 const scheduled=wd=>P.weekly(wd).filter(isClass)
@@ -50453,8 +50817,9 @@ function courseFor(b){
 }
 // Archived courses that would take this class, so the page offers them back in place of a second course.
 const gone=(b,pref)=>{
- const own=pref?.courseId!=null&&course(pref.courseId),list=own?[own]:courses(true).filter(c=>c.archived&&fits(c,b))
- return list.length?{gone:list}:{}
+ const own=pref?.courseId!=null&&course(pref.courseId),list=own?[own]:courses(true).filter(c=>c.archived&&fits(c,b)),back=list.filter(c=>!ended(c))
+ // A class that only fits courses of a past semester is left alone.
+ return back.length?{gone:back}:list.length?{ignored:true}:{}
 }
 /** @returns {{b: any, w: number, date?: string}[]} */
 const allClasses=()=>cached('classes',()=>[...DAYS.flatMap((_,w)=>scheduled(w).map(b=>({b,w}))),
@@ -50817,7 +51182,7 @@ function untracked(){
  const found=new Map()
  for(let w=0;w<7;w++)for(const b of scheduled(w)){
   if(!b.activity||prefs()[b.id]?.tracked===false)continue
-  const who=courseFor(b);if(who.id!=null||who.ask||who.apart||who.gone)continue
+  const who=courseFor(b);if(who.id!=null||who.ask||who.apart||who.gone||who.ignored)continue
   const x=S.subjects.get(b.subjectId)||S.subjects.get(known(b.activity)),code=x?.code||String(b.activity).split(':')[0].trim(),key='attendance-track:'+clean(code)
   if(!S.links.dismissed(key))found.set(code,{code,title:x?.name||'',subjectId:x?.id,key})
  }
@@ -50844,6 +51209,80 @@ function courseList(){
   '<ul class="f06-list" data-courses>'+list.map(courseRow).join('')+'</ul></section>'
 }
 
+// ---------- New semester ----------
+
+const nextSemester=()=>{
+ const name=P.term.current()?.name||'',m=/^(.*?)(\d+)(\D*)$/.exec(name)
+ return m?m[1]+(+m[2]+1)+m[3]:'Semester '+(P.term.all().length+1)
+}
+const overKey=id=>'attendance-semester:'+id
+const overStrip=()=>{
+ const t=P.term.current()
+ if(!t||t.end>=today()||!courses().length||S.links.dismissed(overKey(t.id)))return''
+ return'<div class="f06-strip f06-over"><span>'+esc(t.name)+' ended on '+esc(day(t.end))+'.</span>'+K.button('New semester',{small:true,attrs:{'data-do':'semester'}})+K.button('Not now',{small:true,kind:'quiet',attrs:{'data-do':'notsemester'}})+'</div>'
+}
+// Archives the courses with their records, starts the kept ones at zero and makes the new term current, in one Undo.
+function newSemester({name,start,end,keep=[],dropClasses=true}){
+ name=String(name||'').trim()
+ const problem=P.term.problem({name,start,end});if(problem)throw new Error(problem)
+ const former=P.term.current(),label=former?.name||'Earlier semester',stay=new Set(keep.map(String))
+ const done=out=>{if(out?.problem||out?.ok===false)throw new Error(out.problem||'Not saved')}
+ return S.undo.run(name+' started',()=>{
+  done(commit(name+' started',s=>{
+   const fresh=[],moved=new Map()
+   for(const c of s.subjects){
+    if(c.archived)continue
+    if(stay.has(String(c.id))){
+     const made=makeCourse({code:codeOf(c),title:titleOf(c),goal:c.goal,subjectId:c.subjectId,link:linkOf(c)})
+     fresh.push(made);moved.set(String(c.id),made.id)
+    }
+    Object.assign(c,{archived:true,archivedDate:new Date().toISOString(),semester:label,...(former&&{semesterId:former.id})})
+   }
+   s.subjects=[...fresh,...s.subjects]
+   for(const p of Object.values(s.blockPrefs||{}))if(moved.has(String(p?.courseId)))p.courseId=moved.get(String(p.courseId))
+   for(const[wd,rows]of Object.entries(s.timetable||{}))s.timetable[wd]=(rows||[]).map(e=>{const id=moved.get(String(e&&typeof e==='object'?e.id:e));return id==null?e:e&&typeof e==='object'?{...e,id}:id})
+  }))
+  done(P.term.save({name,start,end}))
+  if(!dropClasses)return
+  const over=[]
+  for(let w=0;w<7;w++)for(const b of scheduled(w)){
+   const own=prefs()[b.id]?.courseId,list=own!=null&&course(own)?[course(own)]:courses(true).filter(c=>fits(c,b))
+   if(list.length&&list.every(ended))over.push({w,block:b})
+  }
+  if(!over.length)return
+  // A copy stays with the record, so the classes are never lost.
+  done(commit(name+' started',s=>{s.pastClasses=[...(s.pastClasses||[]),...over.map(x=>({semester:label,at:Date.now(),weekday:x.w,block:structuredClone(x.block)}))]}))
+  S.schedule.changeClasses(over.map(x=>({op:'remove',w:x.w,id:x.block.id})))
+ })
+}
+function semesterSheet(){
+ const list=courses(),former=P.term.current(),from=former&&former.end>=today()?P.addDays(former.end,1):today()
+ const input=(label,field,type,value='')=>'<label class="st-field"><span>'+label+'</span><input class="fx-input" name="'+field+'" type="'+type+'" value="'+esc(value)+'"'+(type==='text'?' maxlength="60"':'')+' required></label>'
+ const sheet=ui.sheet({title:'New semester',kind:'panel',content:'<form class="f06-sem">'+input('Name','name','text',nextSemester())+'<div class="f06-two">'+input('First day','start','date',from)+input('Last day','end','date')+'</div>'+
+  (list.length?'<p class="fx-note">Your courses move to Past semesters with their records. A kept course starts again at zero.</p><ul class="fx-list">'+list.map(c=>'<li class="fx-row"><label class="f06-tick"><input type="checkbox" name="keep" value="'+esc(c.id)+'"><span>Keep '+esc(c.name)+' in the new semester</span></label></li>').join('')+'</ul>':'')+
+  (list.length?'<label class="f06-tick"><input type="checkbox" name="drop" checked><span>Take the classes of ended courses out of the weekly timetable. A copy is kept.</span></label>':'')+
+  '<small class="st-error" role="alert"></small><div class="fx-actions"><button type="submit" class="fx-btn primary"><span>Start semester</span></button><button type="button" class="fx-btn quiet" data-cancel><span>Cancel</span></button></div></form>'})
+ const form=sheet.body.querySelector('form')
+ form.querySelector('[data-cancel]').addEventListener('click',()=>sheet.close())
+ form.addEventListener('submit',e=>{
+  e.preventDefault()
+  const f=form.elements,value=name=>f.namedItem(name).value
+  try{newSemester({name:value('name'),start:value('start'),end:value('end'),keep:[...form.querySelectorAll('[name=keep]:checked')].map(x=>x.value),dropClasses:!!form.querySelector('[name=drop]:checked')})}
+  catch(error){form.querySelector('[role=alert]').textContent=error.message;return}
+  sheet.close();queue();landOnMain()
+ })
+}
+const pastRow=c=>{
+ const n=numbers(c),marks=(c.history||[]).filter(h=>h.date||h.day)
+ return'<li class="fx-row" data-ref="course:'+esc(c.id)+'"><details class="grow" data-key="past'+esc(c.id)+'"><summary><span class="title">'+esc(c.name)+'</span> <span class="fx-meta">'+pctText(n.pct)+'</span></summary><p class="fx-note">'+n.P+' of '+n.H+' classes. Goal '+goalOf(c)+'%.</p>'+
+  (marks.length?'<ul class="fx-note">'+marks.slice(-60).reverse().map(h=>'<li>'+esc(day(localDate(new Date(h.date||h.day))))+', '+esc(WORD[h.type]||h.type||'')+'</li>').join('')+'</ul>':'')+
+  '</details>'+K.button('Restore',{small:true,attrs:{'data-restore':c.id}})+K.button('Delete',{small:true,kind:'quiet danger',attrs:{'data-delete':c.id}})+'</li>'
+}
+function pastBox(){
+ const list=courses(true).filter(ended);if(!list.length)return''
+ return'<details class="fx-panel" data-key="past"><summary>Past semesters ('+list.length+')</summary>'+[...new Set(list.map(c=>c.semester))].reverse().map(name=>'<h4>'+esc(name)+'</h4><ul class="fx-list">'+list.filter(c=>c.semester===name).map(pastRow).join('')+'</ul>').join('')+'</details>'
+}
+
 // ---------- Below the fold ----------
 
 function oldEditor(){
@@ -50859,8 +51298,8 @@ function settingsBox(){
   (off.length?'<h4>Ignored classes</h4><ul class="fx-list">'+off.map(x=>'<li class="fx-row" data-ref="ignored:'+esc(x.id)+'"><span class="grow">'+esc(x.b.activity)+', '+DAYS[x.b.w]+' '+esc(x.b.time||'')+'</span>'+K.button('Stop ignoring',{small:true,attrs:{'data-unignore':x.id}})+'</li>').join('')+'</ul>':'')+'</div></details>'
 }
 function lower(){
- const plan=plans().filter(p=>p.to>=today()),gone=courses(true).filter(c=>c.archived)
- return(plan.length?K.panel('<ul class="fx-list">'+plan.map(p=>planLine(p)).join('')+'</ul>',{title:'Planned absences'}):'')+oldEditor()+
+ const plan=plans().filter(p=>p.to>=today()),gone=courses(true).filter(c=>c.archived&&!ended(c))
+ return(plan.length?K.panel('<ul class="fx-list">'+plan.map(p=>planLine(p)).join('')+'</ul>',{title:'Planned absences'}):'')+oldEditor()+pastBox()+
   (gone.length?'<details class="fx-panel" data-key="archived"><summary>Archived ('+gone.length+')</summary><ul class="fx-list">'+gone.map(c=>'<li class="fx-row" data-ref="course:'+esc(c.id)+'"><div class="grow"><span class="title">'+esc(c.name)+'</span><span class="fx-meta"><span>'+pctText(numbers(c).pct)+'</span>'+(c.archivedDate?'<span>Archived '+esc(day(localDate(new Date(c.archivedDate))))+'</span>':'')+'</span></div>'+K.button('Restore',{small:true,attrs:{'data-restore':c.id}})+K.button('Delete',{small:true,kind:'quiet danger',attrs:{'data-delete':c.id}})+'</li>').join('')+'</ul></details>':'')+settingsBox()
 }
 
@@ -50876,10 +51315,12 @@ function draw(ahead){
  if(panel)K.draw(panel.root,checkIn('-sheet'))
  if(!visible()&&ahead!==true){stale=true;return}
  const list=courses(),all=list.map(numbers),h=sum(all.map(n=>n.H)),p=sum(all.map(n=>n.P)),risks=list.filter(c=>outlook(c).risk).length,back=lastMine()
+ const typing=aiBar?.shadowRoot.activeElement
  const ok=K.draw(host,K.head('Attendance',{sub:list.length?(h?pctText(percent(p,h))+' overall, '+p+' of '+h+' classes':'No classes yet')+' in '+plural(list.length,'course')+(risks?'. '+risks+' at risk':''):'Mark each day once and see what you can still miss.',
-  actionsHtml:(back?K.button('Undo',{kind:'quiet',attrs:{'data-do':'undo',title:'Undo '+back.label}}):'')+(list.length?K.button('Plan absence',{attrs:{'data-do':'plan'}})+K.button('Sync with portal',{attrs:{'data-do':'syncall'}}):'')})+
+  actionsHtml:(back?K.button('Undo',{kind:'quiet',attrs:{'data-do':'undo',title:'Undo '+back.label}}):'')+(list.length?K.button('Plan absence',{attrs:{'data-do':'plan'}})+K.button('Sync with portal',{attrs:{'data-do':'syncall'}}):'')+(courses(true).length||P.term.current()?K.button('New semester',{kind:'quiet',attrs:{'data-do':'semester'}}):'')})+overStrip()+
   (list.length||dayOf(today()).some(c=>c.courseId!=null)?'<div class="f06-main">'+checkIn()+courseList()+'</div>':courseList())+(courses(true).length?lower():''))
  stale=!ok;drawnAt=ui.minute()
+ placeBar(typing)
  const rows=host.querySelector('[data-courses]')
  if(rows)ui.reorder(rows,{onMove:(id,to)=>moveCourse(id,to)})
 }
@@ -50952,7 +51393,7 @@ function classMenu(anchor,c){
 }
 function openCourse(id){
  if(panel){panel.sheet.close();return void S.open({kind:'course',id})}
- if(course(id)?.archived)host.querySelector('details[data-key=archived]')?.setAttribute('open','');else{view.open.add(String(id));draw()}host.querySelector('[data-ref="course:'+CSS.escape(String(id))+'"]')?.scrollIntoView({block:'nearest',behavior:studyReduced()?'auto':'smooth'})
+ if(course(id)?.archived){const own=ended(course(id));host.querySelector('details[data-key='+(own?'past':'archived')+']')?.setAttribute('open','');if(own)host.querySelector('details[data-key="past'+id+'"]')?.setAttribute('open','')}else{view.open.add(String(id));draw()}host.querySelector('[data-ref="course:'+CSS.escape(String(id))+'"]')?.scrollIntoView({block:'nearest',behavior:studyReduced()?'auto':'smooth'})
 }
 // Goes to the question about the link of one course.
 function openChoice(id){
@@ -51113,7 +51554,7 @@ ui.editable('f06x',{
 // Restoring from one of its Schedule classes also links the course.
 function archive(id,on=true,link=false){
  const c=course(id),n=numbers(c).H
- editCourse(id,on?'archived':'restored',c=>{if(on){c.archived=true;c.archivedDate=new Date().toISOString()}else{c.archived=false;delete c.archivedDate;if(link)c.scheduleLink='on'}},on?{message:codeOf(c)+' archived. '+(n?'Its '+plural(n,'class is','classes are')+' kept':'Find it under Archived')}:undefined)
+ editCourse(id,on?'archived':'restored',c=>{if(on){c.archived=true;c.archivedDate=new Date().toISOString()}else{c.archived=false;delete c.archivedDate;delete c.semester;delete c.semesterId;if(link)c.scheduleLink='on'}},on?{message:codeOf(c)+' archived. '+(n?'Its '+plural(n,'class is','classes are')+' kept':'Find it under Archived')}:undefined)
  landOnMain()
 }
 function askArchive(id){
@@ -51124,7 +51565,7 @@ function askArchive(id){
  const first=sheet.el.querySelector('footer button');if(first instanceof HTMLElement)first.focus({preventScroll:true})
 }
 function drop(id){
- commit(codeOf(course(id))+' deleted',s=>{
+ const out=commit(codeOf(course(id))+' deleted',s=>{
   s.subjects=s.subjects.filter(c=>String(c.id)!==String(id))
   // Its extra classes and day marks go with it, so nothing points at a missing course.
   const keep=x=>String(x.subjectId??x.id)!==String(id)
@@ -51132,6 +51573,7 @@ function drop(id){
   for(const[date,log]of Object.entries(s.dayLog||{})){log.classes=(log.classes||[]).filter(keep);if(!log.classes.length)delete s.dayLog[date]}
  })
  landOnMain()
+ return out
 }
 function remove(id){
  const c=course(id);if(!c)return
@@ -51173,6 +51615,7 @@ const DO={
  confirm:confirmDay,undo:()=>lastMine()?.undo(),plan:()=>planAbsence(),syncall:()=>openSync(courses().map(c=>c.id)),add:addCourse,extra:()=>extraClass(),undoday:()=>undoMarks(shown()),
  useall:()=>move(handover(),true),clearpast:()=>commit('Earlier days left unmarked',s=>{s.unmarkedFrom=today()}),table:()=>S.marks.openAttendanceTable(),
  archive:openArchive,noreturn:()=>S.undo.run('Restore offer hidden for '+returning().map(codeOf).join(', '),()=>{for(const c of returning())S.links.dismiss(backKey(c.id))}),
+ semester:semesterSheet,notsemester:()=>{S.undo.run('New semester offer hidden',()=>S.links.dismiss(overKey(P.term.current().id)));queue()},
  nottrack:()=>S.undo.run(untracked().map(x=>x.code).join(', ')+' left untracked',()=>{for(const x of untracked())S.links.dismiss(x.key)}),helped:()=>{S.undo.run('Schedule and Attendance note hidden',()=>S.links.dismiss(HELP),{message:'Note hidden. It stays in Attendance settings'});queue();land('.f06-courses [data-expand]')},
  trackmore(){const list=untracked(),sheet=ui.sheet({title:'Track from your schedule',kind:'panel',content:trackList(list)});sheet.body.querySelector('form').addEventListener('submit',e=>{e.preventDefault();if(track(list,e.target))sheet.close()})}
 }
@@ -51249,7 +51692,60 @@ P.unmarkedClasses=(date=today())=>{
  return dayOf(date).filter(c=>waiting(c)&&!c.skipped&&(date<today()||c.start==null||c.start<=m)).map(c=>({...(P.block(date,c.blockId)||{id:c.id,activity:c.name,title:c.title,start:c.start,end:c.end,time:c.time,kind:'class'}),subjectId:c.subjectId||subjectOf(course(c.courseId)||{}),courseId:c.courseId}))
 }
 const publicNumbers=id=>{const c=course(id);if(!c)return null;const n=numbers(c);return{...n,percent:n.pct,held:n.H,missed:n.H-n.P}}
-S.attendance={percent,budget,recovery,outlook:id=>outlook(course(id)),numbers:publicNumbers,day:dayOf,unmarkedDays:pastDays,mark:markCourse,openCheckIn,planAbsence,sync:openSync}
+
+// ---------- Drafts from the AI ----------
+
+/** A confirmed draft. The caller holds the one undo. */
+function applyDraft({courses:add=[],restore=[],link=[],useSchedule=[],sync=[],marks=[],fixes=[],extras=[]}){
+ const done=out=>{if(out&&!out.ok)throw new Error(out.problem||'Attendance could not save this')}
+ for(const id of restore)done(editCourse(id,'restored',c=>{c.archived=false;delete c.archivedDate;delete c.semester;delete c.semesterId}))
+ for(const id of link)done(commit('Course linked to Schedule',s=>{course(id,s).scheduleLink='on'}))
+ if(add.length){
+  done(addCourses(add.map(x=>({...x,link:'on'}))))
+  const duty=add.filter(x=>x.duty).map(x=>({id:courses().find(c=>codeOf(c)===x.code).id,present:x.present,held:x.held,duty:x.duty}))
+  if(duty.length)done(applySync(duty))
+ }
+ if(useSchedule.length)done(move(useSchedule,true))
+ if(sync.length)done(applySync(sync))
+ if(marks.length)done(saveMarks(marks,'Classes marked'))
+ for(const x of fixes)done(correctRow(x.date,x.rec,x.type))
+ for(const x of extras)done(commit(extraName(x.courseId,x.date)+' added',s=>{const slot=addExtra(s,x);if(x.type)putMark(s,course(x.courseId,s),x.type,{...slot,day:x.date})}))
+}
+/** Days away. With course ids, only the classes of those courses count. */
+function planDays({from,to,reason,note='',ids=[]}){
+ const all=classesFrom(from,to),on=all.filter(c=>!ids.length||ids.includes(String(c.courseId)))
+ if(!on.length)return{ok:false,problem:'No tracked class falls on those days'}
+ const old=plans().find(p=>p.from===from&&p.to===to)
+ return savePlan({...(old&&{id:old.id}),from,to,reason,note,blockIds:[],except:all.filter(c=>!on.includes(c)).map(c=>c.date+'~'+c.blockId)})
+}
+const dropPlans=ids=>commit(plural(ids.length,'planned absence')+' removed',s=>{s.plans=(s.plans||[]).filter(p=>!ids.includes(p.id))})
+/** Settles marks that wait for duty leave. One class can hold several rows, so the list is read again after each. */
+function settleLeave(rows,approved){
+ let out={ok:true}
+ for(const{courseId,rowId}of rows){
+  const row=course(courseId)?.history.find(h=>h.id===rowId)
+  if(!row||(approved?row.type!=='absent':!row.dutyPending))continue
+  out=approved?correctHistory(courseId,rowId,'duty',{approved:true}):denyPending(courseId,rowId)
+  if(!out.ok)return out
+ }
+ return out
+}
+function changeCourse(id,{goal,archived,remove}){
+ if(remove)return drop(id)
+ return editCourse(id,'changed',c=>{
+  if(goal!=null)c.goal=goal
+  if(archived===true){c.archived=true;c.archivedDate=new Date().toISOString()}
+  if(archived===false){c.archived=false;delete c.archivedDate;delete c.semester;delete c.semesterId}
+ })
+}
+// The AI bar sits under the heading and goes back there after each redraw.
+let aiBar=null
+function placeBar(typing){
+ if(!aiBar||!host.firstElementChild)return
+ if(!aiBar.isConnected){host.firstElementChild.after(aiBar);typing?.focus({preventScroll:true})}
+}
+const mountBar=bar=>{aiBar=bar;bar.style.margin='0 0 14px';placeBar()}
+S.attendance={newSemester,applyDraft,planDays,dropPlans,settleLeave,changeCourse,mountBar,percent,budget,recovery,outlook:id=>outlook(course(id)),numbers:publicNumbers,day:dayOf,unmarkedDays:pastDays,mark:markCourse,openCheckIn,planAbsence,sync:openSync}
 
 // ---------- Names older code calls ----------
 
@@ -51480,7 +51976,7 @@ function answerHtml(c,rows){
   K.meter({value:p.doneSec,target:p.expectedSec,max:Math.max(p.targetSec,p.doneSec),label:'This week: '+hours(p.doneSec)+' done of '+hours(p.targetSec)+', '+hours(p.expectedSec)+' expected by now'})+
   (c.apart?'<div class="f09-quiet f09-apart"><span class="fx-note">'+esc('Your override is '+hours(p.targetSec)+', subjects add to '+hours(c.parts*3600)+'. The total follows the override, and each subject follows its own target.')+'</span>'+K.button('Change weekly target',{small:true,attrs:{'data-f09':'targets'}})+'</div>':''):
   '<div class="f09-quiet"><span class="fx-note">Without weekly targets there is no gap to measure.</span>'+K.button('Set weekly targets',{small:true,attrs:{'data-f09':'targets'}})+'</div>'
- return K.panel('<h3 class="f09-sentence">'+esc(headline(c,rows))+'</h3>'+facts+draftHtml(catchUp(c,rows),c)+'<ul class="f09-subjects" aria-label="Subjects this week">'+rows.map(r=>subjectHtml(r,c)).join('')+'</ul>',{cls:'f09-answer'})
+ return K.panel('<h3 class="f09-sentence">'+esc(headline(c,rows))+'</h3>'+facts+'<p><button type="button" data-why="Look at my last weeks of study. Why am I ahead or behind, and what should I change this week?" hidden>Why, and what now?</button></p>'+draftHtml(catchUp(c,rows),c)+'<ul class="f09-subjects" aria-label="Subjects this week">'+rows.map(r=>subjectHtml(r,c)).join('')+'</ul>',{cls:'f09-answer'})
 }
 
 // ---------- Charts ----------
@@ -53340,7 +53836,12 @@ host.addEventListener('submit',e=>{
 
 // ---------- Connections ----------
 
-S.logbook={open:openLog,review:showReview,daily:openDaily,checks}
+S.logbook={
+ addNote(text,code){
+  const id=Math.max(Date.now(),...quickNotes.map(n=>+n.id+1||0)),subject=code||'General'
+  return S.undo.run('Note saved',()=>{quickNotes.unshift({id,text:String(text).slice(0,2000),subject,createdAt:new Date().toISOString(),...(subjectIdOf(subject)&&{subjectId:subjectIdOf(subject)})});saveNotes();draw()})
+ },
+ open:openLog,review:showReview,daily:openDaily,checks}
 S.onOpen('logs',target=>{
  Object.assign(state,{kind:'all',query:'',subject:'',date:''})
  if(target.kind==='session'&&target.record){state.open=target.record.id;state.days=Math.max(state.days,buildDays().findIndex(d=>d.key===S.sessions.day(target.record))+1)}
@@ -53580,6 +54081,11 @@ const big=(name,label,options={})=>act(name,label,{...options,kind:((options.kin
 const taskOf=r=>r.kind==='task'?todos.find(t=>String(t.id)===String(r.id)):null
 const overdue=t=>S.tasks?.isOverdue?S.tasks.isOverdue(t)&&!t.ritual:!t.completed&&!t.archived&&!t.notDone&&!t.ritual&&!!t.dueDate&&t.dueDate<today()
 // Ritual and shopping names are stored with escaped characters.
+// Names the app a task comes from. Study's own tasks get nothing.
+const fromApp=t=>t&&S.tasks?.appChip?.(t)||''
+// One ritual can wait twice, so its day part tells the two apart.
+const partOf=(t,said='')=>{const n=t?.ritual&&t.dueWindow?String(window.DayParts?.get(t.dueWindow)?.name||'').toLowerCase():'';return n&&!said.toLowerCase().includes(n)?n:''}
+const partHtml=(t,said)=>{const n=partOf(t,said);return n?'<span class="f01-part">'+esc(n[0].toUpperCase()+n.slice(1))+'</span>':''}
 const taskTitle=t=>t.ritual||t.shopping?String(t.task??'').replace(/&(amp|lt|gt);/g,(_,k)=>({amp:'&',lt:'<',gt:'>'}[k])):String(t.task??'')
 const isStudy=t=>!!t&&!t.ritual&&!t.shopping&&!t.budget&&t.kind!=='other'
 const timed=r=>r.minutes&&(r.kind!=='task'||isStudy(taskOf(r)))
@@ -53613,7 +54119,7 @@ function heroRow(m){
  const reasons=heroReasons(r),place=placeOf(r)
  return'<p class="f01-kicker">'+esc(kicker(r))+'</p><h3 id="f01-title"'+(r.title.length>34?' class="long"':'')+'>'+(place?'<button type="button" data-open="'+esc(place)+'">'+esc(r.title)+'</button>':esc(r.title))+'</h3>'+
   (about.length?'<p class="f01-about">'+about.map(esc).join(' · ')+'</p>':'')+
-  (reasons.length?'<div class="f01-chips">'+reasons.map(chip).join('')+'</div>':'')+
+  (reasons.length||fromApp(t)?'<div class="f01-chips">'+fromApp(t)+partHtml(t,reasons.map(r=>r.text).join(' '))+reasons.map(chip).join('')+'</div>':'')+
   booked(r)+
   '<div class="fx-actions f01-go">'+buttons.join('')+'</div>'+(links.length?'<div class="fx-actions f01-links">'+links.join('')+'</div>':'')
 }
@@ -53666,7 +54172,7 @@ function queueRow(r,m){
  const place=placeOf(r),reason=r.reasons[0],length=lengthOf(r),code=!['subject','class','cards'].includes(r.kind)&&r.subjectId&&r.subjectId!=='s-other'&&codeOf(r.subjectId)!==r.title?codeOf(r.subjectId):''
  return'<li class="fx-row f01-row'+(r.gone?' gone':'')+'" tabindex="-1" data-id="'+esc(r.key)+'"><button type="button" class="f01-grip" data-handle tabindex="-1" aria-hidden="true"></button><div class="grow">'+
   (place?'<button type="button" class="title" data-open="'+esc(place)+'">'+esc(r.title)+'</button>':'<span class="title">'+esc(r.title)+'</span>')+
-  '<span class="fx-meta">'+(code?'<span>'+esc(code)+'</span>':'')+(r.gone?'<span class="f01-gone">'+esc(goneWord(r))+'</span>':reason?'<span'+(/^Overdue|behind/.test(reason.text)?' class="fx-warn"':'')+'>'+esc(reason.text+(r.old?', started yesterday':'')+(r.beside?', overlaps '+r.beside:''))+'</span>':'')+(length?'<span>'+esc(length)+'</span>':'')+'</span></div>'+
+  '<span class="fx-meta">'+fromApp(taskOf(r))+(r.gone?'':partHtml(taskOf(r),reason?.text))+(code?'<span>'+esc(code)+'</span>':'')+(r.gone?'<span class="f01-gone">'+esc(goneWord(r))+'</span>':reason?'<span'+(/^Overdue|behind/.test(reason.text)?' class="fx-warn"':'')+'>'+esc(reason.text+(r.old?', started yesterday':'')+(r.beside?', overlaps '+r.beside:''))+'</span>':'')+(length?'<span>'+esc(length)+'</span>':'')+'</span></div>'+
   '<div class="f01-verb">'+verbOf(r,m)+'<button type="button" class="fx-btn quiet small only f01-more" data-do="more" aria-label="More for '+esc(r.title)+'"'+(r.gone?' disabled':'')+'>'+K.icon('ellipsis')+'</button></div></li>'
 }
 function restLinks(m){

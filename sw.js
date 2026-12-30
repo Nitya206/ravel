@@ -24,14 +24,14 @@
  * Google Fonts (see CDN_ALLOW).
  */
 
-const VERSION = 'hub-2026-12-30a';   // bump to ship a new worker; the cache itself survives
+const VERSION = 'hub-2026-12-31a';   // bump to ship a new worker; the cache itself survives
 const CACHE   = 'trackers-hub';      // stable on purpose — see above
 // Must match the ?v= on the pages' <script> tags, so precached copies are the
 // exact URLs the pages ask for (a different query string is a different entry).
 const ASSET_V = '20260926a';
-const OWN_V = { 'zen-rules.js': '20261225a' };   // scripts with a ?v= of their own
+const OWN_V = { 'zen-rules.js': '20261225a', 'budget-core.js': '20261231a' };   // scripts with a ?v= of their own
 const version = (f) => OWN_V[f] || ASSET_V;
-const VERSIONED = ['hub-demos.js', 'sync-config.js', 'sync-engine.js', 'push-client.js', 'hub-nav.js', 'day-parts.js', 'zen-rules.js', 'budget-core.js'];
+const VERSIONED = ['hub-demos.js', 'sync-config.js', 'sync-engine.js', 'class-day.js', 'agent-core.js', 'agent.js', 'agent-app.js', 'agent-study.js', 'agent-marks.js', 'agent-breaks.js', 'agent-care.js', 'agent-money.js', 'agent-notify.js', 'push-client.js', 'hub-nav.js', 'day-parts.js', 'zen-rules.js', 'budget-core.js'];
 
 // Split deliberately: install takes only the light shell, so the first visit
 // isn't slowed by downloading the heavy pages it isn't showing yet.
@@ -260,6 +260,13 @@ self.addEventListener('notificationclick', (event) => {
     }
     if (self.clients.openWindow) return self.clients.openWindow(target);
   })());
+
+  // The app reads these on its next open, to learn which messages get tapped.
+  const at = Date.now(), tag = event.notification.tag;
+  event.waitUntil(caches.open('ravel-opens').then(async (c) => {
+    await c.put('./__open/' + at, new Response(JSON.stringify({ tag, url: target, at })));
+    for (const old of (await c.keys()).slice(0, -30)) await c.delete(old);
+  }).catch(() => {}));
 });
 
 // iOS/Chrome can rotate a subscription; re-register so pushes keep arriving.
