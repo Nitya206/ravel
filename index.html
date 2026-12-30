@@ -588,6 +588,14 @@ button,[role=button],.card { cursor:pointer; }
 .card-care   .s-val{color:var(--care);}
 .card-shop   .s-val{color:var(--shop);}
 
+/* What is next in each app. syncHubData fills it, and it takes no room while empty. */
+.c-now { display:grid;gap:7px;margin-top:12px;font-size:13px;line-height:1.3; }
+.c-now:empty { display:none; }
+.n-row { display:flex;align-items:baseline;gap:10px;min-width:0; }
+.n-row span { flex:none;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.03em;color:var(--muted); }
+.n-row span:first-child { width:76px;color:var(--cc); }
+.n-row b { flex:1;min-width:0;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+
 /* Launch button */
 .c-launch {
   position:absolute;bottom:18px;right:18px;z-index:3;
@@ -650,7 +658,7 @@ button,[role=button],.card { cursor:pointer; }
   .card { padding:clamp(13px,2.4vh,24px) 22px clamp(15px,2.6vh,26px); }
   .c-inner { height:100%;display:flex;flex-direction:column; }
   .c-head { margin-bottom:clamp(8px,1.6vh,14px); }
-  .c-title { margin-bottom:auto; }
+  .c-title { margin-bottom:0; }
   .c-bar { flex:none;margin:clamp(22px,3vh,28px) 0 clamp(9px,1.6vh,16px); }
   .c-stats { row-gap:clamp(7px,1.3vh,14px); }
   .card-study .c-stats { gap:clamp(7px,1.3vh,14px) clamp(20px,3.2vw,52px); }
@@ -680,6 +688,33 @@ button,[role=button],.card { cursor:pointer; }
   .card-study .c-title { font-size:19px; }
   .card-study .s-val { font-size:20px; }
 }
+/* The name stands beside its logo, and the rows share the height that is left. */
+.c-inner { --ic:40px;display:flex;flex-direction:column; }
+.c-icon, .card-study .c-icon { width:var(--ic);height:var(--ic);padding:calc(var(--ic) * .22);border-radius:calc(var(--ic) * .3); }
+.c-head { min-height:var(--ic);align-items:center;margin-bottom:0;padding-bottom:0; }
+.c-title, .card-study .c-title { position:absolute;left:calc(var(--ic) + 12px);top:0;height:var(--ic);margin:0;display:flex;align-items:center;font-size:18px; }
+.c-now { flex:1 0 auto;align-content:space-evenly; }
+.c-bar { flex:none;margin:26px 0 11px; }
+.c-now:empty + .c-bar { margin-top:auto; }
+.c-head:has(~ .c-now:empty) { margin-bottom:28px; }
+@media(min-width:1024px){
+  .card { padding:clamp(11px,1.9vh,18px) 20px clamp(12px,2vh,18px); }
+  .bento, .page { gap:clamp(8px,1.3vh,12px); }
+  .c-launch { width:36px;height:36px;font-size:14px;bottom:clamp(10px,1.8vh,16px); }
+}
+@media(min-width:1024px) and (min-height:860px){ .c-now { font-size:14px; } .n-row span { font-size:12px; } .n-row span:first-child { width:84px; } }
+@media(min-width:1024px) and (max-height:740px){
+  .c-inner { --ic:34px; }
+  .c-now { gap:3px;margin-top:6px;font-size:12px; }
+  .c-bar { margin:21px 0 8px; }
+}
+@media(max-width:1023px){
+  .bento { gap:10px; }
+  .card { padding:14px 16px 16px; }
+  .c-launch { bottom:12px;right:12px; }
+  .c-stats, .card-study .c-stats { gap:12px 18px; }
+}
+
 /* On a big screen everything grows, so the cards stay full and easy to read. */
 @media(min-width:1700px) and (min-height:900px){ .page { zoom:1.2;max-width:1300px;min-height:calc(100vh / 1.2); } }
 @media(min-width:2300px) and (min-height:1200px){ .page { zoom:1.5;max-width:1400px;min-height:calc(100vh / 1.5); } }
@@ -698,17 +733,11 @@ button,[role=button],.card { cursor:pointer; }
     margin:0 -16px;padding:2px 16px 4px;scroll-padding:0 16px;
   }
   .g-item { flex:0 0 auto;min-width:148px;scroll-snap-align:start; }
-  .bento { grid-template-columns:1fr;gap:12px; }
+  .bento { grid-template-columns:1fr; }
   .bento .card-wrap, .bento .card-wrap:nth-child(1), .bento .card-wrap:nth-child(2) { grid-column:span 1; }
   .card-wrap { perspective:none; }
-  .card { padding:18px 18px 26px; }
-  .c-title, .card-study .c-title { font-size:16px; }
   .s-val { font-size:14px; }
   .card-study .s-val { font-size:18px; }
-  .card-study .c-stats { gap:22px; }
-  .c-icon, .card-study .c-icon { width:44px;height:44px;padding:9px;border-radius:14px; }
-  .c-head { margin-bottom:10px; }
-  .c-bar { margin:22px 0 12px; }
   .c-launch { width:36px;height:36px;font-size:14px; }
 }
 @media(max-width:560px){
@@ -781,6 +810,7 @@ button,[role=button],.card { cursor:pointer; }
         <div class="c-inner">
           <div class="c-head"><div class="c-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v13M3 5.5h5.5A3.5 3.5 0 0 1 12 9a3.5 3.5 0 0 1 3.500-3.500H21V18h-6a3 3 0 0 0-3 2 3 3 0 0 0-3-2H3z"/></svg></div><div class="c-badge">Academics</div></div>
           <div class="c-title">Study</div>
+          <div class="c-now" data-now="study"></div>
 <div class="c-bar">
   <div class="c-fill"></div>
   <span class="c-pct">0% SYNCHRONIZED</span>
@@ -815,6 +845,7 @@ button,[role=button],.card { cursor:pointer; }
         <div class="c-inner">
           <div class="c-head"><div class="c-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2.500 4.500 13.500H11l-1 8 8.500-11H12z"/></svg></div><div class="c-badge">Productivity</div></div>
           <div class="c-title">Breaks</div>
+          <div class="c-now" data-now="proc"></div>
           <!-- Bar now tracks Break time a day -->
 <div class="c-bar">
   <div class="c-fill"></div>
@@ -846,13 +877,14 @@ button,[role=button],.card { cursor:pointer; }
         <div class="c-inner">
           <div class="c-head"><div class="c-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.800 6.200C15.500 5 17 4.500 19 2c1 2 2 4.200 2 8 0 5.500-4.800 10-10 10zM3 21c0-3 1.900-5.400 5-6 2.500-.500 5-2 6-3"/></svg></div><div class="c-badge">Wellness</div></div>
           <div class="c-title">Habits</div>
+          <div class="c-now" data-now="zen"></div>
 <div class="c-bar">
   <div class="c-fill"></div>
   <span class="c-pct">0% SYNCHRONIZED</span>
 </div>
           <div class="c-stats">
             <div class="s-item"><span class="s-val">0</span><span class="s-lbl">Day Streak</span></div>
-            <div class="s-item"><span class="s-val">—</span><span class="s-lbl">Current Month</span></div>
+            <div class="s-item"><span class="s-val">0</span><span class="s-lbl">Best Streak</span></div>
             <div class="s-item"><span class="s-val">0</span><span class="s-lbl">Total Days</span></div>
           </div>
         </div>
@@ -867,6 +899,7 @@ button,[role=button],.card { cursor:pointer; }
         <div class="c-inner">
           <div class="c-head"><div class="c-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="m8.500 12.200 2.500 2.500 4.700-5.200"/></svg></div><div class="c-badge">Self-care</div></div>
           <div class="c-title">Care</div>
+          <div class="c-now" data-now="care"></div>
 <div class="c-bar">
   <div class="c-fill"></div>
   <span class="c-pct">NO RITUALS YET</span>
@@ -888,6 +921,7 @@ button,[role=button],.card { cursor:pointer; }
         <div class="c-inner">
           <div class="c-head"><div class="c-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 7.500V5a1.500 1.500 0 0 0-1.500-1.500H5a2 2 0 0 0 0 4h14a1.500 1.500 0 0 1 1.500 1.500v10A1.500 1.500 0 0 1 19 20.500H5a2 2 0 0 1-2-2v-13"/><path d="M16.500 14h.01"/></svg></div><div class="c-badge">Money</div></div>
           <div class="c-title">Money</div>
+          <div class="c-now" data-now="shop"></div>
 <div class="c-bar">
   <div class="c-fill"></div>
   <span class="c-pct">SET UP MONTH</span>
@@ -1032,6 +1066,65 @@ setTimeout(function() {
    Verified: Exams, Attendance, Streaks, and cumulative Entries.
 ══════════════════════════════════════════════════════════════ */
 
+// The rows of a card. Each row is [label, text, time].
+function nowRows(key, rows) {
+    const box = document.querySelector('[data-now=' + key + ']'), sig = JSON.stringify(rows);
+    if (!box || box.dataset.sig === sig) return;
+    box.dataset.sig = sig;
+    box.replaceChildren(...rows.map(([label, text, time]) => {
+        const row = document.createElement('div'); row.className = 'n-row';
+        [['span', label], ['b', text], ['span', time]].forEach(([tag, value]) => { if (value) { const el = document.createElement(tag); el.textContent = value; row.append(el); } });
+        row.children[1].title = text;
+        return row;
+    }));
+}
+
+// The classes and blocks of a day, by the same rules as Study. A weekday uses the Attendance timetable, or Schedule when that one is empty or switched off.
+const hubDay = (() => {
+    const list = v => Array.isArray(v) ? v : [], num = v => parseFloat(v) || 0;
+    const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (_) { return {}; } };
+    const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const noon = s => new Date(s + 'T12:00:00'), plus = (s, n) => { const d = noon(s); d.setDate(d.getDate() + n); return ymd(d); };
+    const mins = v => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(v ?? '').trim()); return m ? +m[1] * 60 + +m[2] : null; };
+    const clock = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+    const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+    function agenda(date, A, P, T, dates) {
+        const own = noon(date).getDay(), term = list(T.terms).find(x => x.id === T.current), D = dates.days?.[date] || {};
+        const changes = list(term?.overrides).filter(o => o.date === date), wd = changes.find(o => o.follows != null)?.follows ?? own;
+        const free = !!term && (list(term.holidays).some(h => date >= h.start && date <= h.end) || date < term.start || date > term.end);
+        const runs = id => !free || changes.some(o => o.runs && o.blockId === id), kind = b => b.kind || b.type;
+        const code = id => String(list(A.subjects).find(c => c.id === id && !c.archived)?.name || '').split(':')[0].trim();
+        const hour = x => ({ start: mins(x.time), end: mins(x.time) + 60, name: code(x.id), room: x.room || '' });
+        const rows = list(A.timetable?.[wd]).map((e, i) => ({ ...(e && typeof e === 'object' ? e : { id: e }), slot: e?.slot ?? i })).filter(x => code(x.id));
+        const old = !A.useSchedule?.[wd] && rows.length > 0, week = w => list(P.slotsByDay?.[DAYS[w]]).map((b, i) => ({ b, key: DAYS[w] + '-' + i }));
+        const weekly = [...week(own).filter(x => kind(x.b) !== 'class'), ...(old ? [] : week(wd).filter(x => kind(x.b) === 'class' && runs(x.b.id)))]
+            .filter(x => (!x.b.since || x.b.since <= date) && !P.skippedSlots?.[x.key]);
+        const blocks = [...weekly, ...list(D.blocks).map(b => ({ b }))].filter(x => !D.skips?.[x.b.id] && kind(x.b) !== 'marker').map(({ b, key }) => {
+            const moved = D.shifts?.[b.id]?.time, [from, to] = String(moved || b.time || '').split('-').map(mins), by = moved || !key ? 0 : num(P.adjustments?.[key]);
+            return { start: from == null || to == null ? null : from + by, end: to + by + (to <= from ? 1440 : 0), name: String(b.title || b.activity || kind(b) || 'Block'), room: b.room || '' };
+        });
+        const all = [...(old ? rows.filter(x => runs('old-' + wd + '-' + x.slot)).map(hour) : []), ...list(A.makeups?.[date]).filter(x => code(x.id)).map(hour), ...blocks]
+            .filter(x => x.start != null).sort((a, b) => a.start - b.start || a.end - b.end);
+
+        // Hours of one class that follow each other are one entry.
+        return all.reduce((out, x) => { const last = out[out.length - 1]; if (last && last.name === x.name && last.room === x.room && last.end === x.start) last.end = x.end; else out.push({ ...x }); return out; }, []);
+    }
+    function next() {
+        const now = new Date(), today = ymd(now), at = now.getHours() * 60 + now.getMinutes();
+        const saved = ['attendanceState_v1', 'scheduleState_v4', 'study_term_v1', 'study_schedule_dates_v1'].map(read);
+        const place = x => x.name + (x.room ? ' · ' + x.room : '');
+        for (let n = 0; n < 8; n++) {
+            const date = plus(today, n), day = agenda(date, ...saved), here = n ? null : day.find(x => x.start <= at && at < x.end), after = n ? day : day.filter(x => x.start > at);
+            if (!here && !after.length) continue;
+            const when = n ? noon(date).toLocaleDateString('en', { weekday: 'short' }) + ' ' : '';
+            const rows = here ? [['Now', place(here), 'till ' + clock(here.end)]] : [];
+            return rows.concat(after.slice(0, 2 - rows.length).map((x, i) => [i || here ? 'Then' : 'Next', place(x), when + clock(x.start)]));
+        }
+        return [];
+    }
+    return { next, ymd, plus, noon, read, list, num, apart: (a, b) => Math.round((noon(b) - noon(a)) / 86400000) };
+})();
+
 function syncHubData() {
     try {
         /* ── SHARED HELPERS ── */
@@ -1106,6 +1199,8 @@ function syncHubData() {
                     .sort((a, b) => a.ts - b.ts);
                 if (upcoming.length > 0) {
                     const diffDays = Math.ceil((upcoming[0].ts - today.getTime()) / 86400000);
+                    const examOf = String(upcoming[0].subject || '').split(':')[0].trim();
+                    sCard.querySelectorAll('.s-lbl')[2].textContent = examOf && examOf.length < 12 ? examOf + ' exam' : 'Next exam';
                     if (diffDays === 0) examText = "TODAY";
                     else if (diffDays === 1) examText = "Tomorrow";
                     else examText = `${diffDays} Days`;
@@ -1120,15 +1215,27 @@ function syncHubData() {
             sVals[2].textContent = examText;
 
             // Study todos due today or overdue and still open (not Other, rituals or Money)
-            const tDay = todayStr();
+            const tDay = todayStr(), put = hubDay.read('study_today_v1');
+            const notToday = new Set(put.date === tDay ? hubDay.list(put.notNow).map(x => x.id) : []);
             const studyTodos = (sData.todos || []).filter(t => t && !t.archived && t.kind !== 'other' && t.kind !== 'shopping'
-                && !t.ritual && !t.shopping && !t.budget && t.dueDate && t.dueDate <= tDay);
+                && !t.ritual && !t.shopping && !t.budget && t.dueDate && t.dueDate <= tDay && !t.notDone && !notToday.has('task:' + t.id));
             const openTodos = studyTodos.filter(t => !t.completed).length;
             const doneToday = studyTodos.filter(t => t.completed && t.dueDate === tDay).length;
             if (sVals[3]) {
                 sVals[3].textContent = openTodos ? openTodos : (doneToday ? 'All done ✓' : '0');
                 sCard.querySelector('.s-item:nth-child(4)').title = doneToday ? `${doneToday} done today` : '';
             }
+
+            // A task that is late comes first, then the ones with a time today.
+            const late = t => { const n = hubDay.apart(t.dueDate, tDay); return n > 1 ? n + ' days late' : n ? '1 day late' : t.dueTime || 'Today'; };
+            const tasks = studyTodos.filter(t => !t.completed).sort((a, b) => (a.dueDate + (a.dueTime || '99')).localeCompare(b.dueDate + (b.dueTime || '99')));
+            const low = (sAtt.subjects || []).filter(s => s && !s.archived).map(s => {
+                const held = parseInt(s.currentTotal ?? s.total ?? 0) || 0, goal = parseFloat(s.goal) || parseFloat(sAtt.defaultGoal) || 75;
+                const been = (parseInt(s.currentPresent ?? s.present ?? 0) || 0) + (s.history || []).filter(h => h && h.type === 'duty').length;
+                return { code: String(s.name || 'Subject').split(':')[0].trim(), pct: held ? 100 * been / held : 100, need: goal >= 100 ? 0 : Math.ceil((goal * held - 100 * been) / (100 - goal) - 1e-9), short: held && 100 * been < goal * held - 1e-9 };
+            }).filter(s => s.short).sort((a, b) => a.pct - b.pct)[0];
+            nowRows('study', [...hubDay.next(), ...tasks.slice(0, 2).map(t => ['Due', t.task || t.text || 'Task', late(t)]),
+                ...(low ? [['Attendance', low.code + ' is at ' + low.pct.toFixed(1) + '%', low.need ? 'attend next ' + low.need : '']] : [])]);
             glance('study', studiedHrs.toFixed(1) + ' / ' + goalHrs + 'h', 'Studied today', sPct >= 100 ? 'good' : null);
         }
 
@@ -1232,9 +1339,23 @@ function syncHubData() {
             }
 
             pVals[1].textContent = seriesCount + pTasks.length;
-            pLbls[1].textContent = totalEntries ? `Saved · ${totalEntries} episode${totalEntries > 1 ? 's' : ''}` : 'Saved';
+            pLbls[1].textContent = 'Saved';
+            pVals[1].title = totalEntries + (totalEntries === 1 ? ' episode' : ' episodes');
             pVals[2].textContent = completedSeries + taskDoneCount;
-            pLbls[2].textContent = watchedEntries ? `Finished · ${watchedEntries} episode${watchedEntries > 1 ? 's' : ''}` : 'Finished';
+            pLbls[2].textContent = 'Finished';
+            pVals[2].title = watchedEntries + (watchedEntries === 1 ? ' episode' : ' episodes');
+
+            // The next part of what was opened last, and the study left until one more break.
+            const parts = pLib.filter(i => i && i.status === 'watching' && i.type !== 'social').map(i => {
+                const seen = new Set((Array.isArray(i.watchedEpisodes) ? i.watchedEpisodes : []).map(String));
+                const eps = hubDay.list(i.seasons).flatMap((sn, a) => hubDay.list(sn && sn.episodes).map(e => ({ key: 's' + a + '_' + e.number, n: e.number, season: a + 1 })));
+                const all = eps.length ? eps : Array.from({ length: Math.min(5000, parseInt(i.totalEpisodes) || 0) }, (_, k) => ({ key: String(k + 1), n: k + 1 }));
+                const next = all.find(e => !seen.has(e.key));
+                return next && { title: i.title || 'Untitled', at: String(i.lastActivityAt || i.addedDate || ''), t: (/manga|manhwa|comic|book|novel/i.test(i.type) ? 'Ch ' : next.season > 1 ? 'S' + next.season + ' Ep ' : 'Ep ') + next.n };
+            }).filter(Boolean).sort((a, b) => b.at.localeCompare(a.at));
+            const toGo = Math.ceil((STUDY_SECS_CYCLE - secsIntoCycle) / 60);
+            nowRows('proc', [...parts.slice(0, 3).map((x, i) => [i ? 'Or' : 'Continue', x.title, x.t]),
+                ...(activeSituation > 0 ? [['Next break', 'after ' + fmtMinsLeft(toGo) + ' more study', '']] : [])]);
         }
 
         // --- 3. ZEN GARDEN TRACKER (Wellness) ---
@@ -1275,8 +1396,17 @@ if(zCard) {
     
     const zVals = zCard.querySelectorAll('.s-val');
     zVals[0].textContent = streak;
-    zVals[1].textContent = new Date().toLocaleString('en-us', { month: 'short' }).toUpperCase();
+    const marks = Object.keys(zData.days).filter(k => zData.days[k]).sort();
+    let best = 0, run = 0;
+    marks.forEach((k, i) => { run = i && hubDay.apart(marks[i - 1], k) === 1 ? run + 1 : 1; best = Math.max(best, run); });
+    zVals[1].textContent = best;
     zVals[2].textContent = totalSeeds;
+    const state = z => z.days?.[todayStr] ? 'Marked' : z.skipped?.[todayStr] ? 'Skipped' : 'Not marked yet';
+    const sleep = hubDay.read('zen_sleep_data'), week = Array.from({ length: 7 }, (_, i) => !!zData.days[hubDay.plus(todayStr, i - 6)]);
+    let nights = 0, night = sleep.days?.[todayStr] ? todayStr : hubDay.plus(todayStr, -1);
+    while (sleep.days?.[night] && nights < 3660) { nights++; night = hubDay.plus(night, -1); }
+    nowRows('zen', !marks.length ? [] : [['Today', state(zData), ''], ['7 days', week.map(x => x ? '●' : '○').join(' '), week.filter(Boolean).length + ' of 7'],
+        ...(sleep.days ? [['Sleep', nights + (nights === 1 ? ' day' : ' days') + ' in a row', state(sleep)]] : [])]);
     glance('zen', streak + (streak === 1 ? ' day' : ' days'), 'Habit streak', streak ? 'good' : null);
 }
 
@@ -1316,6 +1446,7 @@ if(zCard) {
             };
 
             let kept = 0, owed = 0, next = null;
+            const open = [];
             routines.forEach(r => {
                 if (!due(r, tStr)) return;
                 for (let i = 0; i < slots(r); i++) {
@@ -1325,6 +1456,7 @@ if(zCard) {
                     if (e && e.s === 'done') { kept++; continue; }
                     if (e && e.s === 'miss') continue;               // marked ✕ — not "next up"
                     const w = win((r.times || [])[i]);
+                    if (!w || w.to > nowM) open.push([!w ? 'Anytime' : w.from <= nowM ? 'Now' : w.name.replace('Early morning', 'Early'), r.name, '', w ? w.from : 1e4]);
                     // First open ritual whose window hasn't closed; one already open reads "Now".
                     if (w && w.to > nowM && (!next || w.from < next.from)) next = { from: w.from, t: w.from <= nowM ? 'Now' : w.name, name: r.name };
                 }
@@ -1353,7 +1485,8 @@ if(zCard) {
             v[0].textContent = kept + ' / ' + owed;
             v[1].textContent = best;
             v[2].textContent = next ? next.t : (owed && kept === owed ? 'All done' : '—');
-            l[2].textContent = next ? next.name : 'Next Up';
+            l[2].textContent = 'Next Up';
+            nowRows('care', open.sort((a, b) => a[3] - b[3]).slice(0, 3).map(x => x.slice(0, 3)));
             glance('care', routines.length ? kept + ' / ' + owed : '—', !routines.length ? 'No rituals yet' : next ? 'Next · ' + next.name : 'Rituals kept', owed && kept === owed ? 'good' : null);
         })();
 
@@ -1371,7 +1504,8 @@ if(zCard) {
             const today = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()), ym = today.slice(0, 7);
             const m = (bd.months || {})[ym];
             const rs = n => (n < 0 ? '−₹' : '₹') + Math.round(Math.abs(n)).toLocaleString('en-IN');
-            if (!m || !m.income) { sCard.querySelector('.c-fill').style.width = '0%'; sCard.querySelector('.c-pct').textContent = 'SET UP MONTH'; glance('shop', 'Set up', 'Budget this month'); return; }
+            const buy = todo.map(i => i.name || i.text).filter(Boolean), buyRow = buy.length ? [['To buy', buy.slice(0, 2).join(', '), buy.length > 2 ? '+' + (buy.length - 2) : '']] : [];
+            if (!m || !m.income) { nowRows('shop', buyRow); sCard.querySelector('.c-fill').style.width = '0%'; sCard.querySelector('.c-pct').textContent = 'SET UP MONTH'; glance('shop', 'Set up', 'Budget this month'); return; }
             const extra = (bd.incomes || []).filter(x => !x.toSavings && (x.date || '').slice(0, 7) === ym).reduce((t, x) => t + x.amt, 0);
             const spendable = m.income - Math.round(m.income * (m.savePct != null ? m.savePct : (bd.savePct || 0)) / 100) + (m.topUp || 0) + extra;
             const dim = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
@@ -1392,6 +1526,16 @@ if(zCard) {
             // Subscriptions still due this month are set aside, same as in the Budget app
             const billsAhead = unpaid.filter(sub => dueOn(sub) > today).reduce((s, sub) => s + sub.amt, 0)
                 + (bd.plans || []).filter(p => !p.done && p.date <= ym + '-' + String(dim).padStart(2, '0')).reduce((s, p) => s + p.amt, 0);
+
+            // The next bill or plan, up to the end of next month.
+            const after = new Date(d.getFullYear(), d.getMonth() + 1, 1), ym2 = hubDay.ymd(after).slice(0, 7), dim2 = new Date(d.getFullYear(), d.getMonth() + 2, 0).getDate();
+            const later = (bd.subs || []).filter(sub => !sub.paused && ym2 >= sub.startYM && !(sub.skip && sub.skip[ym2]) && (sub.every !== 'year' || +ym2.slice(5) === +sub.startYM.slice(5)) && !(bd.expenses || []).some(e => e.subId === sub.id && e.subYM === ym2))
+                .map(sub => ({ name: sub.name, amt: sub.amt, date: ym2 + '-' + String(Math.min(sub.day, dim2)).padStart(2, '0') }));
+            const bill = [...unpaid.map(sub => ({ name: sub.name, amt: sub.amt, date: dueOn(sub) })), ...later, ...(bd.plans || []).filter(p => !p.done)]
+                .filter(x => x.date >= today && x.date.slice(0, 7) <= ym2).sort((a, b) => a.date.localeCompare(b.date))[0];
+            const inDays = bill ? hubDay.apart(today, bill.date) : 0;
+            nowRows('shop', [['Today', spentToday ? rs(spentToday) + ' spent' : 'Nothing spent yet', ''],
+                ...(bill ? [['Next bill', bill.name + ' · ' + rs(bill.amt), inDays > 1 ? 'in ' + inDays + ' days' : inDays ? 'tomorrow' : 'today']] : []), ...buyRow]);
             const free = (left + spentToday - fixed * daysLeft - billsAhead) / daysLeft - (spentToday - fixedSpent);
             // Same plain wording as the Budget app: never a minus "free" amount
             const freeRest = left - (fixed * (daysLeft - 1) + (fixed - fixedSpent) + billsAhead);
