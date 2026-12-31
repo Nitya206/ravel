@@ -365,6 +365,10 @@
   // Everything here is worked out on this device, with no AI.
   const HID = 'ravel_notices_v1', spotters = [];
   const spot = (fn) => { spotters.push(fn); };
+
+  // Readers for plain sentences that need no AI. One returns nothing when it is not sure of every word.
+  const readers = {}, addReader = (app, fn) => { readers[app] = fn; };
+  const readFast = (app, text, draft) => readers[app]?.(text, draft) || null;
   const notices = (app) => {
     const hidden = read(HID, {}), today = ymd();
     return spotters.flatMap((f) => { try { return f() || []; } catch { return []; } }).filter((n) => (!app || String(n.app).split(".")[0] === app || n.app === app) && !(hidden[n.id] >= today)).sort((a, b) => (b.weight || 0) - (a.weight || 0));
@@ -530,5 +534,5 @@
   };
   addEventListener('load', () => resume());
 
-  window.RavelAgentCore = { see, declare, ask, run, tryOut, fields, begin, apply, keepUndo, keptUndo, load, add, addView, spot, notices, hideNotice, theOne, said, guess, inAreas, viewsOf, more, areaOf, MEMORY, redact, studyWindow, runInStudy, lookIn, tools, read, write, util: { ymd, uid, text, isDay, isTime, fail, byId, subjectOf, subjects, str, num, bool, pick, checkDay, checkTime, careDay }, end, undo, hand, REMIND };
+  window.RavelAgentCore = { addReader, readFast, see, declare, ask, run, tryOut, fields, begin, apply, keepUndo, keptUndo, load, add, addView, spot, notices, hideNotice, theOne, said, guess, inAreas, viewsOf, more, areaOf, MEMORY, redact, studyWindow, runInStudy, lookIn, tools, read, write, util: { ymd, uid, text, isDay, isTime, fail, byId, subjectOf, subjects, str, num, bool, pick, checkDay, checkTime, careDay }, end, undo, hand, REMIND };
 })();

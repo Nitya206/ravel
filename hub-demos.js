@@ -523,12 +523,14 @@ window.hubDemos.add({
     { id: 'hub-meet', title: 'Your apps', steps: [
       ['Study keeps classes, tasks, exams and marks.', 'look .card.card-study'],
       ['Breaks turns study time into break time.', 'look .card.card-proc'],
-      ['Daily keeps one habit, sleep and your routines.', 'look .card.card-care'],
-      ['Money shows what you can still spend.', 'look .card.card-shop'],
+      ['Daily keeps your habit, sleep and rituals.', 'look .card.card-care'],
+      ['Money keeps your spending, plans and goals.', 'look .card.card-shop'],
     ] },
     { id: 'hub-day', title: 'Your day', steps: [
-      ['These numbers sum up today in every app.', 'look .card-study .c-main', 'look .card-care .c-main'],
-      ['A tap on one opens that app.', 'look .card.card-study', 'look .card.card-care'],
+      ['Study shows the hours you did today, out of your goal.', 'look .card.card-study'],
+      ['Daily shows how many of today\'s rituals are done.', 'look .card.card-care'],
+      ['Breaks shows the break time you have left.', 'look .card.card-proc'],
+      ['Money shows what you can still spend today. Tap any box to open its app.', 'look .card.card-shop'],
     ] },
     { id: 'hub-log', title: 'Log spending', steps: [
       ['Log what you spent without opening Money.', 'tap .g-add'],
@@ -647,8 +649,8 @@ window.hubDemos.add({
         ['Pick when you do it.', 'tap [data-part="night"]'],
         ['Save it, and it joins your list.', 'tap .sheet [data-save]', 'look .rcard ~ Face serum']] },
       { id: 'rituals-insights', title: 'See your progress', steps: [
-        ['Progress shows your run and your week.', 'tap [data-tab="progress"]', 'look .dp-status'],
-        ['Rituals shows each one with its streak, its best and this month.', 'tap .page-head [data-tab="stats"], .main [data-tab="stats"]', 'look .scard-nums'],
+        ['Progress shows how everything is going, on one page.', 'tap [data-tab="progress"]', 'look .kpis'],
+        ['Each one has its streak, its best and this month.', 'look .scard-nums'],
         ['The squares are the last four weeks, so gaps stand out.', 'look .strip']] },
     ],
   });

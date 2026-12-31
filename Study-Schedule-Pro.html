@@ -487,14 +487,14 @@ if ('serviceWorker' in navigator) {
 })();
 
 </script>
-<script src="sync-config.js?v=20261231c"></script>
-<script src="sync-engine.js?v=20261231c"></script>
-<script src="class-day.js?v=20261231c"></script>
-<script src="agent-core.js?v=20261231c" defer></script>
-<script src="agent.js?v=20261231c" defer></script>
-<script src="push-client.js?v=20261231c"></script>
+<script src="sync-config.js?v=20270101a"></script>
+<script src="sync-engine.js?v=20270101a"></script>
+<script src="class-day.js?v=20270101a"></script>
+<script src="agent-core.js?v=20270101a" defer></script>
+<script src="agent.js?v=20270101a" defer></script>
+<script src="push-client.js?v=20270101a"></script>
 <script src="budget-core.js?v=20261231b"></script>
-<script src="day-parts.js?v=20261231c"></script>
+<script src="day-parts.js?v=20270101a"></script>
 
     
     <!-- Chart.js now lives in chart.umd.min.js and is loaded the first time the Logs charts come on screen (see loadChartLib) -->
@@ -19644,7 +19644,7 @@ html[data-mode=dark] body #examSection :is(.fx-panel,.f05-list){border-color:tra
 .f06-ask{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:calc(14px*var(--fs,1));color:var(--muted)}
 .f06-classes.off .f06-class{opacity:.85}
 .f06-off{margin:0!important;font-weight:560;color:var(--ink)}
-.f06-confirm{position:sticky;bottom:14px;z-index:3;display:grid;gap:6px;text-align:center}
+.f06-confirm{position:sticky;bottom:calc(88px + var(--home,0px));z-index:3;display:grid;gap:6px;text-align:center}
 .f06-confirm::before{content:'';position:absolute;inset:-16px -16px -14px;z-index:-1;background:linear-gradient(transparent,var(--panel) 45%);pointer-events:none}
 .f06-confirm .fx-btn{width:100%!important;min-height:52px!important;font-size:calc(16px*var(--fs,1))!important;box-shadow:var(--float)!important}
 .f06-saved{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:calc(14px*var(--fs,1));color:var(--muted)}
@@ -19794,7 +19794,17 @@ body:is(.reduce-motion,.reduced-motion) .f06-class{transition:none}
 .f06-class.proposed{border:0!important;border-top:1px solid var(--line)!important;background:none!important}
 .f06-class.marked{background:none!important}
 .f06-main{gap:32px}
+.f06-semnext{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
 .f06-confirm::before{background:linear-gradient(transparent,var(--paper) 45%)}
+
+/* On a laptop the day scrolls by itself and stays beside the courses. Its date and Confirm stay at the top. */
+@media(min-width:1101px){
+ .f06-main>.f06-checkin{position:sticky;top:64px;max-height:calc(calc(100*var(--sh,1dvh)) - 160px);overflow-y:auto;scrollbar-width:none;align-content:start;margin:0 -6px!important;padding:0 6px!important}
+ .f06-main>.f06-checkin>header{position:sticky;top:0;z-index:4;order:-2;background:var(--paper)}
+ .f06-main>.f06-checkin>.f06-confirm{order:-1;top:48px;bottom:auto;z-index:4;background:var(--paper);padding-bottom:8px}
+ .f06-main>.f06-checkin>.f06-confirm::before{display:none}
+ html[data-mode=dark] .f06-main>.f06-checkin>:is(header,.f06-confirm){background:#0c0f13}
+}
 }
 
 /* The sentence sits in the head, and the quieter lines follow it. */
@@ -20271,7 +20281,7 @@ html[data-mode=dark] body #logsSection :is(.fx-panel,.f05-list){border-color:tra
 .f01-fact span{color:var(--muted)}
 .f01-fact em{font-style:normal}
 #v8Today .f01-link{display:inline!important;min-height:0!important;margin:0!important;padding:4px 0!important;border:0!important;background:none!important;color:var(--ink)!important;font:560 calc(13px*var(--fs,1))/1.4 InterPro,system-ui,sans-serif!important;letter-spacing:0!important;text-align:left;text-decoration:underline;text-decoration-color:var(--rim);text-underline-offset:3px;box-shadow:none!important;cursor:pointer}
-.f01-since{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px!important;padding:10px 14px!important;border:1px solid var(--line);border-radius:14px;font-size:calc(14px*var(--fs,1));color:var(--ink)}
+.f01-since{margin-bottom:18px!important;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px!important;padding:10px 14px!important;border:1px solid var(--line);border-radius:14px;font-size:calc(14px*var(--fs,1));color:var(--ink)}
 
 .f01-pair{display:grid;grid-template-columns:minmax(0,2fr) minmax(330px,1fr);gap:18px!important;min-width:0}
 .f01-pair.even{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -21028,9 +21038,10 @@ body.v8-active:has(#pgMore:not([hidden])) #toastContainer#toastContainer{top:cal
 @media (min-width:600px){#main-content#main-content [data-lead] .fx-head>div:first-child:not(:has(>.sa-say))>h2{font-size:calc(calc(56px*var(--fs,1))*var(--fs,1))!important}}
 }
 
-/* On a laptop the arrange button sits above the Ravel button, or in its place when there is none */
+/* Menu shows and hides the sections, so the Ravel button is alone in its corner */
 
-@layer reset{@media (min-width:1100px){html body #main-content#main-content #v8SubNavWrap{position:fixed!important;right:24px!important;left:auto!important;bottom:24px!important;width:44px!important;height:44px!important;margin:0!important;padding:0!important;z-index:30!important}}}
+@layer reset{html body #main-content#main-content #v8SubNavWrap #arrangeSections{display:none!important}}
+@layer reset{@media (min-width:1100px){html body #main-content#main-content #v8SubNavWrap{position:fixed!important;right:0!important;bottom:0!important;width:0!important;height:0!important;margin:0!important;padding:0!important}}}
 
 /* The sentence is the visible title of Classes */
 
@@ -21050,7 +21061,6 @@ html[data-mode=dark] body:not(.high-contrast) :is(#v8Today,#todosSection,#srsSec
 
 @layer reset{html body #main-content#main-content{padding-top:4px!important}}
 
-@layer reset{@media (min-width:1100px){html body:has(>#ravel-agent) #main-content#main-content #v8SubNavWrap{bottom:80px!important}}}
 
 @layer vision {
 .st-demo-d{display:grid!important;place-items:center;justify-self:start;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;margin:-6px 0 -6px -7px!important;transform:translateY(1px);padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--muted)!important;cursor:pointer}
@@ -34346,7 +34356,7 @@ function v8RenderProgress() { window.Study?.home?.refresh(); }
         // END v8.0
         // ============================================================
     </script>
-    <script src="hub-nav.js?v=20261231c"></script>
+    <script src="hub-nav.js?v=20270101a"></script>
 <script src="ravel-bar.js?v=20261231a"></script><script>window.RavelTop&&RavelTop.mount()</script>
 
 <!-- ══ MOBILE-FIX · phone layout corrections ══════════════════════════════
@@ -52202,9 +52212,12 @@ function headline(list){
 // ---------- New semester ----------
 
 const nextSemester=()=>{
- const name=P.term.current()?.name||'',m=/^(.*?)(\d+)(\D*)$/.exec(name)
+ const name=(P.term.current()||P.term.all().at(-1))?.name||'',m=/^(.*?)(\d+)(\D*)$/.exec(name)
  return m?m[1]+(+m[2]+1)+m[3]:'Semester '+(P.term.all().length+1)
 }
+const UNNAMED='Current term'
+const semesterName=()=>{const name=P.term.current()?.name;return name&&name!==UNNAMED?name:''}
+const firstDay=()=>[P.addDays(today(),-LOOK_BACK),...courses().map(madeOn).filter(Boolean)].sort()[0]
 const overKey=id=>'attendance-semester:'+id
 const overStrip=()=>{
  const t=P.term.current()
@@ -52233,17 +52246,59 @@ function newSemester({name,start,end,keep=[],dropClasses=true}){
    for(const[wd,rows]of Object.entries(s.timetable||{}))s.timetable[wd]=(rows||[]).map(e=>{const id=moved.get(String(e&&typeof e==='object'?e.id:e));return id==null?e:e&&typeof e==='object'?{...e,id}:id})
   }))
   done(P.term.save({name,start,end}))
-  if(!dropClasses)return
+  if(dropClasses)dropEnded(name+' started',label)
+ })
+}
+// Takes the classes of ended courses out of the timetable. A copy stays with the record, so the classes are never lost.
+function dropEnded(note,label){
   const over=[]
   for(let w=0;w<7;w++)for(const b of scheduled(w)){
    const own=prefs()[b.id]?.courseId,list=own!=null&&course(own)?[course(own)]:courses(true).filter(c=>fits(c,b))
    if(list.length&&list.every(ended))over.push({w,block:b})
   }
   if(!over.length)return
-  // A copy stays with the record, so the classes are never lost.
-  done(commit(name+' started',s=>{s.pastClasses=[...(s.pastClasses||[]),...over.map(x=>({semester:label,at:Date.now(),weekday:x.w,block:structuredClone(x.block)}))]}))
+  const out=commit(note,s=>{s.pastClasses=[...(s.pastClasses||[]),...over.map(x=>({semester:label,at:Date.now(),weekday:x.w,block:structuredClone(x.block)}))]})
+  if(out?.problem||out?.ok===false)throw new Error(out.problem||'Not saved')
   S.schedule.changeClasses(over.map(x=>({op:'remove',w:x.w,id:x.block.id})))
+}
+// Archives the courses under the semester's name and leaves no semester running, in one Undo.
+function endSemester({name,dropClasses=true}){
+ name=String(name||'').trim();if(!name)throw new Error('Enter a semester name')
+ const now=P.term.current(),end=now&&now.end<today()?now.end:today(),from=now?.start||firstDay(),start=from<end?from:P.addDays(end,-1)
+ const done=out=>{if(out?.problem||out?.ok===false)throw new Error(out.problem||'Not saved')}
+ return S.undo.run(name+' ended',()=>{
+  const saved=P.term.save({...(now&&{id:now.id}),name,start,end});done(saved)
+  done(commit(name+' ended',s=>{for(const c of s.subjects)if(!c.archived)Object.assign(c,{archived:true,archivedDate:new Date().toISOString(),semester:name,semesterId:saved.id})}))
+  P.term.use(null)
+  if(dropClasses)dropEnded(name+' ended',name)
  })
+}
+const field=(label,name,type,value='')=>'<label class="st-field"><span>'+label+'</span><input class="fx-input" name="'+name+'" type="'+type+'" value="'+esc(value)+'"'+(type==='text'?' maxlength="60"':'')+' required></label>'
+function semesterForm(title,content,submit){
+ const sheet=ui.sheet({title,kind:'panel',content:'<form class="f06-sem">'+content+'</form>'}),form=sheet.body.querySelector('form')
+ form.querySelector('[data-cancel]').addEventListener('click',()=>sheet.close())
+ form.addEventListener('submit',e=>{
+  e.preventDefault()
+  try{submit(form.elements)}catch(error){form.querySelector('[role=alert]').textContent=error.message;return}
+  sheet.close();queue();landOnMain()
+ })
+ return{sheet,form}
+}
+const formEnd=(word,more='')=>'<small class="st-error" role="alert"></small><div class="fx-actions"><button type="submit" class="fx-btn primary"><span>'+word+'</span></button><button type="button" class="fx-btn quiet" data-cancel><span>Cancel</span></button></div>'+more
+function thisSemester(){
+ const now=P.term.current(),n=courses().length
+ const{sheet,form}=semesterForm('This semester',field('Name','name','text',semesterName()||nextSemester())+'<div class="f06-two">'+field('First day','start','date',now?.start||firstDay())+field('Last day','end','date',now?.end)+'</div>'+
+  formEnd('Save','<div class="f06-semnext"><h4>Finished with it?</h4><p class="fx-note">'+(n?'Your '+plural(n,'course moves','courses move')+' to Past semesters with every mark.':'It moves out of the way, and you can start the next one.')+'</p><div class="fx-actions">'+K.button('End this semester',{attrs:{'data-end':''}})+K.button('New semester',{kind:'quiet',attrs:{'data-new':''}})+'</div></div>'),f=>{
+   const out=P.term.save({...(now&&{id:now.id}),name:f.namedItem('name').value.trim(),start:f.namedItem('start').value,end:f.namedItem('end').value})
+   if(out.problem)throw new Error(out.problem)
+  })
+ form.querySelector('[data-end]').addEventListener('click',()=>{const name=form.elements.namedItem('name').value;sheet.close();endSheet(name)})
+ form.querySelector('[data-new]').addEventListener('click',()=>{sheet.close();semesterSheet()})
+}
+function endSheet(name){
+ const n=courses().length
+ semesterForm('End this semester',field('Name','name','text',name)+'<p class="fx-note">'+(n?plural(n,'course moves','courses move')+' to Past semesters with every mark. ':'')+'Nothing is deleted, and you can undo it.</p>'+
+  (n?'<label class="f06-tick"><input type="checkbox" name="drop" checked><span>Take these classes out of the weekly timetable. A copy is kept.</span></label>':'')+formEnd('End semester'),f=>endSemester({name:f.namedItem('name').value,dropClasses:!!f.namedItem('drop')?.checked}))
 }
 function semesterSheet(){
  const list=courses(),former=P.term.current(),from=former&&former.end>=today()?P.addDays(former.end,1):today()
@@ -52270,7 +52325,8 @@ const pastRow=c=>{
 }
 function pastBox(){
  const list=courses(true).filter(ended);if(!list.length)return''
- return'<details class="fx-panel" data-key="past"><summary>Past semesters ('+list.length+')</summary>'+[...new Set(list.map(c=>c.semester))].reverse().map(name=>'<h4>'+esc(name)+'</h4><ul class="fx-list">'+list.filter(c=>c.semester===name).map(pastRow).join('')+'</ul>').join('')+'</details>'
+ const names=[...new Set(list.map(c=>c.semester))]
+ return'<details class="fx-panel" data-key="past"><summary>Past semesters ('+names.length+')</summary>'+names.reverse().map(name=>'<h4>'+esc(name)+'</h4><ul class="fx-list">'+list.filter(c=>c.semester===name).map(pastRow).join('')+'</ul>').join('')+'</details>'
 }
 
 // ---------- Below the fold ----------
@@ -52310,7 +52366,7 @@ function draw(ahead){
  const list=courses(),all=list.map(numbers),h=sum(all.map(n=>n.H)),p=sum(all.map(n=>n.P)),risks=list.filter(c=>outlook(c).risk).length,back=lastMine()
  const typing=aiBar?.shadowRoot.activeElement
  const say=headline(list),ok=K.draw(host,K.head('Attendance',{sub:list.length?(h?pctText(percent(p,h))+' overall, '+p+' of '+h+' classes':'No classes yet')+' in '+plural(list.length,'course')+(risks?'. '+risks+(risks>1?' are low':' is low'):''):'Mark each day once and see what you can still miss.',
-  actionsHtml:(back?K.button('Undo',{kind:'quiet',attrs:{'data-do':'undo',title:'Undo '+back.label}}):'')+(list.length?K.button('Plan absence',{attrs:{'data-do':'plan'}})+K.button('Sync with portal',{attrs:{'data-do':'syncall'}}):'')+(courses(true).length||P.term.current()?K.button('New semester',{kind:'quiet',attrs:{'data-do':'semester'}}):'')}).replace('</h2>','</h2>'+(say?'<div class="sa-say">'+say+'</div>':''))+overStrip()+
+  actionsHtml:(back?K.button('Undo',{kind:'quiet',attrs:{'data-do':'undo',title:'Undo '+back.label}}):'')+(list.length?K.button('Plan absence',{attrs:{'data-do':'plan'}})+K.button('Sync with portal',{attrs:{'data-do':'syncall'}}):'')+(list.length||P.term.current()?K.button(semesterName()||'Name this semester',{kind:'quiet',iconName:'calendar-days',attrs:{'data-do':'thissem','aria-label':semesterName()?semesterName()+', change or end this semester':'Name this semester'}}):courses(true).length?K.button('New semester',{attrs:{'data-do':'semester'}}):'')}).replace('</h2>','</h2>'+(say?'<div class="sa-say">'+say+'</div>':''))+overStrip()+
   (list.length||dayOf(today()).some(c=>c.courseId!=null)?'<div class="f06-main">'+checkIn()+courseList()+'</div>':courseList())+(courses(true).length?lower():''))
  stale=!ok;drawnAt=ui.minute()
  placeBar(typing)
@@ -52608,7 +52664,7 @@ const DO={
  confirm:confirmDay,undo:()=>lastMine()?.undo(),plan:()=>planAbsence(),syncall:()=>openSync(courses().map(c=>c.id)),add:addCourse,extra:()=>extraClass(),undoday:()=>undoMarks(shown()),
  useall:()=>move(handover(),true),clearpast:()=>commit('Earlier days left unmarked',s=>{s.unmarkedFrom=today()}),table:()=>S.marks.openAttendanceTable(),
  archive:openArchive,noreturn:()=>S.undo.run('Restore offer hidden for '+returning().map(codeOf).join(', '),()=>{for(const c of returning())S.links.dismiss(backKey(c.id))}),
- semester:semesterSheet,notsemester:()=>{S.undo.run('New semester offer hidden',()=>S.links.dismiss(overKey(P.term.current().id)));queue()},
+ semester:semesterSheet,thissem:thisSemester,notsemester:()=>{S.undo.run('New semester offer hidden',()=>S.links.dismiss(overKey(P.term.current().id)));queue()},
  nottrack:()=>S.undo.run(untracked().map(x=>x.code).join(', ')+' left untracked',()=>{for(const x of untracked())S.links.dismiss(x.key)}),helped:()=>{S.undo.run('Schedule and Attendance note hidden',()=>S.links.dismiss(HELP),{message:'Note hidden. It stays in Attendance settings'});queue();land('.f06-courses [data-expand]')},
  trackmore(){const list=untracked(),sheet=ui.sheet({title:'Track from your schedule',kind:'panel',content:trackList(list)});sheet.body.querySelector('form').addEventListener('submit',e=>{e.preventDefault();if(track(list,e.target))sheet.close()})}
 }
@@ -52643,7 +52699,7 @@ K.on(host,'change','[data-prefill]',el=>commit(el.checked?'Classes start as Pres
 host.addEventListener('submit',e=>{
  const form=/** @type {any} */(e.target);e.preventDefault()
  if(form.matches('[data-track]'))track(untracked(),form)
- if(form.matches('[data-term]')){const end=form.elements.end.value,start=[P.addDays(today(),-LOOK_BACK),...courses().map(madeOn).filter(Boolean)].sort()[0];const out=P.term.save({name:'Current term',start,end});if(out.problem){if(reason(out)!==NOT_SAVED)showToast(out.problem,'warning')}else queue()}
+ if(form.matches('[data-term]')){const end=form.elements.end.value,start=firstDay();const out=P.term.save({name:UNNAMED,start,end});if(out.problem){if(reason(out)!==NOT_SAVED)showToast(out.problem,'warning')}else queue()}
 })
 const rowOf=e=>e.target.closest?.('.f06-class'),here=e=>rowOf(e)||host.querySelector('.f06-class:not(.marked)')||host.querySelector('.f06-class')
 for(const[key,type]of[['p','present'],['a','absent'],['d','duty'],['c','cancelled']])S.keys.register({key,scope:'attendance',label:'Mark '+WORD[type],when:e=>!!here(e),run:e=>{const id=here(e).dataset.id;choose(id,type);host.querySelector('.f06-class[data-id="'+CSS.escape(id)+'"]')?.focus()}})
@@ -52738,7 +52794,7 @@ function placeBar(typing){
  if(!aiBar.isConnected){host.firstElementChild.after(aiBar);typing?.focus({preventScroll:true})}
 }
 const mountBar=bar=>{aiBar=bar;bar.style.margin='0 0 14px';placeBar()}
-S.attendance={newSemester,applyDraft,planDays,dropPlans,settleLeave,changeCourse,mountBar,percent,budget,recovery,outlook:id=>outlook(course(id)),numbers:publicNumbers,day:dayOf,unmarkedDays:pastDays,mark:markCourse,openCheckIn,planAbsence,sync:openSync}
+S.attendance={newSemester,endSemester,applyDraft,planDays,dropPlans,settleLeave,changeCourse,mountBar,percent,budget,recovery,outlook:id=>outlook(course(id)),numbers:publicNumbers,day:dayOf,unmarkedDays:pastDays,mark:markCourse,openCheckIn,planAbsence,sync:openSync}
 
 // ---------- Names older code calls ----------
 
@@ -55843,7 +55899,7 @@ const pastHidden=()=>typeof hideCompleted!=='undefined'&&!!hideCompleted
 const OWN=[
  {id:'goal',title:'Set today’s goal',words:['goal','daily goal'],args:'5h',icon:'target',problem:goalProblem,preview:t=>t?length(Math.round(hoursIn(t)*60))+' for today':'Type a length, such as goal 5h',run:setGoal},
  {id:'theme',title:'Change the theme',words:['theme','appearance'],args:'light, dark or system',icon:'moon',problem:t=>t&&!modeOf(t)?'Use light, dark or system':'',preview:t=>t?MODES.find(m=>m[0]===modeOf(t))[1]:'Now '+MODES.find(m=>m[0]===preferredMode())?.[1],run:t=>t?setMode(modeOf(t)):themeMenu(visibleAnchor('colorSwitch'))},
- {id:'arrange',title:'Arrange sections',words:['hide section','show section','reorder sections'],icon:'settings-2',preview:()=>'Order, hide or show sections',run:()=>arrange()},
+ {id:'arrange',title:'Show or hide sections',words:['arrange sections','hide section','show section','reorder sections'],icon:'settings-2',preview:()=>'In Menu, under What Study shows',run:()=>window.RavelTop?window.RavelTop.menu():arrange()},
  {id:'lines',title:'What you can type',words:['typing help','examples','syntax','quick capture','capture help'],icon:'notebook-pen',preview:()=>'Words for subjects, dates, priority and more',run:()=>lineHelp()},
  {id:'notes',title:'Notes',words:['notes','quick notes','my notes'],icon:'notebook-pen',preview:()=>ui.plural(quickNotes.length,'note')+' in Logs',run:()=>openLogs('notes')},
  {id:'distractions',title:'Distractions',words:['distractions','distraction log'],icon:'activity',preview:()=>'Opens in Logs',run:()=>openLogs('distractions')},

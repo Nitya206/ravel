@@ -497,8 +497,13 @@
       if (rest(r)) {
         past();
         if (!result) fail('Say present or absent for the other classes');
-        if (!study) { says.push((a.marks.length > 1 ? 'every other class ' : 'every class ') + RESULT[result]); continue; }
-        for (const c of study.filter((c) => !used.has(c.id) && !c.mark && !c.ignored && !c.suspended && !c.cancelled && c.courseId != null)) {
+        // A part of the day holds only the classes that start inside it.
+        const after = r.after ? checkTime(r.after) : '', before = r.before ? checkTime(r.before) : '', part = [after && 'from ' + after, before && 'before ' + before].filter(Boolean).join(' ');
+        if (after && before && after >= before) fail('Those times are the wrong way round');
+        const inside = (c) => !part || (c.time && (!after || c.time >= after) && (!before || c.time < before));
+        if (!study) { says.push((a.marks.length > 1 ? 'every other class ' : 'every class ') + (part && part + ' ') + RESULT[result]); continue; }
+        if (part && !study.some(inside)) fail('There is no class ' + part + ' on ' + dayName(date));
+        for (const c of study.filter((c) => inside(c) && !used.has(c.id) && !c.mark && !c.ignored && !c.suspended && !c.cancelled && c.courseId != null)) {
           used.add(c.id); marks.push({ cls: c, type: result }); says.push(nameOf(c.courseId) + ' ' + RESULT[result]);
         }
         continue;
@@ -565,8 +570,8 @@
     },
     mark_classes: {
       study: true, need: ['marks'],
-      about: 'Mark classes of one day present, absent, duty leave or cancelled, or add an extra class. code "all" means every other unmarked class that day, so "went to all but CSE205" is CSE205 absent and all present.',
-      args: { date: str('YYYY-MM-DD, today if left out'), marks: rows({ code: str('Course code, or "all"'), time: str('Start, 24-hour HH:MM, only when the course has two that day'), result: pick(Object.keys(RESULT), 'Result'), extra: bool('True for an extra class that is not in the timetable') }, 'One for each course', ['code']) },
+      about: 'Mark classes of one day present, absent, duty leave or cancelled, or add an extra class. code "all" means every other unmarked class that day, so "went to all but CSE205" is CSE205 absent and all present. When only a part of the day is said, such as "missed everything after lunch", give all with after or before, and never the whole day.',
+      args: { date: str('YYYY-MM-DD, today if left out'), marks: rows({ code: str('Course code, or "all"'), time: str('Start, 24-hour HH:MM, only when the course has two that day'), after: str('Only with "all": classes that start at this HH:MM or later'), before: str('Only with "all": classes that start before this HH:MM'), result: pick(Object.keys(RESULT), 'Result'), extra: bool('True for an extra class that is not in the timetable') }, 'One for each course', ['code']) },
       check: (a) => planMarks(a).line,
       run(a) { const p = planMarks(a); window.Study.attendance.applyDraft(p); return p.line; },
     },

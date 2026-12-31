@@ -35,8 +35,8 @@
     const token = client && (await client.auth.getSession()).data.session?.access_token;
     if (!token) throw new Error('Sign in to sync first. The AI works only for your own account.');
     let res;
-    try { res = await fetch(String(cfg.supabaseUrl || '').replace(/\/+$/, '') + '/functions/v1/ravel-agent' + query, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: raw }); }
-    catch { throw new Error('No connection. Try again when you are online.'); }
+    try { res = await fetch(String(cfg.supabaseUrl || '').replace(/\/+$/, '') + '/functions/v1/ravel-agent' + query, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: raw, signal: AbortSignal.timeout(45000) }); }
+    catch (e) { throw new Error(e.name === 'TimeoutError' ? 'The AI took too long, so I stopped it. Nothing changed. Try again.' : 'No connection. Try again when you are online.'); }
     const out = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(out.message || 'The AI didn’t answer. Try again in a minute.');
     return out;
@@ -73,7 +73,7 @@ svg{width:22px;height:22px;display:block;margin:auto}.dot{position:absolute;top:
 .box{position:fixed;z-index:2147483630;right:16px;bottom:16px;width:min(440px,calc(100vw - 32px));height:min(720px,calc(100dvh - 32px));display:flex;flex-direction:column;background:radial-gradient(130% 48% at 50% -8%,color-mix(in srgb,var(--c) 30%,transparent),transparent 72%),var(--card);border:1px solid var(--line);border-radius:28px;box-shadow:0 24px 70px #0009;overflow:hidden}
 header{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:14px 14px 6px}h2{justify-self:center;display:flex;align-items:center;gap:7px;padding:7px 15px 7px 11px;border-radius:99px;background:var(--fill);font-size:15px;font-weight:600}h2 .mk{width:20px;height:20px}header .icon{border-color:transparent}
 .bell[aria-pressed=true]{color:var(--on);background:var(--c);border-color:transparent}
-.log{overflow:auto;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}.box .log{flex:1;padding:16px}.box .log>:first-child{margin-top:auto}
+.log{overflow:auto;display:flex;flex-direction:column;gap:12px}.box .log{flex:1;padding:16px;overscroll-behavior:contain}.box .log>:first-child{margin-top:auto}
 .me{align-self:flex-end;max-width:85%;background:var(--c);color:var(--on);padding:10px 15px;border-radius:22px 22px 6px 22px;white-space:pre-wrap;overflow-wrap:anywhere;animation:in .25s both}
 .ai,.said{align-self:flex-start;max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere;animation:in .25s both;background:var(--fill);padding:10px 15px;border-radius:22px 22px 22px 6px}.ai.slip{align-self:stretch;max-width:none;background:none;padding:0;display:grid;gap:12px;justify-items:start}.said:empty{display:none}.bad{color:var(--bad)}.note{color:var(--soft);font-size:13px}.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .wait{display:grid;gap:2px;color:var(--soft);background:none;padding:0 4px}.thread{display:block;fill:none;stroke-width:7;stroke-linecap:round;overflow:visible;margin:0}.thread .knot{stroke:var(--line)}.thread .pull{stroke:var(--c)}.thread circle{fill:var(--card);stroke:var(--c)}.wait .thread{width:132px;height:56px;stroke-width:9}.wait .thread .pull{stroke-dasharray:.3 1;animation:run 1.7s linear infinite}
@@ -99,7 +99,7 @@ textarea{flex:1;min-width:0;resize:none;height:44px;min-height:44px;max-height:1
 .set input,.set select,.rows input,.rows select{font-size:16px;color:var(--ink);width:100%;min-width:0;min-height:40px;padding:6px 9px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
 .set .wide{grid-column:1/-1}.rows{display:grid;gap:8px;grid-column:1/-1}.line{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr)) 36px;gap:6px;align-items:end;border-top:1px dashed var(--line);padding-top:8px}.line .icon{width:36px;min-height:40px}
 .shots{display:flex;gap:8px;padding:0 12px 8px}.shots:empty{display:none}.shots button{padding:0;width:56px;min-height:56px;overflow:hidden;position:relative}.shots img{width:100%;height:56px;object-fit:cover;display:block}
-.bar{border-radius:24px;display:grid;gap:10px}.bar .log:empty,.bar:not(:focus-within) .tips.only,.bar:has(.log:not(:empty)) :is(.tips.only,.eg){display:none}.bar .log{max-height:min(70dvh,620px)}.bar .shots{padding:0}.bar .tips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.bar .tips button{white-space:nowrap;flex:none;min-height:40px}.bar form{background:var(--card)}.bar form:focus-within{background:var(--card);border-color:var(--go)}
+.bar{border-radius:24px;display:grid;gap:10px}.bar .log:empty,.bar:not(:focus-within) .tips.only,.bar:has(.log:not(:empty)) :is(.tips.only,.eg){display:none}.bar .log{max-height:min(46dvh,380px)}.bar .shots{padding:0}.bar .tips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.bar .tips button{white-space:nowrap;flex:none;min-height:40px}.bar form{background:var(--card)}.bar form:focus-within{background:var(--card);border-color:var(--go)}
 /* A conversation stays a narrow column on a wide page. */
 .bar:has(.log:not(:empty))>*{width:100%;max-width:500px;justify-self:center}
 /* Send stays quiet until there is something to send. */
@@ -299,9 +299,12 @@ textarea{flex:1;min-width:0;resize:none;height:44px;min-height:44px;max-height:1
       busy = true; input.value = ''; input.style.height = ''; photos = []; drawShots();
       const go = root.querySelector('.go'); go.disabled = true; say('me', text + (images.length ? '\n' + images.length + (images.length > 1 ? ' photos' : ' photo') : ''));
       const wait = say('ai wait', ''); wait.innerHTML = thread(true); wait.append(el('span', '', images.length ? 'Reading the photo…' : 'On it…'));
+      const slow = setTimeout(() => { wait.lastChild.textContent = 'The free AI is slow right now. Still trying…'; }, 8000);
       let calls = [], reply = '', problem = '', then = null;
       try {
-        if (local) ({ reply = '', calls = [] } = await local(text) || {});
+        const fast = !local && !images.length && C.readFast(app || PAGE, text, draft?.calls);
+        if (fast) ({ reply = '', calls = [] } = fast);
+        else if (local) ({ reply = '', calls = [] } = await local(text) || {});
         else {
           const waiting = draft ? '\n\nThe draft on the card now: ' + JSON.stringify(draft.calls) : '';
           const messages = [...talk.slice(-6), { role: 'user', text: text + waiting, ...(images.length && { images }) }];
@@ -333,7 +336,7 @@ textarea{flex:1;min-width:0;resize:none;height:44px;min-height:44px;max-height:1
           else for (const c of goes) { const r = C.run(c.name, c.args); reply ||= r.line; }
         }
       } catch (e) { problem = e.message; }
-      wait.remove(); busy = false; go.disabled = false;
+      clearTimeout(slow); wait.remove(); busy = false; go.disabled = false;
       if (problem) { say('ai', '').append(el('div', 'bad', problem)); input.value = input.value || text; }
       else if (calls.length) show(calls, reply, then);
       else say('ai', reply || 'I couldn’t find anything to do there.');

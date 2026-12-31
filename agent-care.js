@@ -111,6 +111,8 @@
     const open = (r, i) => !markOf(c, day, r, i)?.s;
     const wanted = (r, i) => state === 'clear' ? !open(r, i) : open(r, i);
     const begun = (r, i) => day < today || started(c, slotsOf(r)[i]);
+    const parts = partList(a.times);
+    if (a.times?.length && !parts.length) fail('Say early morning, morning, afternoon, evening or night');
     const picks = [], left = [];
     if (a.list?.length) {
       for (const x of a.list) {
@@ -128,8 +130,9 @@
       const except = new Set((a.all_except || []).map((q) => find(c, q)));
       for (const r of c.routines) {
         if (!scheduled(r, day)) continue;
-        slotsOf(r).forEach((_, i) => {
-          if (!wanted(r, i) || !begun(r, i)) return;
+        slotsOf(r).forEach((part, i) => {
+          // A part that was named counts even before it starts, and no other part does.
+          if (!wanted(r, i) || (parts.length ? !parts.includes(part) : !begun(r, i))) return;
           if (except.has(r)) left.push(r.name); else picks.push([r, i]);
         });
       }
@@ -146,7 +149,12 @@
     if (!Object.keys(log).length) delete c.log[day];
     C.write(KEY, c);
     const label = ([r, i]) => r.name + (slotsOf(r).length > 1 ? ' (' + partName(slotsOf(r)[i]) + ')' : '');
-    return { done: 'Done', miss: 'Not done', skip: 'Skipped', clear: 'Cleared' }[state] + ' ' + nice(day, today) + ': ' + picks.map(label).join(', ') + (left.length ? '. Left open: ' + list([...new Set(left)]) : '') + (note ? '. Note: ' + note : '');
+    const word = { done: 'Done', miss: 'Not done', skip: 'Skipped', clear: 'Mark taken off' }[state] + ' ' + nice(day, today) + ': ';
+
+    // A long list has a line for each part of the day, so a wrong part is easy to see.
+    const groups = [...IDS, null].map((p) => [p, picks.filter(([r, i]) => (slotsOf(r)[i] || null) === p)]).filter((g) => g[1].length);
+    const names = picks.length > 3 && groups.length > 1 ? groups.map(([p, g]) => { const n = partName(p); return n[0].toUpperCase() + n.slice(1) + ' (' + g.length + ') ' + g.map(([r]) => r.name).join(', '); }).join('; ') : picks.map(label).join(', ');
+    return word + names + (left.length ? '. Left open: ' + list([...new Set(left)]) : '') + (note ? '. Note: ' + note : '');
   };
 
   // Ticks are stored by slot number, so they move with their part of the day. A done wins a clash.
@@ -210,10 +218,11 @@
       run: (a) => addRituals(a.rituals),
     },
     mark_rituals: {
-      about: 'Tick rituals. With no list, marks every open ritual whose time has started, except those in all_except, such as "did everything except sunscreen".',
+      about: 'Tick rituals. With no list, marks every open ritual whose time has started, except those in all_except, such as "did everything except sunscreen". When the person names parts of the day, send exactly those in times: "early morning to afternoon" is dawn, morning and afternoon, and never night. To correct marks saved by mistake, send state clear with only the wrong times. Clear takes a mark off and never means not done.',
       args: {
         day: str('YYYY-MM-DD. Leave out for today'),
         list: { type: 'array', items: { type: 'object', properties: { name: str('Ritual name, as listed'), time: pick(IDS, 'Only if one time of day is meant') } }, description: 'Only these rituals' },
+        times: { type: 'array', items: { type: 'string', enum: IDS }, description: 'Only these parts of the day. Needed whenever a part or a range is said', label: 'Parts of the day' },
         all_except: { type: 'array', items: { type: 'string' }, description: 'Ritual names to leave open', label: 'All except' },
         state: pick(['done', 'miss', 'skip', 'clear'], 'done if left out'),
         note: str('A short note to keep on the mark'),
@@ -228,6 +237,47 @@
   });
   unlisted('add_ritual', { args: fields, need: ['name'], run: (a) => addRituals([a]) });
   unlisted('mark_ritual', { args: { id: str('Ritual id'), slot: num('Slot'), state: pick(['done', 'miss', 'skip', 'clear'], 'State') }, need: ['id', 'state'], run: (a) => markRituals({ list: [{ id: a.id, slot: a.slot || 0 }], state: a.state }) });
+
+  // ---------- Plain sentences, read here at once ----------
+
+  const PART = '(early[ -]?mornings?|dawn|mornings?|after ?noons?|evenings?|nights?)';
+  const partId = (w) => /^(early|dawn)/.test(w) ? 'dawn' : /^after/.test(w) ? 'afternoon' : w.replace(/s$/, '');
+  const STATES = [['miss', /\b(?:did ?n[o'’]?t|did not|have ?n[o'’]?t|have not|could ?n['’]?t|could not|not)(?: (?:do|did|done|finish(?:ed)?))\b|\bdid ?n['’]?t\b|\bmiss(?:ed)?\b/g], ['skip', /\bskip(?:ped)?\b/g], ['clear', /\b(?:clear|unmark|untick)\b/g], ['done', /\b(?:done|did|finished|completed)\b/g]];
+  C.addReader('care', (said, draft) => {
+    if (/\?/.test(said) || (draft && !draft.every((x) => x.name === 'mark_rituals'))) return null;
+    let s = ' ' + String(said).toLowerCase().replace(/[.!]+\s*$/, '').replace(/\s+/g, ' ').trim() + ' ', day;
+    const parts = new Set(), states = [], cut = (re, f) => { s = s.replace(re, (...m) => { f(...m); return ' '; }); };
+
+    let except = [];
+    cut(/\b(?:except|but not|other than)\b(.+)$/, (_, x) => { except = x.split(/,|\band\b/).map((n) => n.trim()).filter(Boolean); });
+    const span = (from, to) => IDS.slice(IDS.indexOf(from), IDS.indexOf(to) + 1).forEach((p) => parts.add(p));
+    cut(new RegExp('\\b(?:from )?' + PART + ' ?(?:to|till|until|upto|up to|-|–) ?' + PART + '\\b', 'g'), (_, a, b) => span(partId(a), partId(b)));
+    cut(new RegExp('\\b(?:till|until|upto|up to) ' + PART + '\\b', 'g'), (_, b) => span('dawn', partId(b)));
+    cut(new RegExp('\\b' + PART + '\\b', 'g'), (_, a) => parts.add(partId(a)));
+    for (const [name, re] of STATES) cut(re, () => { if (!states.includes(name)) states.push(name); });
+    cut(/\byesterday\b/g, () => { day = plus(careDay(), -1); });
+
+    // A waiting card is narrowed by naming only the parts, such as "no, only till afternoon".
+    const old = draft?.length === 1 && !states.length && parts.size ? draft[0].args : null;
+    if (old) cut(/\b(?:no|i|said|meant|only|just)\b/g, () => {});
+    let all = false;
+    cut(/\b(?:all|everything|every)\b/g, () => { all = true; });
+    s = s.replace(/\b(?:i|my|the|of|in|for|today|were|was|have|please|mark|as|them|it|ones|rituals?|routines?|things?|stuff)\b/g, ' ');
+    const names = s.split(/,|\band\b/).map((n) => n.trim()).filter(Boolean);
+    if (old ? names.length : states.length !== 1 || (names.length ? all : !all && !parts.size)) return null;
+
+    const args = old ? { ...old, times: [...parts] } : { state: states[0] };
+    if (old) delete args.list;
+    if (day) args.day = day;
+    try {
+      const c = care();
+      if (except.length) args.all_except = except.map((n) => find(c, n).name);
+      if (names.length) args.list = names.flatMap((n) => { const r = find(c, n), own = [...parts].filter((p) => slotsOf(r).includes(p)); if (parts.size && !own.length) fail(); return parts.size ? own.map((time) => ({ name: r.name, time })) : [{ name: r.name }]; });
+      else if (parts.size) args.times = IDS.filter((p) => parts.has(p));
+    } catch { return null; }
+    const calls = [{ name: 'mark_rituals', args }], [out] = C.tryOut(calls);
+    return out.ok ? { reply: '', calls } : { reply: out.line + '.' };
+  });
 
   C.addView('care', () => {
     const c = care(), day = careDay();

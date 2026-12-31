@@ -4,7 +4,7 @@
  * window.DailyProgress = { mount(el, { which: 'habit' | 'sleep' }), refresh(), unmount() }
  *
  * Reads and writes zen_garden_data and zen_sleep_data in the shapes Habits uses.
- * Break rewards come from zen-rules.js. The saved habit name shows only in the rename box.
+ * Break rewards come from zen-rules.js. The page names the habit as the person did.
  */
 (function () {
   'use strict';
@@ -303,7 +303,7 @@
     root.innerHTML = '<div class="dp-in">' + (bare ? '' : '<div class="dp-tabs" role="group" aria-label="Habit or sleep">' +
       btn('habit', 'Your habit', 'dp-tab', ' aria-pressed="' + !sleep + '"') +
       (off && !sleep ? '' : btn('sleep', 'Sleep', 'dp-tab', ' aria-pressed="' + sleep + '"')) + '</div>') +
-      '<div class="dp-cols"><div class="dp-a">' + ask + plantHTML(streak, !done && !skipped) +
+      '<div class="dp-cols"><div class="dp-a">' + (bare ? '<p class="dp-title">' + (sleep ? '🌙 Sleep' : '🌱 ' + esc((data.name || '').trim() || 'Your habit')) + '</p>' : '') + ask + plantHTML(streak, !done && !skipped) +
       '<p class="dp-status">' + status + '</p><h2>' + title + '</h2><div class="dp-btns dp-actions">' + actions + '</div>' +
       '<div class="dp-toast" role="status">' + (note ? '<p>' + note + '</p>' : '') +
       (undo && undo.id === which ? '<span>' + undo.text + '</span>' + btn('undo', 'Undo') : '') + '</div></div>' +
@@ -387,6 +387,7 @@
 .dp-root h2{font:500 36px/1.08 var(--dp-serif);letter-spacing:-.025em;margin:0;color:#f3ebe5}
 .dp-root h2 em{font-style:normal;color:var(--dp-accent)}
 .dp-status{color:var(--dp-dim)}
+.dp-root .dp-title{font-size:15px;font-weight:600;margin:0 0 14px}
 .dp-root .dp-status{margin:16px 0 8px;font-size:14px}
 .dp-actions{margin-top:18px}
 .dp-missed{color:#e5928a;padding:0 12px}
@@ -431,8 +432,8 @@
 .dp-root .dp-sections .dp-quote{font:500 20px/1.35 var(--dp-serif);color:#f3ebe5}
 @container dp (min-width:560px) and (max-width:899px){
 .dp-a{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:32px;align-items:center}
-.dp-a>.dp-ask,.dp-a>.dp-toast{grid-column:1/-1}
-.dp-plant{grid-column:2;grid-row:1/span 3;height:290px}
+.dp-a>.dp-title,.dp-a>.dp-ask,.dp-a>.dp-toast{grid-column:1/-1}
+.dp-plant{grid-column:2;grid-row:2/span 3;height:290px}
 .dp-root h2{font-size:60px}.dp-root .dp-status{font-size:17px;align-self:end}.dp-root .dp-actions{align-self:start}
 .dp-b{padding:20px 24px;border-radius:28px;background:rgba(255,255,255,.045)}
 .dp-root .dp-day{max-width:58px;height:58px;font-size:16px}
@@ -471,7 +472,9 @@
     el.addEventListener('click', click); el.addEventListener('input', input);
     el.addEventListener('keydown', keydown); el.addEventListener('focusout', blur);
     window.addEventListener('storage', stored);
+    if (opts && opts.edit) { if (which === 'sleep') limitDraft = limitOf(load('sleep')); else nameDraft = load('garden').name || ''; }
     render();
+    if (opts && opts.edit) focus(which === 'sleep' ? '[data-dp="limit-save"]' : '.dp-newname');
   }
 
   window.DailyProgress = { mount: mount, refresh: refresh, unmount: unmount };

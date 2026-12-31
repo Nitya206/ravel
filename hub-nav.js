@@ -180,7 +180,7 @@
       ['dropped', 'Dropped', '#bottom-nav [data-section=graveyard]'], ['log', 'Session log', '#bottom-nav [data-section=sessionlog]'],
       ['mood-card', 'Mood card on Home', '#mood-widget-card'], ['time-card', 'Time card on Home', '#dash-budget-card'],
     ],
-    rituals: [['week', 'Week', '[data-tab=week]'], ['stats', 'Rituals', '[data-tab=stats]'], ['sleep', 'Sleep', '[data-to=sleep],.dp-tab[data-dp=sleep]']],
+    rituals: [['week', 'Week', '[data-tab=week]'], ['stats', 'Rituals in Progress', '.kpis,.scard:not(.scard-open)'], ['sleep', 'Sleep', '[data-to=sleep]']],
     shopping: [['list', 'List', ".mtabs .tab[onclick*=\"'list'\"]"], ['goals', 'Goals', ".mtabs .tab[onclick*=\"'goals'\"]"], ['insights', 'Insights', ".mtabs .tab[onclick*=\"'insights'\"]"]],
   };
   const readParts = () => { try { const v = JSON.parse(localStorage.getItem(PARTS_KEY)); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } };
@@ -285,7 +285,7 @@
       { label: '🕰️ Today',    navFunc: 'ritualsGo', navArg: 'today',    kind: 'section' },
       { label: '📅 Week',     navFunc: 'ritualsGo', navArg: 'week',     kind: 'section' },
       { label: '🧴 Rituals',  navFunc: 'ritualsGo', navArg: 'routines', kind: 'section' },
-      { label: '📈 Insights', navFunc: 'ritualsGo', navArg: 'stats',    kind: 'section' },
+      { label: '📈 Progress', navFunc: 'ritualsGo', navArg: 'progress',   kind: 'section' },
     ],
     // Zen Garden is a single scrollable page — no sub-sections to list,
     // so it's intentionally left out of APP_NAV_MANIFEST. The app picker

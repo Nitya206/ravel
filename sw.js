@@ -24,13 +24,13 @@
  * Google Fonts (see CDN_ALLOW).
  */
 
-const VERSION = 'hub-2026-12-31c';   // bump to ship a new worker; the cache itself survives
+const VERSION = 'hub-2027-01-01a';   // bump to ship a new worker; the cache itself survives
 const CACHE   = 'trackers-hub';      // stable on purpose — see above
 // Must match the ?v= on the pages' <script> tags, so precached copies are the
 // exact URLs the pages ask for (a different query string is a different entry).
-const ASSET_V = '20261231c';
-const OWN_V = { 'zen-rules.js': '20261231c', 'budget-core.js': '20261231b', 'night-cards.js': '20261231a',
-  'daily-progress.js': '20261231a', 'ravel-bar.js': '20261231a', 'ravel-links.js': '20261231a', 'ravel-look.css': '20261231a' };   // scripts with a ?v= of their own
+const ASSET_V = '20270101a';
+const OWN_V = { 'zen-rules.js': '20270101a', 'budget-core.js': '20261231b', 'night-cards.js': '20261231a',
+  'daily-progress.js': '20270101a', 'ravel-bar.js': '20261231a', 'ravel-links.js': '20261231a', 'ravel-look.css': '20261231a' };   // scripts with a ?v= of their own
 const version = (f) => OWN_V[f] || ASSET_V;
 const VERSIONED = ['hub-demos.js', 'sync-config.js', 'sync-engine.js', 'class-day.js', 'night-cards.js', 'daily-progress.js', 'ravel-bar.js', 'ravel-links.js', 'ravel-look.css', 'agent-core.js', 'agent.js', 'agent-app.js', 'agent-study.js', 'agent-marks.js', 'agent-breaks.js', 'agent-care.js', 'agent-money.js', 'agent-notify.js', 'push-client.js', 'hub-nav.js', 'day-parts.js', 'zen-rules.js', 'budget-core.js'];
 
