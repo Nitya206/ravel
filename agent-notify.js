@@ -115,7 +115,7 @@
     }
     for (const x of given('extra_reminders')) {
       const text = cut(x.text, 60), at = time(x.time), reason = cut(x.reason, 100);
-      if (!text || !at || at > Date.now() + DAY || extra.length >= 4 || !honest(text + ' ' + reason, facts) || extra.some((e) => e.text === text)) continue;
+      if (!text || !at || at > Date.now() + DAY || extra.length >= 1 || !honest(text + ' ' + reason, facts) || extra.some((e) => e.text === text)) continue;
       extra.push({ at, text, reason, link: ['study', 'breaks', 'habits', 'care', 'money'].includes(x.link) ? x.link : 'home' }); used++;
     }
     return used ? { items, extra } : null;

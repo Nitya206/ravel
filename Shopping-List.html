@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html data-app="money" lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -50,14 +50,14 @@ if ('serviceWorker' in navigator) {
 </script>
 
 <!-- Cross-device sync. Must load before any app script. -->
-<script src="hub-demos.js?v=20260926a"></script>
-<script src="sync-config.js?v=20260926a"></script>
-<script src="sync-engine.js?v=20260926a"></script>
-<script src="class-day.js?v=20260926a"></script>
-<script src="agent-core.js?v=20260926a" defer></script>
-<script src="agent.js?v=20260926a" defer></script>
-<script src="push-client.js?v=20260926a"></script>
-<script src="budget-core.js?v=20261231a"></script>
+<script src="hub-demos.js?v=20261231c"></script>
+<script src="sync-config.js?v=20261231c"></script>
+<script src="sync-engine.js?v=20261231c"></script>
+<script src="class-day.js?v=20261231c"></script>
+<script src="agent-core.js?v=20261231c" defer></script>
+<script src="agent.js?v=20261231c" defer></script>
+<script src="push-client.js?v=20261231c"></script>
+<script src="budget-core.js?v=20261231b"></script>
 
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.onload=null;this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"></noscript>
@@ -205,7 +205,7 @@ if ('serviceWorker' in navigator) {
   }
   .hs { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 9px 6px; }
   .hs b { display: block; font-size: 15px; font-weight: 700; }
-  .hs span { font-size: 10.5px; color: var(--text-faint); text-transform: uppercase; letter-spacing: .05em; }
+  .hs span { font-size: 11px; color: var(--text-faint); text-transform: uppercase; letter-spacing: .05em; }
 
   /* ── Usuals (one-tap expenses) ── */
   .usuals { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -282,7 +282,7 @@ if ('serviceWorker' in navigator) {
   .row.done .row-title { color: var(--text-faint); text-decoration: line-through; }
   .badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
   .badge {
-    font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 999px;
+    font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px;
     background: var(--surface2); color: var(--text-dim); border: 1px solid var(--border);
   }
   .badge.price { color: var(--good); border-color: rgba(127,217,154,.3); background: var(--good-dim); }
@@ -373,7 +373,7 @@ if ('serviceWorker' in navigator) {
   .chart .col.future > div { background: var(--surface2); }
   .chart-line { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--text-faint); pointer-events: none; }
   .chart-wrap { position: relative; }
-  .chart-axis { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-faint); margin-top: 5px; }
+  .chart-axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-faint); margin-top: 5px; }
   .cat-line { margin-bottom: 11px; }
   .cat-line-top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; }
   .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -434,9 +434,177 @@ if ('serviceWorker' in navigator) {
     .tab { font-size: 12px; }
     .qa-row .qa-amt { flex-basis: 96px; width: 96px; }
   }
+  /* ── Friendly look ── */
+
+  :root { --bg: #0c0f13; --serif: ui-serif, "New York", "Iowan Old Style", Palatino, serif; --line: rgba(255,255,255,.09); }
+  body, .mono { font-family: system-ui, -apple-system, sans-serif; }
+  .mono { font-variant-numeric: tabular-nums; }
+  body { background: radial-gradient(90% 420px at 50% 0, rgba(242,184,75,.17), transparent) no-repeat var(--bg); }
+  .app { max-width: 640px; }
+  @media (min-width: 760px) { .app { max-width: 1320px; padding-inline: 36px; } }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .tabs { background: none; border: 0; padding: 0; border-radius: 0; margin-bottom: 10px; }
+  .tab { min-height: 44px; font-size: 15px; border-radius: 99px; }
+  .tab.on { background: rgba(255,255,255,.08); box-shadow: none; }
+  .ravel-bar { --fill: transparent; --line: rgba(255,255,255,.1); width: 100%; max-width: 640px; margin-inline: auto; }
+
+  .card { background: rgba(255,255,255,.045); border: 0; border-radius: 24px; padding: 18px; }
+  .hero { background: none; border-radius: 0; padding: 4px 0 0; text-align: left; overflow: visible; }
+  .hero::before { display: none; }
+  .hero-lbl { font-size: 15px; font-weight: 500; }
+  .hero-num { font: 500 clamp(64px, 19vw, 76px)/1.05 var(--serif); letter-spacing: -.03em; margin: 2px 0 4px; white-space: nowrap; }
+  .hero-num.long { font-size: clamp(34px, 11vw, 56px); }
+  .hero-num.good { color: var(--text); }
+  .hero-sub { font-size: 15px; }
+  .hero .bar { height: 3px; margin-top: 14px; background: var(--line); }
+  .hero .month-line { font-size: 13px; margin-top: 7px; }
+  .hero .hero-actions { justify-content: flex-start; gap: 0 18px; margin-top: 2px; }
+  .hero.after { margin: 4px 0 0; padding: 0; }
+  .usual .daily, .chart-axis, .badge { font-size: 12px; }
+  .hero-actions .link-btn { min-height: 44px; padding: 0; font-size: 13px; }
+  .how { margin: 0; }
+  .how summary { min-height: 44px; display: flex; align-items: center; gap: 5px; justify-content: flex-start; font-size: 13px; font-weight: 500; }
+  .how summary::after { content: '▾'; }
+  .how[open] summary::after { content: '▴'; }
+  .plain-note, .how-rows { background: none; border: 0; padding: 0; margin: 4px 0 0; font-size: 13px; }
+  .yday { padding: 0; font-size: 13px; text-align: left; }
+  .yday.good, .yday.bad { background: none; }
+  .hero-stats { margin: 14px 0 8px; }
+  .hs { background: none; border: 0; padding: 0; }
+  .hs b { font-size: 22px; font-family: var(--serif); font-weight: 500; }
+  .hs span { font-size: 13px; text-transform: none; letter-spacing: 0; }
+
+  .quick { margin-top: 10px; }
+  .quick .qa-row { align-items: center; padding: 5px; border-radius: 99px; background: rgba(255,255,255,.08); }
+  .quick .qa-row:focus-within { box-shadow: 0 0 0 2px var(--accent); }
+  .quick #qaText { background: none; border: 0; outline: 0; font-size: 17px; padding-left: 16px; }
+  .quick .qa-row .btn { min-height: 48px; min-width: 84px; border-radius: 99px; font-size: 15px; }
+  .quick:not(.open) :is(.qa-preview, .cats, .qa-foot) { display: none; }
+  .quick + .usuals { margin-top: 12px; }
+  .usual { min-height: 44px; font-size: 13px; background: none; border-color: var(--line); }
+  .usual.add { border-style: solid; }
+  .cat { min-height: 44px; font-size: 13px; background: none; }
+  .again-box { margin-bottom: 0; }
+  .usual-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 4px; }
+  .usual-foot .hint { margin: 0; font-size: 12px; }
+  .usual-foot .link-btn { min-height: 44px; flex-shrink: 0; }
+
+  .section-label { text-transform: none; letter-spacing: 0; font-size: 15px; font-weight: 600; color: var(--text); margin: 22px 0 4px; min-height: 32px; }
+  .list { gap: 0; }
+  .row, .row.plan-due { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 12px 0; min-height: 56px; }
+  .list > .row:last-child { border-bottom: 0; }
+  .row-ico { background: none; }
+  .row-title, .row-amt { font-size: 15px; }
+  .row-sub { font-size: 12px; }
+  .day-head { margin: 10px 0 0; font-size: 13px; font-weight: 500; }
+  .empty { text-align: left; padding: 8px 0 !important; }
+  .goal-name { font: 500 22px var(--serif); }
+  .save-total, .pool b { font-family: var(--serif); font-weight: 500; }
+  .save-split { gap: 0; }
+  .save-split > div, .stat { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 10px 0; }
+  .btn { border-radius: 99px; min-height: 44px; }
+
+  .icon-chip { background: none; border: 0; position: relative; }
+  .icon-chip::after { content: ''; position: absolute; inset: -5px -2px; }
+  .header-icons { gap: 4px; }
+  @media (max-width: 420px) { .header-icon { display: none; } .header-text h1 { font-size: 22px; } }
+  @media (pointer: coarse) { .mini-btn, .x { min-height: 44px; } .icon-chip { width: 40px; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+  /* ── One Ravel ── */
+
+  :root { --accent: var(--rv, #fabb41); --surface: #14161a; --surface2: #1b1e23; --border: #2a2d33; }
+  body.rv-ground { background-attachment: fixed; }
+  .header { display: none; }
+  .app { max-width: 1320px; padding: 12px var(--rv-pad) calc(120px + env(safe-area-inset-bottom, 0px)); }
+  .rv-cols { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .rv-cols > * { min-width: 0; }
+  .lead { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+  .lead > div { min-width: 0; align-self: stretch; }
+  .lead .rv-art { flex: none; max-width: 100%; }
+  .rv-art text { stroke: none; fill: var(--rv-ink); font: 500 30px var(--rv-serif); }
+  .rv-art .rupee { stroke: var(--rv-ink); stroke-width: 5.5; stroke-linecap: round; stroke-linejoin: round; }
+  .rs i { font-size: 0; }
+  .rs svg { display: inline-block; height: .74em; width: auto; margin-right: 0; vertical-align: -.045em; overflow: visible; fill: none; stroke: currentColor; stroke-width: 5.5; stroke-linecap: round; stroke-linejoin: round; }
+  .rv-art .fill { fill: var(--rv); fill-opacity: .28; stroke: none; }
+  .art-note { text-align: center; margin: 4px 0 8px; font-size: 13px; color: var(--rv-ink-3); }
+  .hero { padding: 0; margin: 0; }
+  .hero-num { font-size: 64px; }
+  .page-say { margin-top: 0; }
+  .col-a .quick { margin-top: 14px; }
+  .col-a > i.tabs { display: block; height: 0; margin: 0; padding: 0; }
+  .col-a .hd-try { margin: 16px 0 0; }
+  .col-a > .usuals { margin-top: 16px; }
+  .col-a > .again-box { margin-top: 20px; }
+  .col-a > .missed { margin-top: 14px; }
+  .lead > .art-box { flex: none; align-self: flex-start; }
+  .col-a .add-row { margin-top: 16px; }
+  .col-a .ravel-bar { display: block; max-width: none; margin: 16px 0 0; }
+  .col-b > .section-label:first-child, .col-b > div:first-child > .section-label:first-child { margin-top: 0; }
+  .hist-top > .mini-btn { display: none; }
+
+  .mtabs { position: fixed; z-index: 40; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); display: flex; padding: 5px; border: 1px solid var(--rv-line); border-radius: 99px; background: rgba(20,21,25,.9); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: 0 16px 40px rgba(0,0,0,.5); }
+  .mtabs .tab { flex: 1; display: grid; justify-items: center; align-content: center; gap: 3px; height: 52px; padding: 0; border: 0; border-radius: 99px; background: none; color: var(--rv-ink-2); font: 600 11px var(--rv-sans); cursor: pointer; }
+  .mtabs .tab svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .mtabs .tab.on { background: rgba(255,255,255,.09); color: var(--rv-ink); }
+  #toast-host { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+
+  @media (min-width: 600px) {
+    .app { padding-top: 24px; }
+    .hero-num { font-size: 88px; }
+    .hero-lbl { font-size: 18px; }
+    .hero-sub { font-size: 17px; }
+  }
+  @media (min-width: 600px) and (max-width: 1099px) {
+    .mtabs { max-width: 720px; margin-inline: auto; }
+    .lead { flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 32px; }
+    .lead > div { flex: 1; }
+    .lead .rv-art { height: 260px; }
+    .col-a + .col-b.rv-panel { min-height: calc(100vh - 660px); box-sizing: border-box; }
+    .today > .col-b.rv-panel { min-height: 0; }
+  }
+  @media (min-width: 1100px) {
+    .app { padding-bottom: 120px; }
+    .mtabs { position:fixed!important;left:50%!important;right:auto!important;top:auto!important;bottom:18px!important;z-index:40!important;transform:translateX(-50%)!important;width:max-content!important;max-width:calc(100vw - 200px)!important;margin:0!important;padding:6px!important;gap:4px!important;border:1px solid rgba(255,255,255,.14)!important;border-radius:999px!important;background:rgba(20,22,26,.92)!important;-webkit-backdrop-filter:blur(20px)!important;backdrop-filter:blur(20px)!important;box-shadow:0 16px 40px rgba(0,0,0,.5)!important; }
+    .mtabs .tab { flex:none!important;width:auto!important;min-width:0!important;height:50px!important;min-height:50px!important;margin:0!important;padding:0 20px!important;display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:9px!important;border-radius:999px!important;font:500 15px/1 system-ui,-apple-system,sans-serif!important; }
+    .lead .rv-art { height: min(25vh, 280px); }
+    .hero-num { font-size: clamp(88px, 7.4vw, 112px); }
+    #toast-host { bottom: 96px; }
+  }
+
+  /* On a laptop the amount, the typing box and the jar share one wide panel. The lists follow in two columns. */
+
+  @media (min-width: 1100px) {
+    .app:has(> .rv-cols) { max-width: 1240px; }
+    .today.rv-cols:has(> .col-a) { display: block; }
+    .today > .col-a.col-a { position: relative; display: block; min-height: 0; margin: 0 0 24px; box-sizing: border-box; padding: 36px 44px; border-radius: 32px; background: radial-gradient(70% 130% at 88% 0%, color-mix(in srgb, var(--rv) 30%, transparent), transparent 70%), rgba(255,255,255,.05); }
+    .today > .col-a > * { max-width: 640px; margin-inline: 0; }
+    .today > .col-a .lead.lead { max-width: none; flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 48px; padding: 0 40px 0 0; margin-bottom: 14px; }
+    .today > .col-a .lead > div { flex: 0 1 auto; }
+    .today > .col-a .lead .rv-art { height: 240px; }
+    .today > .col-b.rv-panel.rv-panel { min-height: 0; padding: 0; background: none; columns: 2; column-gap: 24px; }
+    .today > .col-b > * { break-inside: avoid; }
+    .today > .col-b > :is(.section-label, .day-head) { break-after: avoid; }
+    .today > .col-b > .recent { break-before: column; margin-top: 0; }
+    .today > .col-b > .wk { margin: 0 0 24px; padding: 22px 26px; border-radius: 28px; background: rgba(255,255,255,.05); }
+  }
+
+.usual { max-width: 100%; }
+.usual .un { min-width: 0; max-width: 24ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The last 7 days, and a line for a day that may be forgotten. */
+
+.wk { margin-bottom: 26px; }
+.wk-say { font-size: 14px; color: var(--text-dim); } .wk-say b { font: 500 24px var(--rv-serif); color: var(--rv-ink, inherit); margin-right: 4px; }
+.wk-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 12px; }
+.wk-bars button { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 8px; min-height: 96px; padding: 0; border: 0; background: none; color: var(--text-dim); font: 500 12px var(--rv-sans); cursor: pointer; }
+.wk-bars i { width: 100%; max-width: 34px; border-radius: 8px; background: color-mix(in srgb, var(--rv) 38%, transparent); } .wk-bars .now i { background: var(--rv); }
+.missed { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 12px 0; font-size: 14px; color: var(--text-dim); } .missed .link-btn { min-height: 44px; }
 </style>
+<link rel="stylesheet" href="ravel-look.css?v=20261231a">
+<script>addEventListener('pagereveal',e=>{const v=e.viewTransition;if(v)for(const p of[v.ready,v.finished])p.catch(()=>{})})</script>
 </head>
-<body>
+<body class="rv-ground">
 
 <div class="app" id="app"></div>
 <div id="toast-host"></div>
@@ -709,6 +877,8 @@ function setTab(t) {
 }
 
 // ═══════════════════════════ ACTIONS · MONEY ═══════════════════════════
+function showPay(f) { f.querySelectorAll('[data-pay]').forEach(x => { x.hidden = x.dataset.pay !== f.often.value; }); }
+
 function editMonth() {
   const b = loadBudget(), ym = monthKey();
   const cur = b.months[ym] || {};
@@ -716,22 +886,39 @@ function editMonth() {
   const prev = Object.keys(b.months).filter(k => k < ym).sort().pop();
   const income = cur.income || (prev && b.months[prev].income) || '';
   const pct = cur.savePct != null ? cur.savePct : b.savePct;
+  const perDay = cur.perDay || 0;
   const monthName = new Date().toLocaleDateString('en-IN', { month: 'long' });
   openSheet({
     title: `${monthName} money`,
-    desc: 'Enter everything you have to spend this month (pocket money, salary, etc.). Your savings come off first, and the rest is spread over the days left.',
     body: `
-      <label>Money for ${monthName} (₹)</label>
-      <input class="field mono" name="income" type="number" inputmode="decimal" min="0" step="1" value="${income}" placeholder="e.g. 8000" required>
+      <label>I get money</label>
+      <select class="field" name="often" onchange="showPay(this.form)"><option value="month">Every month</option><option value="day"${perDay ? ' selected' : ''}>Every day</option></select>
+      <div data-pay="month"${perDay ? ' hidden' : ''}><label>Money for ${monthName} (₹)</label>
+      <input class="field mono" name="income" type="number" inputmode="decimal" min="0" step="1" value="${perDay ? '' : income}" placeholder="e.g. 8000"></div>
+      <div data-pay="day"${perDay ? '' : ' hidden'}><label>Money each day (₹)</label>
+      <input class="field mono" name="perDay" type="number" inputmode="decimal" min="0" step="1" value="${perDay || ''}" placeholder="e.g. 300">
+      <label>Money you have right now (₹)</label>
+      <input class="field mono" name="have" type="number" inputmode="decimal" step="any" value="${cur.perDay ? Math.round(calc(b).left * 100) / 100 : ''}" placeholder="Today's money included">
+      <p class="hint">Each day adds this much. What you don't spend stays with you.</p></div>
       <label>Save first (%)</label>
       <input class="field mono" name="pct" type="number" inputmode="numeric" min="0" max="90" step="1" value="${pct}">
       <p class="hint">20% is a common starting point. Even 10% adds up.</p>`,
     onSave: f => {
-      const inc = num(f.income.value);
-      if (!inc) { f.income.focus(); return false; }
       const p = Math.max(0, Math.min(90, parseInt(f.pct.value, 10) || 0));
       const bb = loadBudget();
+      if (f.often.value === 'day') {
+        const day = num(f.perDay.value);
+        if (!day) { f.perDay.focus(); return false; }
+        const have = f.have.value.trim() === '' ? day : parseFloat(f.have.value) || 0;
+        bb.months[ym] = window.BudgetCore.startDaily(bb, day, p, have);
+        bb.savePct = p;
+        saveBudget(bb); refresh();
+        return;
+      }
+      const inc = num(f.income.value);
+      if (!inc) { f.income.focus(); return false; }
       bb.months[ym] = Object.assign({}, bb.months[ym], { income: inc, savePct: p });
+      ['perDay', 'from', 'base', 'kept'].forEach(x => delete bb.months[ym][x]);
       bb.savePct = p;
       saveBudget(bb); refresh();
     }
@@ -1082,6 +1269,7 @@ function readQuick() {
 function previewQuick() {
   const p = readQuick(), out = document.getElementById('qaPreview');
   if (!out) return;
+  if (qaCat || document.getElementById('qaText').value) out.closest('.quick').classList.add('open');
   const u = p && !p.split && matchUsual(p.note);
   const cat = qaCat || (u && u.cat) || (p && p.cat) || 'other';
   document.querySelectorAll('#qaCats .cat').forEach(x => x.classList.toggle('on', x.dataset.cat === cat));
@@ -1407,6 +1595,68 @@ function usualsByTime(b) {
 }
 
 // ═══════════════════════════ RENDER ═══════════════════════════
+const TAB_ICONS = {
+  today: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+  list: '<path d="M9 7h11M9 12h11M9 17h11M4 7h.5M4 12h.5M4 17h.5"/>',
+  goals: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/>',
+  insights: '<path d="M5 19V11M12 19V5M19 19v-5"/>',
+  history: '<path d="M5 12a7 7 0 1 0 2-5M7 3v4h4M12 9v4l2.500 1.500"/>',
+};
+
+// A jar filled to a real share, from 0 to 1. The share is null when nothing is set yet.
+function startLog(word) {
+  const el = document.getElementById('qaText');
+  el.value = word.toLowerCase() + ' '; el.focus(); el.dispatchEvent(new Event('input', { bubbles: true }));
+}
+function logFor(d) {
+  document.getElementById('qaDate').value = d;
+  document.getElementById('qaText').focus();
+  showToast('Logging for ' + fmtDay(d).toLowerCase(), null, 3000);
+}
+function spentNothing(d) { try { localStorage.setItem('budget_ok_day', d); } catch (_) {} render(); }
+
+// One drawn rupee sign, because the serif font has none. The hidden letter is for copying and screen readers.
+const RUPEE = 'M5 5h30M5 18h30M5 5h9c19 0 19 26 0 26H6l21 21';
+const RS = `<span class="rs"><i>₹</i><svg viewBox="0 0 40 57" aria-hidden="true"><path d="${RUPEE}"/></svg></span>`;
+
+function jarArt(share, label, say) {
+  const f = share == null ? 0 : Math.max(0, Math.min(1, share)), h = 150 * f;
+  const body = 'M52 46h96c0 14 22 18 22 44v100c0 16-12 26-28 26H58c-16 0-28-10-28-26V90c0-26 22-30 22-44z';
+  return `<svg class="rv-art" viewBox="24 8 152 214" role="img" aria-label="${label}">
+    <clipPath id="jarClip"><path d="${body}"/></clipPath>
+    <rect class="fill" x="24" y="${216 - h}" width="152" height="${h}" clip-path="url(#jarClip)"/>
+    <path d="${body}"/><rect x="48" y="18" width="104" height="24" rx="8"/>
+    ${share == null && !say ? '<path class="rupee" transform="translate(76 106) scale(1.2)" d="' + RUPEE + '"/>' : `<text x="100" y="146" text-anchor="middle">${(say || Math.round(f * 100) + '%')}</text>`}</svg>`;
+}
+
+// The top of every tab except Today: a picture, a small line and one big sentence.
+function pageLead(b, k) {
+  let art, eye, say;
+  if (tab === 'list') {
+    const items = loadShop(), todo = items.filter(i => !i.done && i.kind !== 'wish'), done = items.filter(i => i.done).length;
+    const total = todo.reduce((s, i) => s + (i.price || 0), 0);
+    art = jarArt(done + todo.length ? done / (done + todo.length) : null, 'Share of the list already bought');
+    eye = total ? `About ${money(total)} to buy` : 'Your list';
+    say = todo.length ? `${todo.length} thing${todo.length === 1 ? '' : 's'} to buy.` : 'Nothing to buy.';
+  } else if (tab === 'goals') {
+    const saved = b.goals.reduce((s, g) => s + (g.saved || 0), 0), want = b.goals.reduce((s, g) => s + g.target, 0);
+    art = jarArt(want ? saved / want : null, 'Share of your goals already saved');
+    eye = want ? `Saved of ${money(want)}` : 'Goals';
+    say = want ? money(saved) : 'Save for something.';
+  } else if (tab === 'insights') {
+    art = jarArt(k.plan && k.plan.spendable ? k.spent / k.plan.spendable : null, 'Share of this month spent');
+    eye = 'Spent this month';
+    say = money(k.spent);
+  } else {
+    const inMonth = b.expenses.filter(e => monthKey(e.date) === histYM);
+    const days = new Set(inMonth.map(e => e.date)).size, dim = new Date(+histYM.slice(0, 4), +histYM.slice(5), 0).getDate();
+    art = jarArt(days / dim, 'Share of days with spending');
+    eye = `${days} day${days === 1 ? '' : 's'} with spending`;
+    say = money(inMonth.reduce((s, e) => s + e.amt, 0));
+  }
+  return `<div class="lead">${art}<div><p class="rv-eyebrow">${eye}</p><h2 class="rv-say page-say">${say}</h2></div></div>`;
+}
+
 function header(sub) {
   return `
     <div class="header">
@@ -1426,10 +1676,9 @@ function header(sub) {
                 onclick="window.TrackersPush && window.TrackersPush.openSettings()"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5V7a4 4 0 0 1 8 0v4.5l1 1.5H3l1-1.5z"/><path d="M6.6 14.5a1.6 1.6 0 0 0 2.8 0"/></svg></button>
       </div>
     </div>
-    <div class="tabs">
-      ${[['today', '💸 Today'], ['list', '🛒 List'], ['goals', '🎯 Goals'], ['insights', '📊 Insights']]
-        .map(([k, l]) => `<button class="tab${tab === k ? ' on' : ''}" onclick="setTab('${k}')">${l}</button>`).join('')}
-    </div>`;
+    <nav class="mtabs" aria-label="Sections">
+      ${Object.entries(TAB_ICONS).map(([k, d]) => `<button class="tab${tab === k ? ' on' : ''}"${tab === k ? ' aria-current="page"' : ''} onclick="setTab('${k}')"><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}
+    </nav>`;
 }
 
 function expenseRow(e) {
@@ -1469,19 +1718,21 @@ function dayRows(b, d, exps) {
 }
 
 function renderToday(b, k) {
-  let hero;
+  let hero, more = '';
   if (!k.plan) {
     hero = `
-      <div class="card hero">
+      <div class="card hero lead">
+        ${jarArt(null, 'Empty jar, waiting for this month\'s money')}
+        <div>
         <div class="hero-lbl">Set up ${new Date().toLocaleDateString('en-IN', { month: 'long' })}</div>
-        <div class="hero-sub" style="margin:10px 0 14px">Tell the app how much money you have this month. It saves your chosen % first and shows what you can spend each day.</div>
+        <div class="hero-sub" style="margin:10px 0 14px">Tell the app what you get, every month or every day. It shows what you can spend today.</div>
         <button class="btn" onclick="editMonth()">Set my money</button>
-        <div class="hero-actions"><button class="mini-btn" onclick="editIncome(null)">💵 Money in</button></div>
+        <div class="hero-actions"><button class="link-btn" onclick="editIncome(null)">Money in</button></div>
         ${k.spent ? `<div class="hero-sub" style="margin-top:12px">Spent so far this month: <b class="mono">${money(k.spent)}</b></div>` : ''}
+        </div>
       </div>`;
   } else {
     const over = k.freeToday < 0;
-    const monthPct = Math.min(100, k.spent / Math.max(1, k.plan.spendable) * 100);
     const y = k.yesterday;
     const yLine = y && y.diff !== 0
       ? `<div class="yday ${y.diff > 0 ? 'good' : 'bad'}">${y.diff > 0
@@ -1492,72 +1743,79 @@ function renderToday(b, k) {
     // Plain-language pieces for what's held back from "left"
     const dailies = b.usuals.filter(u => u.daily);
     const lunchWord = dailies.length ? dailies.map(u => u.name).join(' and ') : '';
-    const fixedLeft = k.fixedPerDay * (k.daysLeft - 1) + (k.fixedPerDay - k.fixedSpentToday);
+    const fixedLeft = k.fixedPerDay * (k.perDay ? 0 : k.daysLeft - 1) + (k.fixedPerDay - k.fixedSpentToday);
     const subsLeft = k.billsAhead - k.plansAhead;
     const held = fixedLeft + k.billsAhead;
     const heldParts = [lunchWord && `your ${lunchWord}`, subsLeft && 'subscriptions', k.plansAhead && 'planned payments'].filter(Boolean);
     const joinParts = arr => arr.length < 2 ? arr.join('') : arr.slice(0, -1).join(', ') + ' and ' + arr[arr.length - 1];
     const freeRest = k.freeMonth;                      // left after everything held back
-    const short = freeRest < 0;
-    const later = k.daysLeft - 1;
+    const short = !k.perDay && freeRest < 0;
+    const later = k.perDay ? 0 : k.daysLeft - 1;
     const tomorrow = later > 0 ? Math.max(0, (freeRest - Math.max(0, k.freeToday)) / later) : null;
 
     const verb = heldParts.length === 1 && lunchWord && !lunchWord.includes(' and ') ? 'needs' : 'need';
     const days = `${k.daysLeft} day${k.daysLeft === 1 ? '' : 's'}`;
-    const explain = !held ? `${money(k.left)} left for the last ${days}.`
+    const explain = k.perDay ? `You have ${money(k.left)} now. ${money(k.plan.net)} more comes tomorrow.${k.hold ? ` ${money(k.hold)} is kept for payments coming up.` : ''}`
+      : !held ? `${money(k.left)} left for the last ${days}.`
       : short ? `${money(k.left)} left for the last ${days}, but ${joinParts(heldParts)} ${verb} ${money(held)}.`
       : `${money(k.left)} left for the last ${days}. ${joinParts(heldParts).replace(/^./, c => c.toUpperCase())} ${verb} ${money(held)} of it, so ${money(freeRest)} is free for everything else.`;
 
     const rows = [
-      ['Money for this month', money(k.plan.income)],
+      [k.perDay ? 'Money you got so far' : 'Money for this month', money(k.plan.income)],
       [`Saved first (${k.plan.pct}%)`, '− ' + money(k.plan.save)],
       k.plan.extra ? ['Money in', '+ ' + money(k.plan.extra)] : null,
       k.plan.topUp ? ['From emergency fund', '+ ' + money(k.plan.topUp)] : null,
-      ['To spend this month', money(k.plan.spendable), 'sum'],
+      [k.perDay ? 'To spend so far' : 'To spend this month', money(k.plan.spendable), 'sum'],
       ['Spent so far', '− ' + money(k.spent)],
       k.lent ? ['Lent to friends', '− ' + money(k.lent)] : null,
       ['Left', money(k.left), 'sum'],
-      fixedLeft ? [`${lunchWord} for the rest of the month`, '− ' + money(fixedLeft)] : null,
-      subsLeft ? ['Subscriptions still to come', '− ' + money(subsLeft)] : null,
-      k.plansAhead ? ['Planned payments', '− ' + money(k.plansAhead)] : null,
+      fixedLeft ? [k.perDay ? `${lunchWord} today` : `${lunchWord} for the rest of the month`, '− ' + money(fixedLeft)] : null,
+      k.perDay ? (k.hold ? ['Kept for payments coming up', '− ' + money(k.hold)] : null) : subsLeft ? ['Subscriptions still to come', '− ' + money(subsLeft)] : null,
+      !k.perDay && k.plansAhead ? ['Planned payments', '− ' + money(k.plansAhead)] : null,
       ['Free for everything else', money(freeRest), 'sum'],
       later > 0 ? [`That's about this much a day for the next ${later} day${later === 1 ? '' : 's'}`, `${money(Math.floor(tomorrow))} a day`] : null
     ].filter(Boolean);
 
     hero = `
-      <div class="card hero" style="--hero-glow:${over ? 'rgba(226,114,111,.16)' : 'rgba(127,217,154,.14)'}">
+      <div class="card hero lead">
+        <div class="art-box">${jarArt(k.perDay ? k.left / Math.max(1, k.left + k.spentToday) : k.plan.spendable ? k.left / k.plan.spendable : 0, k.perDay ? 'Money you have now' : 'Share of this month\'s money left', k.perDay ? money(Math.round(k.left)) : '')}
+          <p class="art-note">${k.perDay ? `You have now · +${money(k.plan.net)} each day` : `${money(k.left)} left · of ${money(k.plan.spendable)}`}</p></div>
+        <div>
         <div class="hero-lbl">${over ? 'Nothing left to spend today' : 'You can still spend today'}</div>
-        <div class="hero-num mono ${over ? 'over' : 'good'}">${over ? '₹0' : money(Math.floor(k.freeToday))}</div>
+        <div class="hero-num mono ${over ? 'over' : 'good'}${!over && k.freeToday >= 1e6 ? ' long' : ''}">${(over ? '₹0' : money(Math.floor(k.freeToday))).replace('₹', RS)}</div>
         <div class="hero-sub">
-          ${over
+          ${over && k.perDay ? (k.left < 0 ? `You've spent ${money(-k.left)} more than you had. Tomorrow's money covers it first.` : `The ${money(k.left)} you have is kept for payments coming up.`) : over
             ? `Today's share was ${money(Math.max(0, Math.floor(k.flexPerDay)))} and you've spent ${money(k.spentToday - k.fixedSpentToday)}${lunchWord ? ' on other things' : ''}. The extra ${money(Math.ceil(-k.freeToday))} ${later > 0 ? `comes out of the next ${later} day${later === 1 ? '' : 's'}` : 'comes out of this month'}.`
             : `${money(k.spentToday)} spent today.${lunchWord ? ` Your ${escapeHtml(lunchWord)} is already counted, so this is extra.` : ''}`}
         </div>
-        <div class="plain-note">${escapeHtml(explain)}${tomorrow != null && !short ? `<br>Tomorrow you'll have about <b>${money(Math.floor(tomorrow))}</b>${lunchWord ? ` plus your ${escapeHtml(lunchWord)}` : ''}.` : ''}</div>
         ${short ? `
           <div class="short-warn">
             <b>⚠️ Not enough money left.</b> ${lunchWord ? `Your ${escapeHtml(lunchWord)} for the rest of the month costs` : 'What you have planned costs'} more than the ${money(k.left)} you have. You'll be <b>${money(Math.ceil(-freeRest))} short</b> unless you spend less or add money.
-            <div class="hero-actions" style="margin-top:8px">
+            <div class="hero-actions">
               ${dailies.length ? `<button class="mini-btn" onclick="editUsual('${dailies[0].id}')">Change ${escapeHtml(dailies[0].name)}</button>` : ''}
               <button class="mini-btn" onclick="editIncome(null)">💵 Add money</button>
             </div>
           </div>` : ''}
-        ${yLine}
+        </div>
+      </div>`;
+    more = `
+      <div class="hero after">
+        <div class="hero-actions">
+          <button class="link-btn" onclick="openAfford()">Can I afford it?</button>
+          <button class="link-btn" onclick="editIncome(null)">Money in</button>
+          <button class="link-btn" onclick="editMonth()">${k.perDay ? 'Edit money' : 'Edit month'}</button>
+        </div>
         <details class="how">
           <summary>How is this worked out?</summary>
+          <div class="plain-note">${escapeHtml(explain)}${tomorrow != null && !short ? `<br>Tomorrow you'll have about <b>${money(Math.floor(tomorrow))}</b>${lunchWord ? ` plus your ${escapeHtml(lunchWord)}` : ''}.` : ''}</div>
+          ${yLine}
+          <div class="hero-stats">
+            <div class="hs"><b class="mono">${money(k.left)}</b><span>${k.perDay ? 'You have' : 'Left in month'}</span></div>
+            <div class="hs"><b class="mono">${k.perDay ? money(k.perDay) : k.daysLeft}</b><span>${k.perDay ? 'Each day' : 'Days left'}</span></div>
+            <div class="hs" onclick="setTab('goals')" style="cursor:pointer"><b class="mono" style="color:var(--good)">${money(k.plan.save)}</b><span>Saved ${k.plan.pct}%</span></div>
+          </div>
           <div class="how-rows">${rows.map(([l, v, cls]) => `<div class="${cls || ''}"><span>${escapeHtml(l)}</span><span class="mono">${v}</span></div>`).join('')}</div>
         </details>
-        <div class="hero-stats">
-          <div class="hs"><b class="mono">${money(k.left)}</b><span>Left in month</span></div>
-          <div class="hs"><b class="mono">${k.daysLeft}</b><span>Days left</span></div>
-          <div class="hs" onclick="setTab('goals')" style="cursor:pointer"><b class="mono" style="color:var(--good)">${money(k.plan.save)}</b><span>Saved ${k.plan.pct}%</span></div>
-        </div>
-        <div class="bar ${k.left < 0 ? 'over' : ''}" style="margin-top:14px"><div style="width:${monthPct}%"></div></div>
-        <div class="hero-sub" style="margin-top:6px;font-size:11.5px">${money(k.spent)} of ${money(k.plan.spendable)} spent this month · <button class="link-btn" onclick="editMonth()">Edit month</button></div>
-        <div class="hero-actions">
-          <button class="mini-btn" onclick="editIncome(null)">💵 Money in</button>
-          <button class="mini-btn" onclick="openAfford()">🤔 Can I afford it?</button>
-        </div>
       </div>`;
   }
 
@@ -1583,7 +1841,7 @@ function renderToday(b, k) {
 
   const owed = (b.owed || []).filter(o => !o.paid);
   const owedSection = owed.length ? `
-    <div class="section-label"><span>👥 Owed to you · ${money(owed.reduce((s, o) => s + o.amt, 0))}</span></div>
+    <div class="section-label"><span>Owed to you · ${money(owed.reduce((s, o) => s + o.amt, 0))}</span></div>
     <div class="list">${owed.map(o => `
       <div class="row">
         <div class="row-ico" style="--c:#7fa1e0">👤</div>
@@ -1600,22 +1858,33 @@ function renderToday(b, k) {
   const loggedToday = new Set(b.expenses.filter(e => e.date === k.today && e.usualId).map(e => e.usualId));
   againNow = againList(b);
   const usuals = `
-    <div class="section-label"><span>⚡ Usuals · one tap</span></div>
-    <div class="usuals">
+    <div class="usuals own">
       ${usualsByTime(b).map(u => `
         <button class="usual${loggedToday.has(u.id) ? ' logged' : ''}"
           onpointerdown="usualDown('${u.id}')" onpointerup="usualUp('${u.id}')"
           onpointerleave="usualCancel()" onpointercancel="usualCancel()"
           oncontextmenu="event.preventDefault(); usualCancel(); editUsual('${u.id}')">
-          <span>${escapeHtml(u.emoji || catOf(u.cat).icon)}</span>${escapeHtml(u.name)}
+          <span>${escapeHtml(u.emoji || catOf(u.cat).icon)}</span><span class="un">${escapeHtml(u.name)}</span>
           <span class="amt mono">${money(u.amt)}</span>${u.daily ? '<span class="daily">daily</span>' : ''}
         </button>`).join('')}
       <button class="usual add" onclick="editUsual(null)">＋ ${b.usuals.length ? 'Add' : 'Add a usual, e.g. lunch'}</button>
     </div>
-    ${againNow.length ? `<div class="again-box"><div class="hint" style="margin:10px 0 8px">Log again, from what you often type</div>
+    ${againNow.length ? `<div class="again-box"><div class="hint" style="margin:0 0 10px">Again?</div>
     <div class="usuals">${againNow.map((x, i) => `
-        <button class="usual again" onclick="logAgain(${i})"><span>↻</span>${escapeHtml(x.name)} <span class="amt mono">${money(x.amt)}</span></button>`).join('')}</div></div>` : ''}
-    ${b.usuals.length ? '<div class="hint">Tap to log. Long-press or right-click to edit. The ones you usually log around now come first.</div>' : ''}`;
+        <button class="usual again" onclick="logAgain(${i})"><span>↻</span><span class="un">${escapeHtml(x.name)}</span> <span class="amt mono">${money(x.amt)}</span></button>`).join('')}</div></div>` : ''}
+    <div class="usual-foot">${b.usuals.length ? '<span class="hint">Tap to add. Hold or right-click to edit.</span>' : '<span></span>'}<button class="link-btn" onclick="pasteSMS()">Paste SMS</button></div>`;
+
+  // A new list has no usuals or repeats yet, so these fill the field with a word and leave the price to you.
+  const starters = b.usuals.length || b.expenses.length ? '' : `<div class="usuals own">${['Chai', 'Lunch', 'Auto', 'Snacks'].map(x => `<button class="usual" onclick="startLog('${x}')">${x}</button>`).join('')}</div>`;
+
+  // A day with nothing in it, after days that had something, may only be forgotten.
+  const ago = n => localDate(new Date(Date.now() - n * 864e5)), spentOn = d => b.expenses.filter(e => e.date === d).reduce((s, e) => s + e.amt, 0);
+  const missed = !spentOn(ago(1)) && [2, 3, 4, 5].filter(n => spentOn(ago(n))).length > 1 && localStorage.getItem('budget_ok_day') !== ago(1);
+  const missedLine = missed ? `<div class="missed"><span>Nothing logged yesterday.</span><button class="link-btn" onclick="logFor('${ago(1)}')">Add it</button><button class="link-btn" onclick="spentNothing('${ago(1)}')">Spent nothing</button></div>` : '';
+
+  const week = [6, 5, 4, 3, 2, 1, 0].map(ago), sums = week.map(spentOn), top = Math.max(...sums), all = sums.reduce((x, y) => x + y, 0);
+  const weekBox = all ? `<div class="wk"><div class="wk-say"><b>${money(all)}</b> in the last 7 days</div>
+    <div class="wk-bars">${week.map((d, i) => `<button class="${i === 6 ? 'now' : ''}" onclick="histYM = '${d.slice(0, 7)}'; setTab('history')" aria-label="${fmtDay(d)}, ${money(sums[i])}"><i style="height:${sums[i] ? Math.max(6, Math.round(sums[i] / top * 64)) : 2}px"></i><span>${new Date(d + 'T12:00').toLocaleDateString('en-IN', { weekday: 'narrow' })}</span></button>`).join('')}</div></div>` : '';
 
   const planned = (b.plans || []).filter(p => !p.done).sort((a, c) => a.date < c.date ? -1 : 1);
   const planRow = p => {
@@ -1637,9 +1906,9 @@ function renderToday(b, k) {
       </div>`;
   };
   const plannedSection = `
-    <div class="section-label"><span>📅 Planned${planned.length ? ' · ' + planned.length : ''}</span><button class="link-btn" onclick="editPlan(null)">＋ Plan</button></div>
+    <div class="section-label"><span>Planned${planned.length ? ' · ' + planned.length : ''}</span><button class="link-btn" onclick="editPlan(null)">＋ Plan</button></div>
     ${planned.length ? `<div class="list">${planned.map(planRow).join('')}</div>`
-      : '<div class="empty" style="padding:14px 10px">Plan something with a date, like a haircut or a trip. Its money is set aside until then, and it shows in your Study todos.</div>'}`;
+      : '<div class="empty" style="padding:14px 10px">Got a haircut or trip coming? Add it and that money is kept aside.</div>'}`;
 
   const subs = b.subs || [];
   const monthlyTotal = subs.filter(x => !x.paused && x.every !== 'year').reduce((sum, x) => sum + x.amt, 0);
@@ -1668,15 +1937,14 @@ function renderToday(b, k) {
       </div>`;
   };
   const subsSection = `
-    <div class="section-label"><span>🔁 Subscriptions${monthlyTotal ? ' · ' + money(monthlyTotal) + '/month' : ''}${yearlyTotal ? ' · ' + money(yearlyTotal) + '/year' : ''}</span><button class="link-btn" onclick="editSub(null)">＋ Add</button></div>
+    <div class="section-label"><span>Subscriptions${monthlyTotal ? ' · ' + money(monthlyTotal) + '/month' : ''}${yearlyTotal ? ' · ' + money(yearlyTotal) + '/year' : ''}</span><button class="link-btn" onclick="editSub(null)">＋ Add</button></div>
     ${subs.length ? `<div class="list">${subs.slice().sort((a, c) => a.day - c.day).map(subRow).join('')}</div>`
       : '<div class="empty" style="padding:14px 10px">Add payments like Netflix, Spotify or a phone plan. They log themselves when they come due.</div>'}`;
 
   const quick = `
-    <div class="section-label"><span>✍️ Log spending</span><button class="link-btn" onclick="pasteSMS()">📋 Paste SMS</button></div>
-    <div class="card" style="padding:12px">
+    <div class="quick" onfocusin="this.classList.add('open')">
       <div class="qa-row">
-        <input id="qaText" class="field" type="text" placeholder="chai 20 · lunch 80 · dinner 600 split 3" maxlength="80"
+        <input id="qaText" class="field" type="text" placeholder="chai 20" aria-label="Log spending" maxlength="80"
           autocomplete="off" oninput="previewQuick()" onkeydown="if(event.key==='Enter'){ submitQuick(); }">
         <button class="btn" onclick="submitQuick()">Log</button>
       </div>
@@ -1698,13 +1966,13 @@ function renderToday(b, k) {
   (b.incomes || []).filter(x => x.date >= since && x.date <= k.today).forEach(x => { byDay[x.date] = byDay[x.date] || []; });
   const days = Object.keys(byDay).sort().reverse();
   const list = `
-    <div class="section-label"><span>🧾 Recent</span><button class="link-btn" onclick="histYM = monthKey(); setTab('history')">All history →</button></div>
+    <div class="section-label recent"><span>Recent</span><button class="link-btn" onclick="histYM = monthKey(); setTab('history')">All history →</button></div>
     ${days.length ? days.map(d => `
       <div class="day-head"><span>${fmtDay(d)}</span><span class="mono">${money(byDay[d].reduce((s, e) => s + e.amt, 0))}</span></div>
       <div class="list">${dayRows(b, d, byDay[d])}</div>`).join('')
       : '<div class="empty">Nothing logged this week yet.</div>'}`;
 
-  return hero + usuals + quick + owedSection + plannedSection + subsSection + list;
+  return `<div class="today rv-cols"><div class="col-a">${hero}${quick}<i class="tabs" hidden></i>${missedLine}${starters}${usuals}${more}</div><div class="col-b rv-panel">${weekBox}${plannedSection}${subsSection}${list}${owedSection}</div></div>`;
 }
 
 function renderList(b, k) {
@@ -1726,7 +1994,11 @@ function renderList(b, k) {
       if (goal) {
         badges.push(`<span class="badge goal">🎯 ${Math.round((goal.saved || 0) / goal.target * 100)}% saved</span>`);
       } else if (i.price != null && k.plan) {
-        if (i.price <= k.freeMonth) badges.push('<span class="badge fit">Fits this month</span>');
+        if (i.price <= k.freeMonth) badges.push(`<span class="badge fit">${k.perDay ? 'You have enough' : 'Fits this month'}</span>`);
+        else if (k.perDay && k.plan.net > k.fixedPerDay) {
+          const n = Math.ceil((i.price - Math.max(0, k.freeToday)) / (k.plan.net - k.fixedPerDay));
+          badges.push(`<span class="badge nofit">About ${n} day${n === 1 ? '' : 's'} away</span>`);
+        }
         else if (save > 0) {
           const m = Math.ceil(i.price / save);
           badges.push(`<span class="badge nofit">~${m} month${m === 1 ? '' : 's'} of saving</span>`);
@@ -1756,13 +2028,13 @@ function renderList(b, k) {
       <input id="addPrice" class="field mono" type="number" inputmode="decimal" min="0" step="0.5" placeholder="₹">
       <input id="addDate" class="field" type="date" title="Optional — when you need it by">
     </div>
-    <div class="hint">Ticking an item logs its price as a Shopping expense.</div>
+    <div class="hint">Tick it when you buy it, and the price gets added.</div>
 
-    <div class="section-label"><span>🛒 To buy · ${todo.length}</span>${todoTotal ? `<span class="mono" style="text-transform:none">${money(todoTotal)}</span>` : ''}</div>
+    <div class="section-label"><span>To buy · ${todo.length}</span>${todoTotal ? `<span class="mono" style="text-transform:none">${money(todoTotal)}</span>` : ''}</div>
     ${todo.length ? `<div class="list">${todo.map(row).join('')}</div>` : '<div class="empty">Nothing to buy right now.</div>'}
 
     ${wish.length ? `
-      <div class="section-label"><span>⭐ Wishlist · ${wish.length}</span></div>
+      <div class="section-label"><span>Wishlist · ${wish.length}</span></div>
       <div class="list">${wish.map(row).join('')}</div>` : ''}
 
     ${bought.length ? `
@@ -1778,7 +2050,7 @@ function renderEF(b, k) {
           <div class="row-ico ef-ico">🛟</div>
           <div style="flex:1;min-width:0">
             <div class="goal-name">Emergency fund</div>
-            <div class="goal-meta">A cushion for surprises, like a broken phone, a doctor visit or a trip home. Aim for 3 months of spending.</div>
+            <div class="goal-meta">For a broken phone, a doctor or a sudden trip home. Try to save 3 months of spending.</div>
           </div>
         </div>
         <button class="btn" style="width:100%" onclick="editEF()">Start one</button>
@@ -1880,9 +2152,9 @@ function renderGoals(b, k) {
       <div class="save-split">
         <div><span>🎯 In your goals</span><b class="mono">${money(pool.inGoals)}</b></div>
         ${efOn(b) ? `<div><span>🛟 In emergency fund</span><b class="mono">${money(efBalance(b))}</b></div>` : ''}
-        <div><span>💰 Not set aside for anything yet</span><b class="mono">${money(pool.free)}</b></div>
+        <div><span>💰 Not for anything yet</span><b class="mono">${money(pool.free)}</b></div>
       </div>
-      <div class="hint" style="margin-top:8px">Adding money to a goal moves it from "not set aside" into the goal. Your total doesn't change.</div>
+      <div class="hint" style="margin-top:8px">Adding to a goal just moves it there. Your total stays the same.</div>
       ${!k.plan ? `<div class="hint" style="margin-top:10px">Set this month's money on the Today tab to start saving automatically.</div>` : ''}
       <div class="leftover-row">
         <span>Month-end leftover goes to</span>
@@ -1897,7 +2169,7 @@ function renderGoals(b, k) {
     ${renderEF(b, k)}
 
     ${goalsShort ? `<div class="goal-warn" style="margin-bottom:12px">⚠️ <b>Your goals together need ${money(Math.ceil(needPerMonth))} a month</b> to hit their dates, but you save ${money(monthlySave)} a month. They share the same savings, so some will be late. Add money, save a higher %, or move a date.</div>` : ''}
-    <div class="section-label"><span>🎯 Goals · ${goals.length}</span><button class="link-btn" onclick="editGoal(null)">＋ New goal</button></div>
+    <div class="section-label"><span>Goals · ${goals.length}</span><button class="link-btn" onclick="editGoal(null)">＋ New goal</button></div>
     ${goals.length ? goals.map(goalCard).join('') : `
       <div class="empty">
         No goals yet. Save toward something you want, or tap "🎯 Save for it" on a wishlist item.
@@ -1905,7 +2177,7 @@ function renderGoals(b, k) {
       </div>`}
 
     ${hist.length ? `
-      <div class="section-label"><span>🏆 Bought with savings</span></div>
+      <div class="section-label"><span>Bought with savings</span></div>
       <div class="list">${hist.map(h => `
         <div class="row"><div class="row-main"><div class="row-title">${escapeHtml(h.name)}</div><div class="row-sub">${fmtDate(h.date)}</div></div><div class="row-amt mono">${money(h.amt)}</div></div>`).join('')}
       </div>` : ''}`;
@@ -1958,7 +2230,7 @@ function renderInsights(b, k) {
   const perDay = new Array(k.dim).fill(0);
   exp.forEach(e => { perDay[+e.date.slice(8) - 1] += e.amt; });
   const todayN = +k.today.slice(8);
-  const avgBudget = k.plan ? k.plan.spendable / k.dim : 0;
+  const avgBudget = k.perDay ? k.plan.net : k.plan ? k.plan.spendable / k.dim : 0;
   const max = Math.max(...perDay, avgBudget, 1);
   const bars = perDay.map((v, i) => {
     const cls = i + 1 > todayN ? 'future' : (avgBudget && v > avgBudget ? 'over' : '');
@@ -2004,7 +2276,7 @@ function renderInsights(b, k) {
         ${avgBudget ? `<div class="chart-line" style="bottom:${avgBudget / max * 100}%"></div>` : ''}
       </div>
       <div class="chart-axis"><span>1</span><span>${Math.ceil(k.dim / 2)}</span><span>${k.dim}</span></div>
-      ${avgBudget ? `<div class="hint">Dashed line is an even ${money(avgBudget)}/day. Red bars went over it.</div>` : ''}
+      ${avgBudget ? `<div class="hint">Red days went over ${money(avgBudget)}.</div>` : ''}
     </div>
 
     <div class="stat-grid">
@@ -2021,7 +2293,7 @@ function renderInsights(b, k) {
 function render() {
   const b = loadBudget(), k = calc(b);
   let sub;
-  if (k.plan) sub = `${money(k.left)} left · ${k.daysLeft} day${k.daysLeft === 1 ? '' : 's'} to go`;
+  if (k.plan) sub = `${money(k.left)} left · ${k.perDay ? money(k.plan.net) + ' more tomorrow' : k.daysLeft + ' day' + (k.daysLeft === 1 ? '' : 's') + ' to go'}`;
   else sub = 'Set this month\'s money to start';
 
   const view = tab === 'list' ? renderList(b, k) : tab === 'goals' ? renderGoals(b, k) : tab === 'insights' ? (k.monthExp.length ? '<div style="margin:0 0 12px"><button type="button" data-why="Look at my spending this month against last month. Where is the money going, why, and what is the easiest thing to cut?" hidden>Where is my money going?</button></div>' : '') + renderInsights(b, k)
@@ -2033,7 +2305,12 @@ function render() {
   const focused = document.activeElement && document.activeElement.id;
 
   const ravel = document.querySelector('#app .ravel-bar'), typing = ravel && ravel.shadowRoot.activeElement;
-  document.getElementById('app').innerHTML = header(sub) + view;
+  const page = tab === 'today' ? view : `<div class="rv-cols"><div class="col-a">${pageLead(b, k)}<i class="tabs" hidden></i></div><div class="col-b rv-panel">${view}</div></div>`;
+  document.getElementById('app').innerHTML = header(sub) + page;
+  if (tab === 'list') {
+    const slot = document.querySelector('#app .col-a .tabs');
+    slot.before(...document.querySelectorAll('#app .col-b > :is(.add-row, .add-extra, .add-extra + .hint)'));
+  }
   if (window.placeMoneyBar) window.placeMoneyBar();
   if (typing) typing.focus({ preventScroll: true });
 
@@ -2074,7 +2351,9 @@ function openLogFromHash() {
 openLogFromHash();
 addEventListener('hashchange', openLogFromHash);
 </script>
-<script src="hub-nav.js?v=20260926a"></script>
+<script src="hub-nav.js?v=20261231c"></script>
+<script src="ravel-bar.js?v=20261231a"></script>
+<script>window.RavelTop && RavelTop.mount();</script>
 
 </body>
 </html>

@@ -39,19 +39,10 @@
       rgb: '53,198,239',
     },
     {
-      id: 'zen',
-      file: 'zen-garden-tracker.html',
-      label: 'Habits',
-      short: 'HABITS',
-      icon: '🌿',
-      color: '#c1a0fb',
-      rgb: '193,160,251',
-    },
-    {
       id: 'rituals',
       file: 'rituals-tracker.html',
-      label: 'Care',
-      short: 'CARE',
+      label: 'Daily',
+      short: 'DAILY',
       icon: '🧴',
       color: '#fc947e',
       rgb: '252,148,126',
@@ -116,15 +107,20 @@
   function readHidden() {
     try { const v = JSON.parse(localStorage.getItem(HIDE_KEY)); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; }
   }
+  // Daily joins the old Habits (zen) and Care (rituals). It counts as hidden only when both are saved.
+  const savedList = () => [].concat(readHidden().hidden || []);
   function hiddenApps() {
-    const list = Array.isArray(readHidden().hidden) ? readHidden().hidden : [];
-    const known = APPS.filter((a) => a.id !== 'hub' && list.includes(a.id)).map((a) => a.id);
+    const list = savedList(), has = (id) => list.includes(id) && (id !== 'rituals' || list.includes('zen'));
+    const known = APPS.filter((a) => a.id !== 'hub' && has(a.id)).map((a) => a.id);
     return known.length < APPS.length - 1 ? known : [];
   }
   const visibleApps = () => { const off = hiddenApps(); return APPS.filter((a) => a.id !== 'hub' && !off.includes(a.id)); };
   function saveHidden(hidden) {
     const { ask, ...rest } = readHidden();
-    try { localStorage.setItem(HIDE_KEY, JSON.stringify({ ...rest, v: 1, hidden })); } catch (_) {}
+    const daily = (id) => id === 'rituals' || id === 'zen', out = hidden.filter((id) => !daily(id));
+    if (hidden.includes('rituals')) out.push('rituals', 'zen');
+    else if (!hiddenApps().includes('rituals')) out.push(...savedList().filter(daily));
+    try { localStorage.setItem(HIDE_KEY, JSON.stringify({ ...rest, v: 1, hidden: out })); } catch (_) {}
     appsChanged();
   }
   // At least one app is always left. Hiding the app on screen leads to the main window, which offers an undo.
@@ -156,8 +152,7 @@
     if (/^(hub|tidy)-demo:/.test(window.name)) try { f = JSON.parse(window.name.slice(window.name.indexOf(':') + 1)).file || f; } catch (_) {}
     if (/Procrastination/i.test(f)) return 'proc';
     if (/Study/i.test(f)) return 'study';
-    if (/zen/i.test(f)) return 'zen';
-    if (/ritual/i.test(f)) return 'rituals';
+    if (/zen|ritual/i.test(f)) return 'rituals';
     if (/shop/i.test(f)) return 'shopping';
     if (/Hub/i.test(f)) return 'hub';
     return 'hub';
@@ -175,26 +170,25 @@
   const PARTS_KEY = 'hub_parts_v1';
   const PARTS = {
     study: [
-      ['schedule', 'Schedule'], ['todos', 'Tasks'], ['timer', 'Timer'], ['exams', 'Exams'], ['attendance', 'Attendance'], ['marks', 'Marks'],
-      ['srs', 'Flashcards'], ['analytics', 'Analytics'], ['logs', 'Logs'],
+      ['schedule', 'Timetable'], ['todos', 'Tasks'], ['timer', 'Timer'], ['exams', 'Exams'], ['attendance', 'Attendance'], ['marks', 'Marks'],
+      ['srs', 'Cards'], ['analytics', 'Progress'], ['logs', 'History'],
       ['today-next', 'Up next on Today', '[data-f01=queue]'], ['today-plan', 'Plan on Today', '[data-f01=plan]'], ['today-goal', 'Daily goal on Today', '[data-f01=goal]'],
       ['today-week', 'Last 7 days on Today', '.f01-week'], ['today-subjects', 'Subjects this week on Today', '[data-f01=trends]>:not(.f01-week)'],
     ],
     proc: [
-      ['moods', 'Mood Queue', '#bottom-nav [data-section=moodqueue]'], ['plan', 'Overview', '#bottom-nav [data-section=overview]'],
-      ['dropped', 'Dropped', '#bottom-nav [data-section=graveyard]'], ['log', 'Session Log', '#bottom-nav [data-section=sessionlog]'],
+      ['moods', 'Moods', '#bottom-nav [data-section=moodqueue]'], ['plan', 'Plan', '#bottom-nav [data-section=overview]'],
+      ['dropped', 'Dropped', '#bottom-nav [data-section=graveyard]'], ['log', 'Session log', '#bottom-nav [data-section=sessionlog]'],
       ['mood-card', 'Mood card on Home', '#mood-widget-card'], ['time-card', 'Time card on Home', '#dash-budget-card'],
     ],
-    zen: [
-      ['sleep', 'Sleep', ".habit-tab[onclick*=sleep]"], ['calendar', 'Calendar', '#zen-card-calendar>:not(#zen-card-reflections)'], ['reflections', 'Reflections', '#zen-card-reflections'],
-      ['rhythm', "This Week's Rhythm", '#zen-card-rhythm'], ['milestones', 'Milestones', '#zen-card-milestones'], ['wisdom', "Today's Wisdom", '#zen-card-wisdom'],
-    ],
-    rituals: [['week', 'Week', '[data-tab=week]'], ['stats', 'Insights', '[data-tab=stats]']],
-    shopping: [['list', 'List', ".tabs .tab[onclick*=\"'list'\"]"], ['goals', 'Goals', ".tabs .tab[onclick*=\"'goals'\"]"], ['insights', 'Insights', ".tabs .tab[onclick*=\"'insights'\"]"]],
+    rituals: [['week', 'Week', '[data-tab=week]'], ['stats', 'Rituals', '[data-tab=stats]'], ['sleep', 'Sleep', '[data-to=sleep],.dp-tab[data-dp=sleep]']],
+    shopping: [['list', 'List', ".mtabs .tab[onclick*=\"'list'\"]"], ['goals', 'Goals', ".mtabs .tab[onclick*=\"'goals'\"]"], ['insights', 'Insights', ".mtabs .tab[onclick*=\"'insights'\"]"]],
   };
   const readParts = () => { try { const v = JSON.parse(localStorage.getItem(PARTS_KEY)); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } };
+  // Sleep's choice stays saved under zen, where Daily's page reads it.
+  const slot = (app, id) => (app === 'rituals' && id === 'sleep' ? 'zen' : app);
   function hiddenParts(app) {
-    const known = PARTS[app] || [], off = [].concat((readParts().off || {})[app] || []);
+    const known = PARTS[app] || [], saved = readParts().off || {};
+    const off = known.map((x) => x[0]).filter((id) => [].concat(saved[slot(app, id)] || []).includes(id));
     let nav = {};
     if (app === 'study') try { nav = JSON.parse(localStorage.getItem('v8_nav_prefs')).off || {}; } catch (_) {}
     return known.filter(([id, , css]) => (css ? off.includes(id) : nav[id])).map((x) => x[0]);
@@ -203,16 +197,17 @@
     const part = (PARTS[app] || []).find((x) => x[0] === id);
     if (!part) return false;
     if (!part[2]) return window.Study.setup.section(id, !hide);
-    const v = readParts(), off = { ...v.off, [app]: [].concat((v.off || {})[app] || []).filter((x) => x !== id).concat(hide ? id : []) };
+    const v = readParts(), at = slot(app, id), off = { ...v.off, [at]: [].concat((v.off || {})[at] || []).filter((x) => x !== id).concat(hide ? id : []) };
     try { localStorage.setItem(PARTS_KEY, JSON.stringify({ ...v, v: 1, off })); } catch (_) { return false; }
     drawParts();
+    window.DailyProgress?.refresh();
     return true;
   }
   function drawParts() {
     const off = hiddenParts(currentId), css = (PARTS[currentId] || []).filter((x) => x[2] && off.includes(x[0])).map((x) => x[2]);
     let el = document.getElementById('hub-parts-css');
     if (!el) { if (!css.length) return; el = document.createElement('style'); el.id = 'hub-parts-css'; document.head.appendChild(el); }
-    el.textContent = css.length ? css.join(',') + '{display:none!important}' : '';
+    el.textContent = css.length ? css.map((x) => `:is(${x},#hub-parts#hub-parts#hub-parts)`).join(',') + '{display:none!important}' : ''; // The unused ids outrank a page's own !important.
   }
   drawParts();
   window.addEventListener('storage', (e) => { if (e.key === PARTS_KEY || e.key === null) drawParts(); });
@@ -641,7 +636,6 @@
      The study app sets its own in appsmenu.css, for light and dark. */
   .hn-for-hub{--hn-bg:radial-gradient(90% 70% at 12% 0,rgba(79,142,247,.2),transparent 70%),radial-gradient(70% 60% at 95% 100%,rgba(74,222,128,.1),transparent 70%),#080b14;--hn-ink:#e8eef8;--hn-soft:#b9c5da;--hn-line:rgba(143,180,255,.24);--hn-go:#8fb4ff;--hn-goink:#060810;--hn-font:'Space Grotesk',system-ui,sans-serif;--hn-title:600 18px/1.4 'Space Grotesk',system-ui,sans-serif;--hn-r:20px;--hn-ir:12px;}
   .hn-for-proc{--hn-bg:radial-gradient(80% 60% at 100% 0,rgba(168,85,247,.24),transparent 70%),radial-gradient(70% 60% at 0 100%,rgba(0,229,255,.14),transparent 70%),#08081a;--hn-ink:#eef0ff;--hn-soft:#b4bfe6;--hn-line:rgba(100,200,255,.3);--hn-go:#00e5ff;--hn-goink:#06060f;--hn-font:'JetBrains Mono',ui-monospace,monospace;--hn-title:800 16px/1.4 'Orbitron',sans-serif;--hn-r:10px;--hn-ir:6px;}
-  .hn-for-zen{--hn-bg:linear-gradient(160deg,rgba(193,160,251,.1),transparent 50%),#19181f;--hn-ink:#e8e5df;--hn-soft:#bdb9b0;--hn-line:#393547;--hn-go:#c1a0fb;--hn-goink:#0f110f;--hn-font:'DM Sans',system-ui,sans-serif;--hn-title:400 23px/1.2 'Instrument Serif',Georgia,serif;--hn-r:16px;--hn-ir:10px;}
   .hn-for-rituals{--hn-bg:linear-gradient(160deg,rgba(227,167,154,.13),transparent 50%),#170f13;--hn-ink:#f3ebe5;--hn-soft:#c2b3ad;--hn-line:rgba(243,228,220,.2);--hn-go:#e3a79a;--hn-goink:#1b1013;--hn-font:'Manrope',system-ui,sans-serif;--hn-title:italic 500 26px/1.15 'Cormorant Garamond',Georgia,serif;--hn-r:22px;--hn-ir:14px;}
   .hn-for-shopping{--hn-bg:linear-gradient(160deg,rgba(242,184,75,.08),transparent 45%),#12151d;--hn-ink:#e7e9ee;--hn-soft:#a9b1c2;--hn-line:#303748;--hn-go:#f2b84b;--hn-goink:#17120a;--hn-font:'DM Sans',system-ui,sans-serif;--hn-title:700 18px/1.3 'DM Sans',system-ui,sans-serif;--hn-r:16px;--hn-ir:10px;}
   .hn-own :is(#hn-sw-popup,#hn-search-box,.tsync-card,.tpush-card){background:var(--hn-bg);border:1px solid var(--hn-line);border-radius:var(--hn-r);color:var(--hn-ink);font-family:var(--hn-font);backdrop-filter:none;-webkit-backdrop-filter:none;}
@@ -689,33 +683,53 @@
   @media(max-width:560px){.hn-choose{width:44px;margin-left:4px;padding:0;}.hn-choose span{display:none;}}
   .hn-choose:hover{background:rgba(255,255,255,.1);color:#fff;}
   .hn-chooser{
-    box-sizing:border-box;width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);margin:auto;padding:24px;overflow:auto;
-    border:1px solid rgba(255,255,255,.14);border-radius:22px;background:#10131d;color:#f2f5fa;
-    font-family:'Space Grotesk','Inter',system-ui,sans-serif;
+    box-sizing:border-box;width:min(480px,calc(100vw - 20px));max-height:calc(100dvh - 24px);margin:auto;padding:24px;overflow:auto;
+    border:1px solid var(--rv-line,rgba(255,255,255,.09));border-radius:28px;background:#15181d;color:var(--rv-ink,#f1eeea);
+    font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
   }
   .hn-chooser::backdrop{background:rgba(4,6,12,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);}
-  .hn-chooser h2{outline:none;margin:0 0 6px;font-size:21px;font-weight:600;line-height:1.25;color:inherit;}
-  .hn-chooser p{margin:0;font-size:14px;line-height:1.5;color:#b4bdcd;}
+  .hn-choose{position:relative;}
+  html:has(.tsync-hubdot[data-s=error]) .hn-choose::after{content:'';position:absolute;top:3px;right:3px;width:9px;height:9px;border-radius:50%;background:#ff6b8a;}
+  .hn-chooser h2{outline:none;margin:0 0 8px;font:500 28px/1.12 var(--rv-serif,Georgia,serif);letter-spacing:-.02em;color:inherit;}
+  .hn-chooser p{margin:0;font-size:14px;line-height:1.5;color:var(--rv-ink-2,#b9b6b8);}
   .hn-choices{display:grid;gap:8px;margin:18px 0 14px;}
   .hn-choices button{
-    display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:9px 14px;border-radius:14px;cursor:pointer;text-align:left;
-    border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);color:inherit;font:inherit;
+    display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:10px 14px;border-radius:20px;cursor:pointer;text-align:left;
+    border:1px solid transparent;background:rgba(255,255,255,.045);color:inherit;font:inherit;
   }
   .hn-choices button:hover{background:rgba(255,255,255,.07);}
   .hn-choices button>span{flex:1;min-width:0;}
   .hn-choices b{display:block;font-size:15px;font-weight:600;}
-  .hn-choices small{display:block;font-size:12.5px;line-height:1.4;color:#b4bdcd;}
+  .hn-choices small{display:block;font-size:13px;line-height:1.4;color:var(--rv-ink-2,#b9b6b8);}
   .hn-glyph.hn-mark{padding:0;border-radius:0;box-shadow:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024'%3E%3Cdefs%3E%3ClinearGradient id='a' gradientUnits='userSpaceOnUse' x1='34.000092884984795' y1='-159.9696552432068' x2='477.7051780322962' y2='-556.4848089993576'%3E%3Cstop offset='0' stop-color='%23ff3d6e'/%3E%3Cstop offset='0.5' stop-color='%23ff6a45'/%3E%3Cstop offset='1' stop-color='%23ffb04d'/%3E%3C/linearGradient%3E%3ClinearGradient id='h' gradientUnits='userSpaceOnUse' x1='-211.19934100317482' y1='-325.3399200303726' x2='49.6' y2='161.20000000000002'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='1' stop-color='%23e9e2d6'/%3E%3C/linearGradient%3E%3ClinearGradient id='s' gradientUnits='userSpaceOnUse' x1='34.000092884984795' y1='-159.9696552432068' x2='184.8598218350707' y2='-294.78480752029805'%3E%3Cstop offset='0' stop-color='%233a0d10' stop-opacity='0.75'/%3E%3Cstop offset='1' stop-color='%233a0d10' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='translate(512 512) scale(1.2271) translate(-133.3 216.2)'%3E%3Cpath d='M34 -160C226.2 -272.6 408.7 -426.6 477.7 -556.5' fill='none' stroke='url(%23a)' stroke-width='126' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M34 -160C226.2 -272.6 408.7 -426.6 477.7 -556.5' fill='none' stroke='url(%23s)' stroke-width='126' stroke-linecap='butt' stroke-linejoin='round'/%3E%3Cpath d='M-211.2 -325.3C-95.8 -292.3 -3.4 -226.9 102.8 -69.3A124 124 0 1 1 -56.3 -110.5C-27.4 -125.2 1.6 -141.1 30.4 -157.9' fill='none' stroke='url(%23h)' stroke-width='126' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;}
   .hn-choices .hn-glyph{width:38px;height:38px;padding:8px;border-radius:11px;}
   .hn-choices i{flex:none;width:22px;height:22px;box-sizing:border-box;border:2px solid rgba(255,255,255,.4);border-radius:7px;}
   .hn-choices [aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 13%,transparent);}
   .hn-choices [aria-pressed=true] i{border-color:var(--c);background:var(--c) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 8.5 3 3 6-7'/%3E%3C/svg%3E") center/16px no-repeat;}
-  .hn-c-do{position:sticky;bottom:-24px;display:flex;gap:8px;justify-content:flex-end;margin:14px -24px -24px;padding:12px 24px 24px;background:#10131d;}
-  .hn-c-do button{min-height:44px;padding:0 18px;border:1px solid rgba(255,255,255,.16);border-radius:12px;background:none;color:inherit;font:600 14.5px/1 'Space Grotesk','Inter',system-ui,sans-serif;cursor:pointer;}
-  .hn-c-do [data-sample]{margin-right:auto;padding:0 12px;border-color:transparent;color:#a9c5ff;}
+  .hn-c-do{position:sticky;bottom:-24px;display:flex;gap:8px;justify-content:flex-end;margin:14px -24px -24px;padding:12px 24px 24px;background:#15181d;}
+  .hn-c-do button{min-height:48px;padding:0 22px;border:0;border-radius:99px;background:none;color:inherit;font:600 14px/1 system-ui,-apple-system,sans-serif;cursor:pointer;}
+  .hn-c-do [data-sample]{margin-right:auto;padding:0 12px;color:var(--rv-ink-2,#b9b6b8);}
   @media(max-width:460px){.hn-c-do{flex-wrap:wrap;}.hn-c-do button{flex:1;}.hn-c-do [data-sample]{flex:1 0 100%;order:1;margin:0;}}
-  .hn-c-do [data-go]{background:#e8edf5;border-color:#e8edf5;color:#10131d;}
-  .hn-c-do [data-go]:disabled{background:#2a3040;border-color:#2a3040;color:#aab3c4;cursor:default;}
+  .hn-c-do [data-go]{background:var(--rv,#e2e8f0);color:var(--rv-on,#0b0f18);}
+  .hn-c-do [data-go]:disabled{background:rgba(255,255,255,.09);color:var(--rv-ink-2,#b9b6b8);cursor:default;}
+  /* Search has the Menu's look on every page. */
+
+  body #hn-search-overlay#hn-search-overlay{background:rgba(6,8,12,.7);font-family:var(--rv-sans,system-ui);}
+  body #hn-search-box#hn-search-box{border:0;border-radius:30px;background:#14161a;box-shadow:0 30px 80px rgba(0,0,0,.5);}
+  html[data-mode=light] body #hn-search-box#hn-search-box{background:#fff;}
+  body #hn-s-input#hn-s-input{font-family:var(--rv-sans,system-ui);font-size:18px;}
+  body #hn-s-inputrow#hn-s-inputrow svg{color:var(--rv,#e2e8f0);}
+  body #hn-search-box .hn-result{border-radius:18px;}
+  @media(min-width:700px){body #hn-search-box#hn-search-box{width:min(860px,calc(100vw - 72px));max-width:none;border-radius:36px;padding:10px;} body #hn-search-box .hn-result{min-height:60px;font-size:17px;}}
+  @media(min-width:700px){
+    .hn-chooser{width:min(860px,calc(100vw - 72px));padding:36px;border-radius:36px;}
+    .hn-chooser h2{font-size:42px;} .hn-chooser p{font-size:16px;}
+    .hn-choices{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:26px 0 20px;}
+    .hn-choices button{min-height:124px;padding:20px;gap:18px;border-radius:26px;align-items:center;}
+    .hn-choices b{font-size:19px;margin-bottom:3px;} .hn-choices small{font-size:15px;}
+    .hn-choices .hn-glyph{width:54px;height:54px;padding:12px;border-radius:17px;} .hn-choices i{width:26px;height:26px;border-radius:9px;}
+    .hn-c-do{bottom:-36px;margin:18px -36px -36px;padding:14px 36px 32px;}
+  }
   .hn-install{
     box-sizing:border-box;width:min(400px,calc(100vw - 24px));margin:auto auto calc(16px + env(safe-area-inset-bottom,0px));padding:22px;
     border:1px solid var(--line,rgba(255,255,255,.16));border-radius:22px;background:var(--panel,#10131d);color:var(--ink,#f2f5fa);
@@ -892,7 +906,7 @@
   // Ravel's own mark, a ball of thread with one end loose. It is drawn with its tile on a 1024 grid.
   const MARK = '<style>.rv-l{stroke:url(#rv-h)}@media(prefers-color-scheme:light){.rv-l{stroke:#1b1e29}}</style><defs><linearGradient id="rv-a" gradientUnits="userSpaceOnUse" x1="34.76940023097559" y1="-164.10555736601745" x2="461.889216033338" y2="-534.0488350961111"><stop offset="0" stop-color="#ff3d6e"/><stop offset="0.5" stop-color="#ff6a45"/><stop offset="1" stop-color="#ffb04d"/></linearGradient><linearGradient id="rv-h" gradientUnits="userSpaceOnUse" x1="-193.88319071295467" y1="-311.5766916442556" x2="51.2" y2="166.4"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e9e2d6"/></linearGradient><linearGradient id="rv-s" gradientUnits="userSpaceOnUse" x1="34.76940023097559" y1="-164.10555736601745" x2="179.9901376037788" y2="-289.8862717942493"><stop offset="0" stop-color="#3a0d10" stop-opacity="0.5"/><stop offset="1" stop-color="#3a0d10" stop-opacity="0"/></linearGradient></defs><g transform="translate(512 512) scale(1.2535) translate(-134.0 203.0)"><path d="M34.8 -164.1C222.8 -271.2 393.3 -405 461.9 -534" fill="none" stroke="url(#rv-a)" stroke-width="150" stroke-linecap="round" stroke-linejoin="round"/><path d="M34.8 -164.1C222.8 -271.2 393.3 -405 461.9 -534" fill="none" stroke="url(#rv-s)" stroke-width="150" stroke-linecap="butt" stroke-linejoin="round"/><path d="M-193.9 -311.6C-78.5 -278.5 -0.1 -229.1 106.1 -71.6A128 128 0 1 1 -58.1 -114C-28.2 -129.3 1.7 -145.3 31.1 -162" fill="none" class="rv-l" stroke-width="150" stroke-linecap="round" stroke-linejoin="round"/></g>';
   // Ask Ravel draws the same logos inside its own shadow root.
-  // The symbol a ritual's name suggests. Every symbol is one Care offers.
+  // The symbol a ritual's name suggests. Every symbol is one Daily offers.
   var RITUAL_ICONS = [
     ['☀️', /sunscreen|sun ?block|\bspf/], ['🪥', /brush/], ['🦷', /floss|teeth|tooth|dentist|mouth ?wash|retainer/], ['🪒', /shav|beard|trim|razor/], ['💅', /nail/],
     ['🧖', /mask|scrub|facial|steam/], ['💆', /hair|scalp|massage|\boil|shampoo|conditioner/], ['🧼', /face ?wash|cleans|soap|hand ?wash|wash (my )?(face|hands)/], ['🚿', /bath|shower/],
@@ -1290,8 +1304,8 @@
 
     if (!pool.length) {
       sResults.innerHTML = `<div class="hn-s-empty">
-        <strong>Index is building</strong>
-        Visit each app once and the index populates automatically.
+        <strong>Search isn’t ready yet</strong>
+        Open each app once and it fills itself in.
       </div>`;
       return;
     }
@@ -1306,7 +1320,7 @@
     const filtered = pool.filter((s) => s.label.toLowerCase().includes(q) || s.app.short.toLowerCase().includes(q));
 
     if (!filtered.length) {
-      sResults.innerHTML = `<div class="hn-s-empty">No results for <strong style="color:rgba(255,255,255,.6)">"${q}"</strong></div>`;
+      sResults.innerHTML = `<div class="hn-s-empty">Nothing found for <strong style="color:rgba(255,255,255,.6)">"${q}"</strong></div>`;
       return;
     }
 
@@ -1351,7 +1365,11 @@
 
   let searchOpener;
   function openSearch() {
-    if (!overlay.classList.contains('hn-open')) searchOpener = document.activeElement;
+    if (!overlay.classList.contains('hn-open')) {
+      // The bar keeps its buttons inside itself, so the button is one level down.
+      searchOpener = document.activeElement;
+      while (searchOpener?.shadowRoot?.activeElement) searchOpener = searchOpener.shadowRoot.activeElement;
+    }
     allSections = loadAllIndices();
     focusIdx = -1;
     drillApp = null;
@@ -1686,10 +1704,11 @@ return btn;
     const choose = document.createElement('button');
     choose.type = 'button';
     choose.className = 'hn-choose';
-    choose.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Choose apps</span>';
-    choose.setAttribute('aria-label', 'Choose apps');
-    choose.title = 'Choose apps';
-    choose.addEventListener('click', () => chooseApps(false));
+    choose.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Menu</span>';
+    choose.setAttribute('aria-label', 'Menu');
+    choose.title = 'Menu';
+    choose.setAttribute('aria-haspopup', 'dialog');
+    choose.addEventListener('click', () => window.RavelTop && window.RavelTop.menu());
     searchWrapper.appendChild(choose);
     // A new person sees the demo of the apps first, then picks.
     if (readHidden().ask) {
@@ -1698,10 +1717,19 @@ return btn;
     }
   }
 
+  // The shared menu in ravel-bar.js asks for these.
+  window.hubMenuKit = {
+    apps: () => { const on = visibleApps().map((a) => a.id); return APPS.filter((a) => a.id !== 'hub').map((a) => ({ id: a.id, name: a.label, color: a.color, icon: GLYPH[a.id], on: on.includes(a.id) })); },
+    setApp: (id, on) => {
+      const off = APPS.filter((a) => a.id !== 'hub' && (a.id === id ? !on : !visibleApps().some((x) => x.id === a.id))).map((a) => a.id);
+      if (off.length < APPS.length - 1) saveHidden(off);
+    },
+    choose: () => chooseApps(false), shown: () => visibleApps().filter((a) => a.id !== 'hub').length, install: () => install(), canInstall: () => !!installWay() };
+
   // Asks a new person which apps they want. With one app chosen, it opens at once.
   const ABOUT = {
     study: 'What to study now, classes you can miss, marks you need to pass', proc: 'Earn your shows and games by studying first',
-    zen: 'Keep a habit going with one tap a day', rituals: 'Your small daily routines, so none slip', shopping: 'What you can still spend today, bills included',
+    rituals: 'One habit, sleep and your small routines', shopping: 'What you can still spend today, bills included',
   };
   function chooseApps(first) {
     if (document.querySelector('.hn-chooser')) return;
@@ -1710,9 +1738,9 @@ return btn;
     box.className = 'hn-chooser';
     box.setAttribute('aria-labelledby', 'hn-choose-title');
     box.innerHTML = `<h2 id="hn-choose-title" tabindex="-1" autofocus>${first ? 'Which apps do you want?' : 'Choose your apps'}</h2>
-      <p>${first ? 'Pick what you will use. With one app, it opens by itself from now on.' : 'Hidden apps keep their data. With one app, it opens by itself.'}</p>
+      <p>${first ? 'Pick what you’ll use. Pick just one and it opens by itself from now on.' : 'Hidden apps keep their data. With one app, it opens by itself.'}</p>
       <div class="hn-choices">${all.map((a) => `<button type="button" data-app="${a.id}" aria-pressed="${picked.has(a.id)}" style="--c:${a.color}">${glyph(a)}<span><b>${a.label}</b><small>${ABOUT[a.id]}</small></span><i aria-hidden="true"></i></button>`).join('')}</div>
-      <p class="hn-c-note">You can unhide the others any time from the Apps button.</p>
+      <p class="hn-c-note">Get the others back any time from the Menu.</p>
       <div class="hn-c-do">${first && window.hubDemos && window.hubDemos.trial ? '<button type="button" data-sample>Try sample data</button>' : ''}<button type="button" data-all>${first ? 'Keep all' : 'Cancel'}</button><button type="button" data-go></button></div>`;
     const go = box.querySelector('[data-go]');
     const paint = () => {
@@ -1776,14 +1804,6 @@ return btn;
     if (currentId === 'rituals') {
       // Rituals has its own Switch app / Search buttons under its name
       // (they call window.hubNavSwitch / hubNavSearch), so no floating pills.
-      root.style.display = 'none';
-      document.body.appendChild(root);
-      return;
-    }
-
-    if (currentId === 'zen') {
-      // Zen Garden has its own round buttons beside the name in its template,
-      // using window.hubNavSwitch / window.hubNavSearch exposed above.
       root.style.display = 'none';
       document.body.appendChild(root);
       return;

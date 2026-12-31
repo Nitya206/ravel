@@ -31,10 +31,10 @@
     location.replace('app.html' + location.search + location.hash);
     return;
   }
-  var KEY = 'hub_apps_v1', CARD = { study: 'study', proc: 'proc', zen: 'zen', rituals: 'care', shopping: 'shop' };
-  var FILE = { study: 'Study-Schedule-Pro.html', proc: 'Procrastination-Hub.html', zen: 'zen-garden-tracker.html', rituals: 'rituals-tracker.html', shopping: 'Shopping-List.html' };
+  var KEY = 'hub_apps_v1', CARD = { study: 'study', proc: 'proc', rituals: 'care', shopping: 'shop' };
+  var FILE = { study: 'Study-Schedule-Pro.html', proc: 'Procrastination-Hub.html', rituals: 'rituals-tracker.html', shopping: 'Shopping-List.html' };
   function hidden() {
-    try { var v = JSON.parse(localStorage.getItem(KEY)); return Object.keys(CARD).filter(function (id) { return v.hidden.indexOf(id) >= 0; }); } catch (_) { return []; }
+    try { var v = JSON.parse(localStorage.getItem(KEY)); return Object.keys(CARD).filter(function (id) { return v.hidden.indexOf(id) >= 0 && (id !== 'rituals' || v.hidden.indexOf('zen') >= 0); }); } catch (_) { return []; }
   }
   try {
     if (localStorage.getItem(KEY) === null) {
@@ -54,7 +54,7 @@
   addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.hubInstall = e; dispatchEvent(new Event('hub-install')); });
   window.hubHideCards = function () {
     var off = hidden();
-    style.textContent = off.length < 5 ? off.map(function (id) { return '.card-wrap:has(>.card-' + CARD[id] + '){display:none!important}'; }).join('') : '';
+    style.textContent = off.length < 4 ? off.map(function (id) { return '.card-wrap:has(>.card-' + CARD[id] + '){display:none!important}'; }).join('') : '';
   };
   window.hubHideCards();
   // Sign up shows until this device is signed in. sync-engine.js keeps it current.
@@ -131,15 +131,16 @@ if ('serviceWorker' in navigator) {
      Must load before any app script so localStorage writes are captured
      from the very first one. Remove these two lines to disable sync
      entirely; the app then behaves exactly as it did before. -->
-<script src="hub-demos.js?v=20260926a"></script>
-<script src="sync-config.js?v=20260926a"></script>
-<script src="sync-engine.js?v=20260926a"></script>
-<script src="class-day.js?v=20260926a"></script>
-<script src="agent-core.js?v=20260926a" defer></script>
-<script src="agent.js?v=20260926a" defer></script>
-<script src="push-client.js?v=20260926a"></script>
-<script src="zen-rules.js?v=20261225a"></script>
-<script src="budget-core.js?v=20261231a"></script>
+<script src="hub-demos.js?v=20261231c"></script>
+<script src="sync-config.js?v=20261231c"></script>
+<script src="sync-engine.js?v=20261231c"></script>
+<script src="class-day.js?v=20261231c"></script>
+<script src="agent-core.js?v=20261231c" defer></script>
+<script src="agent.js?v=20261231c" defer></script>
+<script src="push-client.js?v=20261231c"></script>
+<script src="zen-rules.js?v=20261231c"></script>
+<script src="budget-core.js?v=20261231b"></script>
+<script src="night-cards.js?v=20261231a"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet" media="print" onload="this.onload=null;this.media='all'">
@@ -250,6 +251,7 @@ button,[role=button],.card { cursor:pointer; }
 
 /* Quick log from the Money card */
 .g-add {
+  pointer-events:auto;cursor:pointer;touch-action:manipulation;
   margin-left:auto;flex-shrink:0;width:30px;height:30px;border-radius:50%;
   border:1px solid rgba(var(--cr),.45);background:rgba(var(--cr),.1);color:var(--cc);
   font-size:17px;line-height:1;display:grid;place-items:center;
@@ -750,6 +752,85 @@ button,[role=button],.card { cursor:pointer; }
 @media(max-width:374px){ .brand h1 { white-space:normal;font-size:14px;letter-spacing:.08em; } }
 @media(max-width:374px){ .hub-out .brand h1 { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%); } }
 
+/* The quiet home: the next thing, a short list and one row of apps, on one screen. The Menu brings the full cards back. */
+#hub-hero, #hub-day { display:none; }
+.hub-footer[hidden], #hub-privacy { display:none; }
+.hub-out #hub-privacy { display:block;align-self:center;justify-self:center;padding:6px 14px;font-size:12px;color:var(--muted);text-decoration:none; }
+#hub-hero.said, .hub-small #hub-hero { display:grid; }
+#hub-hero { --cc:var(--care);position:relative;align-content:center;gap:9px;min-width:0;color:var(--text);text-decoration:none;touch-action:pan-y; }
+#hub-hero[data-k=study]{--cc:var(--study)} #hub-hero[data-k=care]{--cc:var(--care)} #hub-hero[data-k=shop]{--cc:var(--shop)} #hub-hero[data-k=none]{--cc:#b9b4f5}
+#hub-hero svg { display:block;width:min(100%,430px);height:auto;margin-bottom:12px;fill:none;stroke-width:7;stroke-linecap:round;overflow:visible; }
+#hub-hero .knot { stroke:url(#knot-ink);opacity:.8; } #hub-hero .pull, #hub-hero circle { stroke:var(--cc); } #hub-hero circle { fill:#0c0f13; }
+#hub-hero h2 { margin:0;font:500 clamp(31px,9.4vw,40px)/1.08 ui-serif,"New York","Iowan Old Style",Palatino,serif;letter-spacing:-.022em;text-wrap:balance;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;padding-bottom:3px; }
+#hub-hero h2 a { color:inherit;text-decoration:none; } #hub-hero h2 a::after { content:'';position:absolute;inset:0; }
+#hub-hero p { margin:0;font-size:16px;line-height:1.4;color:var(--muted2); }
+#hub-hero .go { justify-self:start;min-height:46px;margin-top:6px;padding:0 24px;border:0;border-radius:99px;background:var(--cc);color:#0b0f14;font:600 16px/1 inherit;font-family:inherit;cursor:pointer; }
+#hub-hero .shut { position:absolute;right:-10px;top:-4px;width:44px;height:44px;border:0;background:none;color:var(--muted2);font-size:16px;cursor:pointer; }
+.d-row { display:grid;grid-template-columns:9px minmax(0,1fr) auto;gap:14px;align-items:center;min-height:48px;color:var(--text);text-decoration:none;border-top:1px solid rgba(255,255,255,.09); }
+.d-row i { width:9px;height:9px;border-radius:50%;background:var(--cc); }
+.d-row b { font-size:16.5px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+.d-row span { font-size:14px;color:var(--muted2); }
+.d-study{--cc:var(--study)} .d-care{--cc:var(--care)} .d-shop{--cc:var(--shop)}
+:is(.d-row,#hub-privacy,#hub-hero a,#hub-hero button):focus-visible { outline:2px solid currentColor;outline-offset:2px;border-radius:10px; }
+.hub-small { background:#0c0f13; }
+.hub-small :is(#bg-canvas,.aurora,.grid-bg,.c-now,.c-bar,.c-stats,.card-clip,.c-main span) { display:none; }
+.hub-small::before { content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(90% 46% at 50% 0,color-mix(in srgb,var(--glow,#45d09e) 25%,transparent),transparent); }
+.hub-small:has(#hub-hero[data-k=care]){--glow:var(--care)} .hub-small:has(#hub-hero[data-k=shop]){--glow:var(--shop)} .hub-small:has(#hub-hero[data-k=none]){--glow:#b9b4f5}
+.hub-small .page { gap:12px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px)) !important;min-height:100dvh;box-sizing:border-box; }
+.hub-small #hub-hero { flex:1 0 auto; }
+.hub-small .brand-meta { font-family:inherit; }
+.hub-small #hub-day:not([hidden]) { display:grid; }
+.hub-small .bento { display:flex;gap:4px;flex:none; }
+.hub-small .bento .card-wrap:nth-child(n) { flex:1 1 0; }
+.hub-small .card, .hub-small .card:hover { padding:6px 0;border:0;border-radius:16px;background:none;box-shadow:none; }
+.hub-small .card::before, .hub-small .card::after { display:none; }
+.hub-small .c-inner { --ic:46px;display:grid;justify-items:center;gap:0;min-height:0; }
+.hub-small .c-head { display:contents; }
+.hub-small .c-icon { order:0; }
+.hub-small .c-title, .hub-small .card-study .c-title { order:1;position:static;height:auto;margin-top:7px;font-size:13px;font-weight:600;letter-spacing:0; }
+.hub-small .c-main { order:2;margin:1px 0 0;text-align:center; }
+.hub-small .c-main b { font-size:12.5px;font-weight:500;color:var(--muted2);letter-spacing:0; }
+.hub-small .card .c-badge { display:none; }
+.hub-small .c-head .g-add { position:absolute;left:calc(50% + 10px);top:-9px;width:26px;height:26px;margin:0;font-size:15px;background:#0c0f13; }
+.hub-small .c-head .g-add::after { content:'';position:absolute;inset:-9px; }
+@media(max-width:999px){
+  .hub-small .page { max-width:620px; }
+  .hub-small [data-ravel-brief] { order:1; } .hub-small #hub-privacy { order:2; }
+}
+@media(max-width:999px) and (max-height:760px){ .hub-small .d-row:nth-child(n+4) { display:none; } .hub-small #hub-hero svg { width:min(64%,300px);margin-bottom:4px; } .hub-small .page { gap:9px; } .d-row { min-height:44px; } }
+@media(max-width:999px) and (max-height:700px){ .hub-small #hub-hero.said ~ #hub-day .d-row:nth-child(n+3) { display:none; } }
+@media(min-width:701px){
+  #hub-hero h2 { font-size:46px; }
+  .hub-small #hub-hero { gap:14px; } .hub-small #hub-hero svg { width:100%;margin-bottom:clamp(8px,2.4vh,30px); }
+  .hub-small #hub-hero p { font-size:clamp(17px,2.2vh,22px); } .hub-small #hub-hero .go { min-height:54px;padding:0 30px;font-size:18px; }
+  .hub-small #hub-day:not([hidden]) { display:flex;flex-direction:column;justify-content:center;box-sizing:border-box;padding:6px clamp(20px,2.4vw,34px);border-radius:28px;background:rgba(255,255,255,.045); }
+  .hub-small .d-row { flex:1 1 0;min-height:56px;max-height:170px;gap:20px;grid-template-columns:12px minmax(0,1fr) auto; } .hub-small .d-row:first-child { border-top:0; }
+  .hub-small .d-row i { width:12px;height:12px; } .hub-small .d-row b { font-size:clamp(19px,2.6vh,25px); } .hub-small .d-row span { font-size:clamp(15px,1.9vh,18px); }
+}
+@media(min-width:701px) and (max-width:999px){
+  .hub-small .page { max-width:none;gap:20px;padding-inline:36px; }
+  .hub-small #hub-hero { flex:1.25 0 auto; } .hub-small #hub-hero h2 { font-size:clamp(46px,min(10vw,8vh),88px); }
+  .hub-small #hub-day:not([hidden]) { flex:1 1 auto;max-height:480px; }
+  .hub-small .c-inner { --ic:clamp(56px,6.4vh,76px); } .hub-small .c-title, .hub-small .card-study .c-title { font-size:17px; } .hub-small .c-main b { font-size:16px; }
+  .hub-small .c-head .g-add { left:calc(50% + 20px);width:32px;height:32px; }
+}
+@media(min-width:1000px){
+  .hub-small .page { display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto auto auto;column-gap:clamp(28px,4vw,64px);row-gap:clamp(10px,2vh,20px);max-width:1320px; }
+  .hub-small .page > * { grid-column:1/-1; }
+  .hub-small .page > #hub-hero { grid-column:1;grid-row:4; } .hub-small .page > #hub-day { grid-column:2;grid-row:4/6; }
+  .hub-small .page > #hub-hero:has(+ #hub-day[hidden]) { grid-column:1/-1; }
+  .hub-small .page > [data-ravel-brief] { grid-column:1;grid-row:5; } .hub-small .page > .bento { grid-row:6;gap:14px; } .hub-small .page > #hub-privacy { grid-row:7; }
+  .hub-small #hub-hero svg { max-width:calc(36vh * 360 / 104); } .hub-small #hub-hero h2 { font-size:clamp(42px,min(6vw,9.4vh),92px); }
+  .hub-small .card, .hub-small .card:hover { padding:clamp(12px,2.2vh,22px) 18px;border-radius:22px;background:rgba(255,255,255,.045); } .hub-small .card:hover { background:rgba(255,255,255,.08); }
+  .hub-small .c-inner { --ic:clamp(46px,6.6vh,62px);grid-template-columns:auto minmax(0,1fr);column-gap:14px;justify-items:start;align-items:center; }
+  .hub-small .c-icon { grid-row:1/3; } .hub-small .c-title, .hub-small .card-study .c-title { grid-column:2;margin:0;align-self:end;font-size:16px; }
+  .hub-small .c-main { grid-column:2;align-self:start;margin:2px 0 0;text-align:left; } .hub-small .c-main b { font-size:16px; }
+  .hub-small .c-head .g-add { left:auto;right:-8px;top:-6px;width:30px;height:30px; }
+}
+@media(min-width:1700px) and (min-height:900px){ .hub-small .page { min-height:calc(100dvh / 1.2); } }
+@media(min-width:2300px) and (min-height:1200px){ .hub-small .page { min-height:calc(100dvh / 1.5); } }
+@media(min-width:1000px) and (max-height:760px){ .hub-small #hub-hero { gap:9px; } .hub-small #hub-hero .go { min-height:46px; } .hub-small #hub-hero svg { max-width:calc(20vh * 360 / 104);margin-bottom:4px; } .hub-small #hub-hero h2 { font-size:clamp(38px,min(5vw,8vh),60px); } }
+
 /* Touch devices use a simple press in place of the 3D tilt */
 @media(hover:none),(pointer:coarse){
   /* Disable 3D tilt — use simple press feedback instead */
@@ -759,6 +840,107 @@ button,[role=button],.card { cursor:pointer; }
   .card::after{opacity:0 !important;}
   .card-wrap{perspective:none !important;}
 }
+</style>
+<link rel="stylesheet" href="ravel-look.css?v=20261231a">
+<script>addEventListener('pagereveal',e=>{const v=e.viewTransition;if(v)for(const p of[v.ready,v.finished])p.catch(()=>{})})</script>
+<style id="home-look">
+/* The shared bar names the app, so the header keeps only Sign up. */
+.top .brand, .top #hub-search-slot, #bg-canvas, .aurora, .grid-bg { display:none !important; }
+html:not(.hub-out) .top { display:none; }
+.hub-out .top { justify-content:flex-end; }
+.hub-out .hub-small .top { align-items:flex-start;position:relative;z-index:2;height:0;margin-bottom:-16px; }
+.hub-out #hub-signin { margin:0; }
+.hub-out #hub-hero.said .shut { top:52px; }
+@media(min-width:600px){ .hub-out .hub-small .top { margin-bottom:-24px; } }
+@media(min-width:1024px){ body:not(.hub-small) .bento .card { min-height:calc((100vh - 270px) / 2); } }
+html, body { background:var(--rv-bg); height:auto; min-height:100%; }
+body:not(.hub-small)::before { content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(75% 42% at 50% -6%,color-mix(in srgb,var(--rv) 17%,transparent),transparent 70%); }
+body, #hub-hero .go { font-family:var(--rv-sans); }
+.hub-small::before { background:radial-gradient(75% 42% at 50% -6%,color-mix(in srgb,var(--rv) 17%,transparent),transparent 70%); }
+body.hub-small::after { display:none; }
+body.hub-small { background:var(--rv-bg); }
+html:has(.hub-small) body.hub-small::before { z-index:0; }
+.page > [data-ravel-brief]:empty { display:none; }
+.bento .card-wrap:nth-child(n) { grid-column:span 3; }
+@media(max-width:1023px){ .bento .card-wrap:nth-child(n) { grid-column:span 1; } }
+.card [data-now=zen] { margin-top:0;cursor:pointer;pointer-events:auto;position:relative;z-index:2; }
+.hub-small .page { max-width:1320px;margin:0 auto;padding:20px var(--rv-pad) 16px;min-height:calc(100dvh - var(--rt-h,52px));gap:16px; }
+.hub-small #hub-hero { --cc:var(--rv);text-align:left; }
+.hub-small #hub-hero h2 { font:500 36px/1.08 var(--rv-serif);letter-spacing:-.025em; }
+.hub-small #hub-hero:not(.said) > p { order:1;font-size:14px;color:var(--rv-ink-2); }
+.hub-small #hub-hero:not(.said) > svg { order:0; } .hub-small #hub-hero:not(.said) > h2 { order:2; } .hub-small #hub-hero:not(.said) > .go { order:3; }
+.hub-small #hub-hero .go { display:inline-flex;align-items:center;min-height:48px;padding:0 28px;margin-top:10px;font:600 14px var(--rv-sans);color:var(--rv-on); }
+.d-row { border-top:0;border-bottom:1px solid var(--rv-line); } .d-row b { font-weight:500; }
+.d-zen { --cc:var(--care); }
+.hub-small .d-row b { font-size:15px; }
+.hub-small .bento { gap:8px; }
+.hub-small .card, .hub-small .card:hover { padding:12px 0;border-radius:22px;background:var(--rv-panel); }
+@media(min-width:600px){
+  .hub-small .page { padding-top:28px;gap:24px; }
+  .hub-small #hub-hero h2 { font-size:60px; }
+  .hub-small #hub-hero:not(.said) > p { font-size:17px; }
+  .hub-small #hub-day:not([hidden]) { padding:12px 28px;border-radius:28px;background:var(--rv-panel); }
+  .hub-small .d-row b { font-size:19px; } .d-row:last-child { border-bottom:0; }
+  .hub-small .card, .hub-small .card:hover { padding:22px 18px; }
+}
+@media(min-width:600px) and (max-width:999px){
+  .hub-small .page { max-width:none; }
+  .hub-small #hub-day:not([hidden]) { display:flex;flex-direction:column; }
+}
+@media(min-width:1000px){
+  .hub-small .page { max-width:1320px;padding-inline:clamp(28px,4vw,56px); }
+  .hub-small #hub-hero h2 { font-size:clamp(46px,min(5.2vw,9vh),76px); }
+  .hub-small #hub-hero > svg { max-width:min(100%,calc(30vh * 360 / 104)); }
+}
+@media(max-width:999px){
+  .hub-small .page > [data-ravel-brief] { order:1; } .hub-small .page > #hub-day { order:2; } .hub-small .page > .bento { order:3; } .hub-small .page > #hub-privacy { order:4; }
+}
+@media(min-width:1000px) and (max-height:760px){ .hub-small #hub-day .d-row.d-row { min-height:44px; } .hub-small .page { padding-bottom:0 !important; row-gap:10px; } .hub-small .bento .card.card { padding-block:17px !important; } }
+@media(max-width:599px) and (max-height:700px){ .hub-small .page { gap:9px;padding-top:10px !important; } .hub-small #hub-hero .go:is(span) { display:none; } .hub-small .d-row { min-height:44px; } .hub-small .card { padding:6px 0; } }
+@media(max-width:599px) and (max-height:760px){ .hub-small .page { gap:12px; } }
+@media(min-width:1000px){ .hub-small #hub-hero.said > svg { max-width:min(100%,calc(24vh * 360 / 104)); } }
+@media(min-width:1000px) and (min-height:861px) and (max-height:960px){ .hub-small .page { gap:18px; } }
+@media(min-width:1000px) and (max-height:860px){ .hub-small .page { gap:12px;padding-top:16px; } }
+
+/* The page and the 52px bar share one screen. Large monitors zoom the page. */
+
+body:not(.hub-small) .page { min-height:calc(100vh - var(--rt-h,52px)); box-sizing:border-box; }
+@media (min-width:1700px) and (min-height:900px) { .page, body:not(.hub-small) .page { min-height:calc((100dvh - var(--rt-h,52px)) / 1.2); } .hub-small .page { min-height:calc((100dvh - var(--rt-h,52px)) / 1.2); } body:not(.hub-small) .bento .card { min-height:0; } }
+@media (min-width:2300px) and (min-height:1200px) { .page, .hub-small .page, body:not(.hub-small) .page { min-height:calc((100dvh - var(--rt-h,52px)) / 1.5); } }
+@media (min-width:1024px) and (max-width:1699px) { body:not(.hub-small) .bento .card { min-height:calc((100vh - 326px) / 2); } }
+
+/* On a wide screen the rows start at the top of their panel. */
+
+@media (min-width:1000px) { .hub-small #hub-day:not([hidden]) { justify-content:center;align-self:center;padding-block:14px; } .hub-small #hub-day .d-row:not(.d-night) { flex:0 0 auto;min-height:84px; } }
+
+/* The install card waits under the apps, clear of Sign up. */
+
+#hub-install { padding:10px 8px 10px 20px;border:0;border-radius:22px;background:var(--rv-panel); }
+#hub-install b { font:600 15px var(--rv-sans);color:var(--rv-ink); } #hub-install p { font:400 14px/1.4 var(--rv-sans);color:var(--rv-ink-2); }
+#hub-install button { border-radius:99px;font-family:var(--rv-sans); } #hub-install [data-go] { padding:0 20px;background:var(--rv);color:var(--rv-on); }
+@media (max-width:999px) { .hub-small .page > #hub-install { order:4; } .hub-small .page > #hub-privacy { order:5; } }
+@media (min-width:1000px) { .hub-small .page > #hub-install { grid-row:7; } .hub-small .page > #hub-privacy { grid-row:8; } }
+
+/* A new person's first home. */
+
+#hub-hero .look { justify-self:start;align-self:flex-start;order:4;min-height:44px;padding:0 14px;border:0;border-radius:99px;background:none;color:var(--rv-ink-2);font:500 15px var(--rv-sans);cursor:pointer; }
+#hub-hero .look:hover { color:var(--rv-ink); } #hub-hero .look:focus-visible { outline:2px solid var(--rv);outline-offset:2px; }
+#hub-hero .go { text-decoration:none; }
+button.d-row { width:100%;border-width:0 0 1px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer; }
+.d-keep { --cc:#8fb4ff; }
+.hub-small.hub-fresh #hub-sample[data-k=new], .hub-small.hub-fresh #hub-signin { display:none; }
+.hub-small.hub-fresh .c-main { display:none; }
+/* The sample is only for someone with nothing of their own yet. */
+body:has(#hub-sample[hidden]) #hub-hero .look { display:none; }
+
+/* The sample strip takes the place of Sign up, so neither covers the other. Sign up also waits in the Menu. */
+@media (max-width:999px) { .hub-small:has(#hub-sample[data-k=sample]:not([hidden])) #hub-signin { display:none!important; } }
+.hub-small .c-title, .hub-small .card-study .c-title { font-family:var(--rv-sans);font-weight:600;letter-spacing:0; }
+@media (min-width:1000px) { .hub-small.hub-fresh .c-title.c-title { grid-row:1/3;align-self:center; } }
+#hub-signin { border:0;background:var(--rv-panel);color:var(--rv-ink);font:600 14px var(--rv-sans); } #hub-signin:hover { background:rgba(255,255,255,.1); }
+#hub-sample { padding:10px 10px 10px 20px;border:0;border-radius:22px;background:var(--rv-panel); } #hub-sample p { font:400 15px/1.4 var(--rv-sans);color:var(--rv-ink); }
+#hub-sample button { border-radius:99px;background:var(--rv);color:var(--rv-on);font-family:var(--rv-sans); } #hub-sample button:hover { background:#fff; } #hub-sample [data-again], #hub-sample [data-off] { background:none;color:var(--rv-ink-2); }
+@media (min-width:1000px) and (max-height:960px) { .hub-small.hub-fresh #hub-hero h2 { font-size:clamp(38px,min(4.2vw,7vh),60px); } .hub-small.hub-fresh #hub-hero > svg { max-width:min(100%,calc(20vh * 360 / 104)); } .hub-small.hub-fresh #hub-hero .go { margin-top:4px; } }
 </style>
 </head>
 <body>
@@ -789,6 +971,8 @@ button,[role=button],.card { cursor:pointer; }
   <div id="hub-install" hidden></div>
 
   <div data-ravel-brief></div>
+  <section id="hub-hero" aria-label="Next" data-k="none"></section>
+  <section id="hub-day" aria-label="Your day" hidden></section>
   <main class="bento">
     <!-- STUDY TRACKER -->
     <div class="card-wrap">
@@ -820,6 +1004,29 @@ button,[role=button],.card { cursor:pointer; }
         <span class="s-lbl">tasks left today</span>
     </div>
 </div>
+        </div>
+        <div class="c-launch">↗︎</div>
+      </a>
+    </div>
+
+    <!-- RITUALS TRACKER -->
+    <div class="card-wrap">
+      <a class="card card-care" href="rituals-tracker.html">
+        <div class="card-clip"><div class="wm">C</div><div class="card-shine"></div></div>
+        <div class="c-inner">
+          <div class="c-head"><div class="c-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="m8.500 12.200 2.500 2.500 4.700-5.200"/></svg></div><div class="c-main" data-g="care"><b>—</b><span></span></div><div class="c-badge">Self-care</div></div>
+          <div class="c-title">Daily</div>
+          <div class="c-now" data-now="care"></div>
+          <div class="c-now" data-now="zen"></div>
+<div class="c-bar">
+  <div class="c-fill"></div>
+  <span class="c-pct">NO RITUALS YET</span>
+</div>
+          <div class="c-stats">
+            <div class="s-item"><span class="s-val">0 / 0</span><span class="s-lbl">Kept Today</span></div>
+            <div class="s-item"><span class="s-val">0</span><span class="s-lbl">best streak</span></div>
+            <div class="s-item"><span class="s-val">—</span><span class="s-lbl">Next Up</span></div>
+          </div>
         </div>
         <div class="c-launch">↗︎</div>
       </a>
@@ -857,50 +1064,6 @@ button,[role=button],.card { cursor:pointer; }
       </a>
     </div>
 
-    <!-- ZEN GARDEN TRACKER -->
-    <div class="card-wrap">
-      <a class="card card-zen" href="zen-garden-tracker.html">
-        <div class="card-clip"><div class="wm">H</div><div class="card-shine"></div></div>
-        <div class="c-inner">
-          <div class="c-head"><div class="c-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.800 6.200C15.500 5 17 4.500 19 2c1 2 2 4.200 2 8 0 5.500-4.800 10-10 10zM3 21c0-3 1.900-5.400 5-6 2.500-.500 5-2 6-3"/></svg></div><div class="c-main" data-g="zen"><b>—</b><span></span></div><div class="c-badge">Wellness</div></div>
-          <div class="c-title">Habits</div>
-          <div class="c-now" data-now="zen"></div>
-<div class="c-bar">
-  <div class="c-fill"></div>
-  <span class="c-pct">0% SYNCHRONIZED</span>
-</div>
-          <div class="c-stats">
-            <div class="s-item"><span class="s-val">0</span><span class="s-lbl">Day Streak</span></div>
-            <div class="s-item"><span class="s-val">0</span><span class="s-lbl">best streak</span></div>
-            <div class="s-item"><span class="s-val">0</span><span class="s-lbl">total days</span></div>
-          </div>
-        </div>
-        <div class="c-launch">↗︎</div>
-      </a>
-    </div>
-
-    <!-- RITUALS TRACKER -->
-    <div class="card-wrap">
-      <a class="card card-care" href="rituals-tracker.html">
-        <div class="card-clip"><div class="wm">C</div><div class="card-shine"></div></div>
-        <div class="c-inner">
-          <div class="c-head"><div class="c-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="m8.500 12.200 2.500 2.500 4.700-5.200"/></svg></div><div class="c-main" data-g="care"><b>—</b><span></span></div><div class="c-badge">Self-care</div></div>
-          <div class="c-title">Care</div>
-          <div class="c-now" data-now="care"></div>
-<div class="c-bar">
-  <div class="c-fill"></div>
-  <span class="c-pct">NO RITUALS YET</span>
-</div>
-          <div class="c-stats">
-            <div class="s-item"><span class="s-val">0 / 0</span><span class="s-lbl">Kept Today</span></div>
-            <div class="s-item"><span class="s-val">0</span><span class="s-lbl">best streak</span></div>
-            <div class="s-item"><span class="s-val">—</span><span class="s-lbl">Next Up</span></div>
-          </div>
-        </div>
-        <div class="c-launch">↗︎</div>
-      </a>
-    </div>
-
     <!-- SHOPPING LIST -->
     <div class="card-wrap">
       <a class="card card-shop" href="Shopping-List.html">
@@ -925,9 +1088,11 @@ button,[role=button],.card { cursor:pointer; }
 
   </main>
 
-  <div class="hub-footer">
-    <a class="flbl" href="privacy.html" target="_top" style="color:inherit;margin-left:14px;padding:12px 4px">Privacy</a>
+  <!-- Holds the notification and sync buttons that the Menu presses. -->
+  <div class="hub-footer" hidden>
   </div>
+  <!-- Google sign-in needs this link in sight before someone signs in. After that it is in the Menu. -->
+  <a id="hub-privacy" href="privacy.html" target="_top">Privacy</a>
 
 </div>
 
@@ -1046,7 +1211,100 @@ setTimeout(function() {
 ══════════════════════════════════════════════════════════════ */
 
 // The rows of a card. Each row is [label, text, time].
+// The next thing leads, and up to four more follow. The full cards keep the rest.
+const dayRows = {}, dayDone = { study: [0, 0], care: [0, 0] };
+const KNOT = 'M0 0c16 0 18-44 48-44s34 80 8 88-54-40-28-66 74-14 76 20-46 56-62 30 24-66 52-50 14 58 42 58h28';
+let hubNote = null;
+// The thread is the day. What is done is pulled straight, and what is left stays a tangle.
+function dayThread(p) {
+    const x = 10 + 340 * Math.min(1, Math.max(0, p)), w = (350 - x) / 164;
+    return '<svg viewBox="0 0 360 104" aria-hidden="true"><defs><linearGradient id="knot-ink" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="164" y2="0"><stop stop-color="#45d09e"/><stop offset=".34" stop-color="#ff8f7a"/><stop offset=".67" stop-color="#35c6ef"/><stop offset="1" stop-color="#ffbe3d"/></linearGradient></defs>' + (w > .02 ? '<path class="knot" transform="translate(' + x.toFixed(1) + ' 50) scale(' + w.toFixed(3) + ' ' + Math.min(1, w * 1.3).toFixed(3) + ')" d="' + KNOT + '"/>' : '') + '<path class="pull" d="M10 50H' + x.toFixed(1) + '"/><circle cx="' + x.toFixed(1) + '" cy="50" r="8"/></svg>';
+}
+// Finished is a loose wave, so it never looks like a slider.
+const dayLoose = '<svg viewBox="0 0 360 104" aria-hidden="true"><path class="pull" d="M10 58c44-40 88-40 126-8s88 30 124 0 56-24 82-10"/><circle cx="342" cy="40" r="8"/></svg>';
+// The first things a new person can do. Each goes once it holds something.
+const STEPS = [
+    ['study', 'Add your classes', 'Study-Schedule-Pro.html#schedule', () => held('scheduleState_v4')],
+    ['care', 'Pick one small habit', 'rituals-tracker.html', () => held('rituals_v1', 'routines') || held('zen_garden_data', 'days')],
+    ['shop', 'Set your pocket money', 'Shopping-List.html', () => held('budget_v1', 'months')],
+];
+function held(key, part) {
+    const full = v => Array.isArray(v) ? v.length > 0 : v && typeof v === 'object' ? Object.values(v).some(full) : typeof v === 'number' && v > 0 || v === true;
+    try { const v = JSON.parse(localStorage.getItem(key)); return full(part ? v?.[part] : Object.values(v || {}).filter(x => x && typeof x === 'object')); } catch (_) { return false; }
+}
+function drawDay() {
+    const box = document.getElementById('hub-day'), hero = document.getElementById('hub-hero');
+    const card = k => document.querySelector('[data-now=' + k + ']').closest('.card'), shown = k => !appOff(k) && getComputedStyle(card(k).closest('.card-wrap')).display !== 'none';
+    const href = k => k === 'zen' ? 'rituals-tracker.html#progress' : card(k).getAttribute('href');
+    const take = (k, f, n = 1) => shown(k) ? (dayRows[k] || []).filter(f).slice(0, n).map(r => [k, ...r]) : [];
+    const soon = r => (r[0] === 'Now' || r[0] === 'Next') && !/^[A-Z][a-z]{2} /.test(r[2] || ''), low = take('study', r => r[0] === 'Attendance');
+    let rows = [...take('study', soon), ...take('study', r => r[0] === 'Due', 2), ...take('care', r => r[0] === 'Now'), ...take('shop', r => r[0] === 'Next bill' && /today|tomorrow/i.test(r[2] || '')), ...take('study', r => r[0] === 'Next' && !soon(r)), ...take('zen', r => r[0] === 'Today' && r[1] === 'Not marked yet')];
+    const first = !hubNote && rows[0]?.[1] !== 'Next bill' && !(rows[0]?.[1] === 'Next' && !soon(rows[0].slice(1))) ? rows.shift() : null;
+    if (!/^attendance/.test(hubNote?.key || '')) rows.splice(2, 0, ...low);
+    // The evening cards take one of the four places.
+
+    const night = window.NightCards?.count() || 0;
+    rows = rows.slice(0, night ? 3 : 4);
+    const [done, all] = ['study', 'care'].filter(shown).reduce((t, k) => [t[0] + dayDone[k][0], t[1] + dayDone[k][1]], [0, 0]);
+    const steps = !rows.length && !first && !hubNote && !all && !night ? STEPS.filter(([k, , , has]) => shown(k) && !has()) : [], out = document.documentElement.classList.contains('hub-out');
+    const fresh = steps.length > 0 && steps.length === STEPS.filter(x => shown(x[0])).length;
+    document.body.classList.toggle('hub-fresh', fresh);
+    const sig = JSON.stringify([rows, first, hubNote?.title, hubNote?.why, done, all, night, steps.map(x => x[0]), fresh, out]); if (box.dataset.sig === sig) return;
+    box.dataset.sig = sig; box.hidden = !rows.length && !night;
+    const make = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+    const when = (k, label, time) => [k === 'care' || label === 'Attendance' || label === 'Due' ? '' : label === 'Next bill' ? 'Bill' : label, time].filter(Boolean).join(' · ');
+    box.replaceChildren(...rows.map(([k, label, text, time]) => {
+        const a = make('a', '', 'd-row d-' + k); a.href = href(k); a.title = text;
+        a.append(make('i'), make('b', k === 'zen' ? 'Habit not marked yet' : text), make('span', k === 'zen' ? '' : when(k, label, time))); return a;
+    }), ...(night ? [NightCards.row(night)] : []));
+    if (steps.length) {
+        const [k, text, to] = steps[0], h = make('h2', fresh ? 'Let’s set up your day.' : 'Nothing due today.'), go = make('a', text, 'go'); hero.dataset.k = 'none'; go.href = to;
+        hero.classList.remove('said'); hero.style.transform = ''; hero.innerHTML = fresh ? dayThread(0) : dayLoose;
+        hero.append(h, make('p', fresh ? 'Start anywhere. Each takes a minute.' : 'One thing you could add'), go);
+        if (fresh && window.hubDemos?.trial) { const look = make('button', 'Look around first', 'look'); look.type = 'button'; look.onclick = () => hubDemos.trial(); hero.append(look); }
+        const list = steps.slice(1).map(([k, text, to]) => { const a = make('a', '', 'd-row d-' + k); a.href = to; a.append(make('i'), make('b', text), make('span', '')); return a; });
+        if (fresh && out) { const b = make('button', '', 'd-row d-keep'); b.type = 'button'; b.append(make('i'), make('b', 'Keep it on all your devices'), make('span', 'Sign up')); b.onclick = () => document.getElementById('hub-signin').click(); list.push(b); }
+        box.replaceChildren(...list); box.hidden = !list.length;
+        return;
+    }
+    hero.innerHTML = !hubNote && (!all || done === all) ? dayLoose : dayThread(all ? done / all : 1);
+    hero.classList.toggle('said', !!hubNote); hero.style.transform = '';
+    const h = make('h2'), count = all ? done + ' of ' + all + ' done today' : '';
+    if (hubNote) {
+        const n = hubNote, go = make('button', n.go, 'go'), shut = make('button', '✕', 'shut'); hero.dataset.k = n.app;
+        go.type = shut.type = 'button'; shut.setAttribute('aria-label', 'Close this message'); go.onclick = n.act; shut.onclick = n.close;
+        h.textContent = n.title; hero.append(h, ...(n.why ? [make('p', n.why)] : []), go, shut);
+    } else if (first) {
+        const [k, label, text, time] = first, [name, ...room] = k === 'study' && label !== 'Due' ? text.split(' · ') : [text], a = make('a', name + (label === 'Next' ? ' at ' + time : label === 'Now' && time ? ' ' + time : '')); hero.dataset.k = k; a.href = href(k); h.append(a);
+        if (k === 'zen') a.textContent = 'Mark your habit';
+        hero.append(h, make('p', [...room, label === 'Due' ? time : '', count].filter(Boolean).join(' · ')), make('span', 'Open ' + { study: 'Study', care: 'Daily', zen: 'Daily', shop: 'Money' }[k], 'go'));
+        hero.lastChild.setAttribute('aria-hidden', 'true');
+    } else { hero.dataset.k = 'none'; h.textContent = all && done < all ? 'Nothing right now.' : all ? 'All done for today.' : 'Nothing due today.'; hero.append(h, ...(count ? [make('p', count)] : [])); }
+}
+// Ask Ravel puts its one message here. A swipe closes it.
+window.hubSay = note => { hubNote = note; drawDay(); };
+(() => {
+    const hero = document.getElementById('hub-hero'); let from = null;
+    hero.addEventListener('pointerdown', e => { if (hubNote && !e.target.closest('button')) from = e.clientX; });
+    hero.addEventListener('pointermove', e => { if (from !== null) hero.style.transform = 'translateX(' + (e.clientX - from) + 'px)'; });
+    const end = e => { if (from === null) return; const far = Math.abs(e.clientX - from) > 90; from = null; hero.style.transform = ''; if (far && e.type === 'pointerup') hubNote?.close(); };
+    addEventListener('pointerup', end); addEventListener('pointercancel', end);
+})();
+// The Menu switches between the quiet home and the full cards, and this device remembers it.
+(() => {
+    const KEY = 'hub_home_v1', full = () => { try { return !!JSON.parse(localStorage.getItem(KEY)).full; } catch (_) { return false; } };
+    const draw = () => document.body.classList.toggle('hub-small', !full());
+    window.hubCards = () => { localStorage.setItem(KEY, JSON.stringify({ v: 1, full: !full() })); draw(); };
+    draw(); drawDay();
+})();
+// Daily holds two saved apps, rituals and zen, and each can be hidden.
+function appOff(k) {
+    const id = { care: 'rituals', zen: 'zen' }[k];
+    try { return !!id && JSON.parse(localStorage.getItem('hub_apps_v1')).hidden.includes(id); } catch (_) { return false; }
+}
 function nowRows(key, rows) {
+    if (appOff(key)) rows = [];
+    dayRows[key] = rows; drawDay();
     const box = document.querySelector('[data-now=' + key + ']'), sig = JSON.stringify(rows);
     if (!box || box.dataset.sig === sig) return;
     box.dataset.sig = sig;
@@ -1175,6 +1433,7 @@ function syncHubData() {
                 && !t.ritual && !t.shopping && !t.budget && t.dueDate && t.dueDate <= tDay && !t.notDone && !notToday.has('task:' + t.id));
             const openTodos = studyTodos.filter(t => !t.completed).length;
             const doneToday = studyTodos.filter(t => t.completed && t.dueDate === tDay).length;
+            dayDone.study = [doneToday, doneToday + openTodos];
             if (sVals[3]) {
                 sVals[3].textContent = openTodos ? openTodos : (doneToday ? 'All done ✓' : '0');
                 sCard.querySelector('.s-item:nth-child(4)').title = doneToday ? `${doneToday} done today` : '';
@@ -1316,54 +1575,16 @@ function syncHubData() {
 
         // --- 3. ZEN GARDEN TRACKER (Wellness) ---
 const zData = JSON.parse(localStorage.getItem('zen_garden_data') || '{"days":{}}');
-const zCard = document.querySelector('.card.card-zen');
-
-if(zCard) {
-    let streak = 0;
-    let checkDate = new Date();
-    // Use local date to avoid UTC timezone shift
+{
     const localDate = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
-    const todayStr = localDate(checkDate);
-    if (!zData.days[todayStr]) checkDate.setDate(checkDate.getDate() - 1);
-
-    while (true) {
-        const key = localDate(checkDate);
-        if (zData.days[key]) { streak++; checkDate.setDate(checkDate.getDate() - 1); } 
-        else { break; }
-    }
-
-    // NEW: Dynamic Milestone Scaling
-    let streakGoal = 30; // Default goal
-
-    if (streak > 30 && streak <= 100) {
-        streakGoal = 100;
-    } else if (streak > 100) {
-        streakGoal = 365;
-    }
-
-    const zPct = Math.min(100, Math.round((streak / streakGoal) * 100));
-    const totalSeeds = Object.values(zData.days).filter(val => val === true).length;
-    
-    // Update the line
-    zCard.querySelector('.c-fill').style.width = zPct + '%';
-    
-    // Update the label to show your current milestone progress
-    zCard.querySelector('.c-pct').textContent = `${zPct}% TO ${streakGoal} DAYS`;
-    
-    const zVals = zCard.querySelectorAll('.s-val');
-    zVals[0].textContent = streak;
-    const marks = Object.keys(zData.days).filter(k => zData.days[k]).sort();
-    let best = 0, run = 0;
-    marks.forEach((k, i) => { run = i && hubDay.apart(marks[i - 1], k) === 1 ? run + 1 : 1; best = Math.max(best, run); });
-    zVals[1].textContent = best;
-    zVals[2].textContent = totalSeeds;
+    const todayStr = localDate(new Date());
+    const marks = Object.keys(zData.days).filter(k => zData.days[k]);
     const state = z => z.days?.[todayStr] ? 'Marked' : z.skipped?.[todayStr] ? 'Skipped' : 'Not marked yet';
     const sleep = hubDay.read('zen_sleep_data'), week = Array.from({ length: 7 }, (_, i) => !!zData.days[hubDay.plus(todayStr, i - 6)]);
     let nights = 0, night = sleep.days?.[todayStr] ? todayStr : hubDay.plus(todayStr, -1);
     while (sleep.days?.[night] && nights < 3660) { nights++; night = hubDay.plus(night, -1); }
     nowRows('zen', !marks.length ? [] : [['Today', state(zData), ''], ['7 days', week.map(x => x ? '●' : '○').join(' '), week.filter(Boolean).length + ' of 7'],
         ...(sleep.days ? [['Sleep', nights + (nights === 1 ? ' day' : ' days') + ' in a row', state(sleep)]] : [])]);
-    glance('zen', streak + (streak === 1 ? ' day' : ' days'), 'Habit streak', streak ? 'good' : null);
 }
 
         // --- 4. RITUALS TRACKER (Self-care) ---
@@ -1458,6 +1679,7 @@ if(zCard) {
                 }
             }
             nowRows('care', open.length ? open.sort((a, b) => a[3] - b[3]).slice(0, 3).map(x => x.slice(0, 3)) : rest);
+            dayDone.care = [kept || 0, owed || 0]; drawDay();
             glance('care', routines.length ? kept + ' / ' + owed : '—', !routines.length ? 'No rituals yet' : next ? 'Next · ' + next.name : 'Rituals kept', owed && kept === owed ? 'good' : null);
         })();
 
@@ -1473,7 +1695,10 @@ if(zCard) {
             v[2].textContent = todo.length;
             const d = new Date(), pad = n => String(n).padStart(2, '0');
             const today = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()), ym = today.slice(0, 7);
-            const m = (bd.months || {})[ym];
+            // Money that comes every day carries into a new month here as it does in Money. Nothing is saved.
+            const core = window.BudgetCore, whole = { savePct: 0, ...bd, months: bd.months || {}, expenses: bd.expenses || [], usuals: bd.usuals || [], goals: bd.goals || [] };
+            if (core) { core.rollOver(whole); core.chargeSubs(whole); }
+            const m = whole.months[ym], now = m && m.perDay && core ? core.calc(whole) : null;
             const rs = n => (n < 0 ? '−₹' : '₹') + Math.round(Math.abs(n)).toLocaleString('en-IN');
             const buy = todo.map(i => i.name || i.text).filter(Boolean), buyRow = buy.length ? [['To buy', buy.slice(0, 2).join(', '), buy.length > 2 ? '+' + (buy.length - 2) : '']] : [];
             if (!m || !m.income) { nowRows('shop', buyRow); sCard.querySelector('.c-fill').style.width = '0%'; sCard.querySelector('.c-pct').textContent = 'SET UP MONTH'; glance('shop', 'Set up', 'Budget this month'); return; }
@@ -1507,6 +1732,14 @@ if(zCard) {
             const inDays = bill ? hubDay.apart(today, bill.date) : 0;
             nowRows('shop', [['Today', spentToday ? rs(spentToday) + ' spent' : 'Nothing spent yet', ''],
                 ...(bill ? [['Next bill', bill.name + ' · ' + rs(bill.amt), inDays > 1 ? 'in ' + inDays + ' days' : inDays ? 'tomorrow' : 'today']] : []), ...buyRow]);
+            if (now) {
+                const can = Math.max(0, Math.floor(now.freeToday));
+                sCard.querySelector('.c-fill').style.width = Math.min(100, Math.round(now.spent / Math.max(1, now.plan.spendable) * 100)) + '%';
+                sCard.querySelector('.c-pct').textContent = rs(now.perDay) + ' EACH DAY';
+                v[0].textContent = rs(can); v[1].textContent = rs(Math.max(0, now.left));
+                glance('shop', rs(can), can ? 'You can spend today' : 'Nothing left today', can ? 'good' : 'bad');
+                return;
+            }
             const free = (left + spentToday - fixed * daysLeft - billsAhead) / daysLeft - (spentToday - fixedSpent);
             // Same plain wording as the Budget app: never a minus "free" amount
             const freeRest = left - (fixed * (daysLeft - 1) + (fixed - fixedSpent) + billsAhead);
@@ -1540,7 +1773,17 @@ if(zCard) {
     setInterval(syncHubData, 3000); 
 })();
 </script>
-<script src="hub-nav.js?v=20260926a"></script>
+<script src="hub-nav.js?v=20261231c"></script>
+<script src="ravel-bar.js?v=20261231a"></script>
+<script>
+window.RavelTop && RavelTop.mount();
+
+// The habit rows sit inside the Daily tile and open its habit view.
+addEventListener('click', e => {
+    if (!e.target.closest('[data-now=zen]')) return;
+    e.preventDefault(); e.stopImmediatePropagation(); window.hubGoTo('rituals-tracker.html#progress');
+}, true);
+</script>
 
 <!-- ══ CARD TRANSITION ══════════════════════════════════════════════════════
      Why this exists: clicking a card felt like the hub froze for a few seconds
@@ -1594,8 +1837,8 @@ if(zCard) {
   var META = {
     'Study-Schedule-Pro.html':  { name: 'Study',                    accent: '#45d09e' },
     'Procrastination-Hub.html': { name: 'Breaks', accent: '#35c6ef' },
-    'zen-garden-tracker.html':  { name: 'Habits',              accent: '#c1a0fb' },
-    'rituals-tracker.html':     { name: 'Care',                 accent: '#fc947e' },
+    'zen-garden-tracker.html':  { name: 'Daily',               accent: '#fc947e' },
+    'rituals-tracker.html':     { name: 'Daily',                accent: '#fc947e' },
     'Shopping-List.html':       { name: 'Money',                  accent: '#fabb41' }
   };
 
@@ -1639,7 +1882,7 @@ if(zCard) {
   function rs(n) { return '₹' + (Math.round(n * 100) / 100).toLocaleString('en-IN'); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
-  window.openHubLog = function (e) {
+  window.openHubLog = function (e, on) {
     if (e) { e.preventDefault(); e.stopPropagation(); }
     var b = load();
     if (!b || !window.BudgetCore) { hubGoTo('Shopping-List.html#log'); return; }
@@ -1668,7 +1911,7 @@ if(zCard) {
       if (p.split) { hubGoTo('Shopping-List.html#log'); return; }
       var bb = load() || {};
       bb.expenses = bb.expenses || [];
-      var u = usualOf(p), e = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), amt: p.amt, cat: (u && u.cat) || p.cat || 'other', note: p.note, date: today(), ts: Date.now() };
+      var u = usualOf(p), e = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), amt: p.amt, cat: (u && u.cat) || p.cat || 'other', note: p.note, date: on || today(), ts: Date.now() };
       if (u) e.usualId = u.id;
       bb.expenses.push(e);
       localStorage.setItem('budget_v1', JSON.stringify(bb));

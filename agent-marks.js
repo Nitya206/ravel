@@ -525,12 +525,14 @@
     const parts = (hit.course.components || []).filter((p) => (p.role || roleOf(p.label)) === role && (role !== 'ca' || fold(p.label) === x.kind));
     return parts.length === 1 && (parts[0].scored === null || parts[0].scored === undefined);
   };
+  // An exam speaks up on home only in its last three days.
+  const soon = (d, x, why, go) => d > 3 ? {} : { big: 95 - d, key: 'exam-' + x.id + x.date, say: [x.subject + ' ' + (KINDS[x.kind] || 'exam') + ' is ' + (d ? d > 1 ? 'in ' + d + ' days' : 'tomorrow' : 'today') + '.', why, go] };
   C.spot(() => {
     const out = [], all = exams().filter(open), week = minutesSince(7), seen = new Set();
     for (const x of all.filter((x) => x.date >= ymd()).sort(nextFirst)) {
       const d = daysTo(x.date), name = x.subject + ' ' + (KINDS[x.kind] || 'exam'), when = d ? 'in ' + d + (d > 1 ? ' days' : ' day') : 'today';
-      if (d <= 10 && !(x.topics || []).length) out.push({ id: 'topics:' + x.id + x.date, app: 'study.exams', text: name + ' ' + when + ', no topics', fill: 'Topics for my ' + name + ': ', weight: 30 - d });
-      else if (d >= 1 && d <= 10 && !planned(x)) out.push({ id: 'plan:' + x.id + x.date, app: 'study.exams', text: name + ' ' + when + ', no plan', ask: 'Plan revision for my ' + name + ' (exam id ' + x.id + ')', weight: 28 - d });
+      if (d <= 10 && !(x.topics || []).length) out.push({ id: 'topics:' + x.id + x.date, app: 'study.exams', text: name + ' ' + when + ', no topics', fill: 'Topics for my ' + name + ': ', weight: 30 - d, ...soon(d, x, 'No topics added yet.', 'Add topics') });
+      else if (d >= 1 && d <= 10 && !planned(x)) out.push({ id: 'plan:' + x.id + x.date, app: 'study.exams', text: name + ' ' + when + ', no plan', ask: 'Plan revision for my ' + name + ' (exam id ' + x.id + ')', weight: 28 - d, ...soon(d, x, 'There’s no plan for it yet.', 'Make a plan') });
       if (d <= 14 && !week[x.subject] && !seen.has(x.subject) && subjects().some((s) => s.code === x.subject)) out.push({ id: 'idle:' + x.id + x.date, app: 'study.today', text: 'No ' + x.subject + ' study this week, exam ' + when, ask: 'Put a ' + x.subject + ' study block in my free time today', weight: 25 - d });
       seen.add(x.subject);
     }

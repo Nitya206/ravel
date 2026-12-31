@@ -34,14 +34,14 @@
     "subjects": "Subjects drive targets, colours and records. Each has a code, and can have a name, credits, type and weekly hours. Renaming updates its records, and the old code still finds it. You can merge two, archive one to hide it, or remove it while its records stay.",
     "settings": "Settings covers subjects, study targets and rest days, theme and text size, reminders and sounds, timer and schedule options, term dates and holidays, backup and data, and section order. Each change saves at once and can be undone. Reset settings keeps your subjects, term and records.",
     "dashboard": "The dashboard is your front page. It shows a card for each app you keep. The Study card shows today's study against your goal, attendance, your next exam and open tasks. It also shows your next class. You can log spending there by typing something like chai 20.",
-    "choosing apps": "You can keep only the apps you use. Open the Apps button and pick them. Hiding an app never deletes its data, and you can bring it back any time. At least one app always stays. If you keep only one, it opens by itself. This choice stays on this device.",
+    "choosing apps": "You can keep only the apps you use. On the home page, open the Menu, tap Choose apps and pick them. Hiding an app never deletes its data, and you can bring it back any time. At least one app always stays. If you keep only one, it opens by itself. This choice stays on this device.",
     "breaks library": "The Breaks library holds what you watch and read. Each title has a type, seasons or arcs, episodes you ticked and a status. A title can be Watching, On Hold, Upcoming, Completed or Dropped. You can line titles up as Next Up. When every episode is ticked, the title becomes Completed.",
     "break time and study gate": "Breaks stay locked until you have break time. You get some free time each day, 60 minutes unless you change it. Each study block, 2.5 hours by default, opens another break. Meeting your daily goal or studying longer can add more. Making a limit easier usually starts tomorrow. Making it stricter starts now.",
     "seasons and progress": "A show or book can have seasons or arcs. You tick each episode or chapter as you finish it. Your progress is the ticked count out of the total. If you add a new season to a finished title, it goes back to Watching. You can also give ratings.",
     "plan a day": "In Breaks you can schedule a title on a date and say which episodes you plan. You can repeat it weekly. You may also pick a part of the day, such as Evening. A part of the day lets Ravel remind you then. The schedule is a plan, so ticking episodes is still up to you.",
     "care rituals": "A ritual is a small routine, like a face wash. It can repeat on chosen weekdays or every few days, once or several times a day. Each time gets its own mark: done, not done or skipped. Skipped does not count for or against you. A streak counts scheduled days you fully kept. You can pause a ritual.",
-    "care day starting at 4 am": "In Care, a new day begins at 4 am, not midnight. If you do your night routine at 12:30 am, it counts for the evening before. A night window that runs past midnight also stays open. So staying up late does not turn last night's ticks into today's.",
-    "day parts": "The day has five parts. They are Early morning (6 to 8), Morning (8 to 12), Afternoon (12 to 5), Evening (5 to 9) and Night (9 to 12). You can change these hours in Care under Your day. Rituals, study tasks and break plans all use the same hours.",
+    "care day starting at 4 am": "In Daily, a new day begins at 4 am, not midnight. If you do your night routine at 12:30 am, it counts for the evening before. A night window that runs past midnight also stays open. So staying up late does not turn last night's ticks into today's.",
+    "day parts": "The day has five parts. They are Early morning (6 to 8), Morning (8 to 12), Afternoon (12 to 5), Evening (5 to 9) and Night (9 to 12). You can change these hours in Daily under Your day. Rituals, study tasks and break plans all use the same hours.",
     "habit streaks and skips": "Mark your habit once a day. Your streak is the number of days in a row. An unmarked today does not break it yet. Choosing skip says you did not do it, so the streak ends. Every 3rd or 7th day in a row earns extra break time. Missing 3 or 7 days in a row takes some away.",
     "sleep limit": "The sleep habit tracks whether you stayed within your sleep limit. The limit is 7 hours unless you change it, from 4 to 12 hours. Its streak works like the other habit and can add or remove break time. You can turn these rewards and penalties off in Habits.",
     "money left today": "Start with this month's money. Take off the savings share, then add any extra money in. Ravel subtracts what you spent and what friends still owe you. It keeps money aside for bills, planned payments and daily usual buys. The rest is spread over the days left. Today's spending comes out of today's share.",
@@ -62,7 +62,7 @@
   const OPEN = '__sync_agent_open';
   const PAGES = {
     dashboard: ['index.html'], breaks: ['Procrastination-Hub.html', 'dashboard'], library: ['Procrastination-Hub.html', 'library'], moods: ['Procrastination-Hub.html', 'moodqueue'], watch_plan: ['Procrastination-Hub.html', 'overview'], dropped_shows: ['Procrastination-Hub.html', 'graveyard'], breaks_settings: ['Procrastination-Hub.html', 'settings'], breaks_backup: ['Procrastination-Hub.html', 'settings~settings-data'],
-    habits: ['zen-garden-tracker.html'], care: ['rituals-tracker.html', 'today'], care_week: ['rituals-tracker.html', 'week'], care_rituals: ['rituals-tracker.html', 'routines'], care_insights: ['rituals-tracker.html', 'stats'],
+    habits: ['rituals-tracker.html', 'progress'], care: ['rituals-tracker.html', 'today'], care_week: ['rituals-tracker.html', 'week'], care_rituals: ['rituals-tracker.html', 'routines'], care_insights: ['rituals-tracker.html', 'stats'],
     money: ['Shopping-List.html', 'today'], shopping_list: ['Shopping-List.html', 'list'], money_goals: ['Shopping-List.html', 'goals'], money_insights: ['Shopping-List.html', 'insights'], privacy: ['privacy.html'],
   };
   for (const [name, id] of Object.entries({ study: 'today', timetable: 'schedule', tasks: 'todos', timer: 'timer', exams: 'exams', attendance: 'attendance', marks: 'marks', flashcards: 'srs', analytics: 'analytics', logs: 'logs', study_settings: 'settings', study_backup: 'settings~download' })) PAGES[name] = ['Study-Schedule-Pro.html', id];
@@ -106,7 +106,7 @@
     breaks_spacing: ['phub_settings', 'uiDensity', ['comfortable', 'compact'], 'Breaks spacing'], new_show_status: ['phub_settings', 'defaultNewContentStatus', ['watching', 'next-up', 'upcoming', 'on-hold'], 'Status of a new show'],
     study_before_break: ['gate', 'study', [0.5, 12], 'Study hours before a break'], break_minutes: ['gate', 'brk', [5, 240], 'Break minutes'], free_minutes: ['gate', 'free', [0, 240], 'Free minutes a day'], habit_break_rewards: ['zen_rules_v1', 'enabled', ON, 'Break rewards and penalties from habits'], daily_break_hours: ['phub_budget', 'dailyHours', [1, 24], 'Daily hours for Breaks'], sleep_goal: ['zen_sleep_data', 'limit', [4, 12], 'Sleep hours'],
   };
-  for (const [k, w] of Object.entries({ digest: 'morning', attendance: 'attendance', exams: 'exam', zenStreak: 'habit', gate: 'break', classes: 'class', timers: 'timer', rituals: 'Care', windows: 'day part', budget: 'money' })) SET[w.toLowerCase().replace(' ', '_') + '_messages'] = ['push_prefs_v1', k, ON, w[0].toUpperCase() + w.slice(1) + ' messages'];
+  for (const [k, w] of Object.entries({ digest: 'morning', attendance: 'attendance', exams: 'exam', zenStreak: 'habit', gate: 'break', classes: 'class', timers: 'timer', rituals: 'Daily', windows: 'day part', budget: 'money' })) SET[w.toLowerCase().replace(' ', '_') + '_messages'] = ['push_prefs_v1', k, ON, w[0].toUpperCase() + w.slice(1) + ' messages'];
   const known = (name) => Object.hasOwn(SET, name) ? SET[name] : fail('There is no setting called ' + text(name, 30));
   const minutes = (t) => +t.slice(0, 2) * 60 + +t.slice(3);
   const valueOf = (x) => {
@@ -151,7 +151,7 @@
     return { was, f, into, line: (was ? was.code : text(x.code, 24)) + (x.action === 'rename' ? ' becomes ' + text(x.to, 24) : into ? ' merged into ' + into.code : x.action === 'remove' ? ' removed, records kept' : x.action === 'archive' ? ' archived' : x.action === 'restore' ? ' restored' : [x.name, x.credits !== undefined && x.credits + ' credits', x.weeklyHours !== undefined && hours(x.weeklyHours) + ' a week'].filter(Boolean).map((t) => ', ' + t).join('')) };
   };
   const PART_IDS = Object.entries(APPS).flatMap(([k, id]) => (window.hubParts?.list[id] || []).map((x) => k + '.' + x[0]));
-  const partOf = (x) => { const [k, id] = String(x).split('.'), p = (window.hubParts?.list[APPS[k]] || []).find((y) => y[0] === id) || fail('No part called ' + text(x, 40)); return { app: APPS[k], id, name: p[1] + ' in ' + k[0].toUpperCase() + k.slice(1) }; };
+  const partOf = (x) => { const [k, id] = String(x).split('.'), app = k === 'habits' ? 'rituals' : APPS[k], p = (window.hubParts?.list[app] || []).find((y) => y[0] === id) || fail('No part called ' + text(x, 40)); return { app, id, name: p[1] + ' in ' + k[0].toUpperCase() + k.slice(1) }; };
   const partsLine = (a) => [a.hide?.length && 'Hide ' + a.hide.map((x) => partOf(x).name).join(', '), a.show?.length && 'Show ' + a.show.map((x) => partOf(x).name).join(', ')].filter(Boolean).join('. ') || fail('No part was named');
   const term = () => { const t = read('study_term_v1', {}); return (t.terms || []).find((x) => x.id === t.current) || null; };
 
@@ -206,7 +206,7 @@
       if (w < 0) continue;
       for (const [k, e] of Object.entries(log)) if (e.s === 'done' || e.s === 'miss') { const r = (care.routines || []).find((x) => k.startsWith(x.id + '|')); due[w]++; if (e.s === 'done') kept[w]++; if (r) { const x = each[r.name] ||= [0, 0]; x[1]++; if (e.s === 'done') x[0]++; } }
     }
-    if (due.some(Boolean)) out.push('Care, kept of those marked, by week: ' + kept.map((k, i) => k + '/' + due[i]).join(', ') + '. Kept least: ' + Object.entries(each).sort((x, y) => x[1][0] / x[1][1] - y[1][0] / y[1][1]).slice(0, 3).map(([k, v]) => text(k, 40) + ' ' + v.join('/')).join(', ') + '. Unmarked ones are not counted');
+    if (due.some(Boolean)) out.push('Daily rituals, kept of those marked, by week: ' + kept.map((k, i) => k + '/' + due[i]).join(', ') + '. Kept least: ' + Object.entries(each).sort((x, y) => x[1][0] / x[1][1] - y[1][0] / y[1][1]).slice(0, 3).map(([k, v]) => text(k, 40) + ' ' + v.join('/')).join(', ') + '. Unmarked ones are not counted');
 
     for (const [key, name] of [['zen_garden_data', 'Your habit'], ['zen_sleep_data', 'Sleep goal']]) {
       const z = read(key, {}), yes = blank(), no = blank(), slips = {};
@@ -280,10 +280,11 @@
       },
     },
     show_apps: {
-      about: 'Choose which of the five apps show in Ravel. A hidden app keeps its data.', args: { hide: { type: 'array', items: pick(Object.keys(APPS), 'App') }, show: { type: 'array', items: pick(Object.keys(APPS), 'App') } },
+      about: 'Choose which apps show in Ravel. A hidden app keeps its data. Habits and care are one app, Daily.', args: { hide: { type: 'array', items: pick(Object.keys(APPS), 'App') }, show: { type: 'array', items: pick(Object.keys(APPS), 'App') } },
       run(a) {
-        const { ask, ...was } = read('hub_apps_v1', {}), ids = (l) => (l || []).map((x) => APPS[x] || fail('No app called ' + x)), hidden = [...new Set([...(was.hidden || []), ...ids(a.hide)])].filter((x) => !ids(a.show).includes(x));
-        if (hidden.length >= 5) fail('One app has to stay');
+        const { ask, ...was } = read('hub_apps_v1', {}), ids = (l) => (l || []).map((x) => APPS[x] || fail('No app called ' + x)), daily = (l) => l.some((x) => x === 'zen' || x === 'rituals') ? [...l, 'rituals', 'zen'] : l, show = daily(ids(a.show)), hidden = [...new Set([...(was.hidden || []), ...daily(ids(a.hide))])].filter((x) => !show.includes(x));
+        // Habits and care are both Daily, so they count as one app.
+        if (Object.values(APPS).every((x) => hidden.includes(x))) fail('One app has to stay');
         write('hub_apps_v1', { ...was, v: 1, hidden });
         return [a.hide?.length && 'Hide ' + a.hide.join(', '), a.show?.length && 'Show ' + a.show.join(', ')].filter(Boolean).join('. ') || fail('No app was named');
       },

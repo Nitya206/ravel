@@ -1,4 +1,4 @@
-/* Actions, notices and bars for Care and Habits. */
+/* Actions, notices and bars for Daily. */
 (function () {
   'use strict';
   const C = window.RavelAgentCore;
@@ -15,7 +15,7 @@
   const nice = (day, today) => day === today ? 'today' : day === plus(today, -1) ? 'yesterday' : at(day).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   const list = (a) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 
-  // ---------- Care, with the same rules as its page ----------
+  // ---------- Rituals, with the same rules as their page ----------
 
   const PARTS = [['dawn', 360, 480], ['morning', 480, 720], ['afternoon', 720, 1020], ['evening', 1020, 1260], ['night', 1260, 1440]];
   const IDS = PARTS.map((p) => p[0]);
@@ -96,14 +96,14 @@
         times: partList(a.times), schedule: scheduleOf(a, null, today), checklist: items(a.checklist), notes: text(a.notes, 500), paused: false, id: uid('r'), created: today };
       c.routines.push(r); made.push(r);
     }
-    if (!made.length) fail(had.length ? list(had) + (had.length > 1 ? ' are' : ' is') + ' already in Care' : 'No ritual was given');
+    if (!made.length) fail(had.length ? list(had) + (had.length > 1 ? ' are' : ' is') + ' already in Daily' : 'No ritual was given');
     C.write(KEY, c);
     return made.map((r) => r.name + ' (' + scheduleText(r.schedule) + (r.times.length ? ', ' + list(r.times.map(partName)) : '') + ')').join('; ') + (had.length ? '. Already there: ' + list(had) : '');
   };
 
   const markRituals = (a) => {
     const c = care(), today = careDay(), state = a.state || 'done';
-    // Before 4 am the calendar date is still Care's today.
+    // Before 4 am the calendar date is still Daily's today.
     let day = checkDay(a.day) || today;
     if (day === ymd() && day > today) day = today;
     if (day > today) fail('That day has not come yet');
@@ -205,7 +205,7 @@
 
   C.add({
     add_rituals: {
-      about: 'Add one or many rituals in Care, from a sentence or a photo of products or a routine. Fill every detail that is said or printed.', need: ['rituals'],
+      about: 'Add one or many rituals in Daily, from a sentence or a photo of products or a routine. Fill every detail that is said or printed.', need: ['rituals'],
       args: { rituals: { type: 'array', items: { type: 'object', properties: fields, required: ['name'] }, description: 'The rituals' } },
       run: (a) => addRituals(a.rituals),
     },
@@ -232,7 +232,7 @@
   C.addView('care', () => {
     const c = care(), day = careDay();
     return {
-      today: day, note: 'Care counts a day until 4 am.',
+      today: day, note: 'Daily counts a day until 4 am.',
       rituals: c.routines.slice(0, 50).map((r) => ({
         id: r.id, name: r.name, category: r.category, paused: r.paused || undefined, repeats: r.schedule?.type ? scheduleText({ days: [], ...r.schedule }) : undefined,
         checklist: r.checklist?.length ? r.checklist : undefined, dueToday: scheduled(r, day),
@@ -241,7 +241,7 @@
     };
   });
 
-  // ---------- Care notices ----------
+  // ---------- Ritual notices ----------
 
   C.spot(() => {
     const c = care(), today = careDay(), out = [], short = (r) => String(r.name).split(/\s+/).slice(0, 3).join(' ');
@@ -291,7 +291,7 @@
     return out;
   });
 
-  // ---------- Habits, all on this device ----------
+  // ---------- Habit and sleep, all on this device ----------
 
   const HABIT = { habit: { key: 'zen_garden_data', name: 'Your habit' }, sleep: { key: 'zen_sleep_data', name: 'Sleep' } };
   const habitData = (h) => {
@@ -437,10 +437,10 @@
     };
   };
 
-  // Habit notices exist only on the Habits page, so no other page or request can carry them.
-  const onHabits = /zen-garden-tracker/.test(location.pathname);
+  // Habit notices exist only on Daily's Progress view, so no other page or request can carry them.
+  const onHabits = () => !!document.getElementById('dpHost');
   C.spot(() => {
-    if (!onHabits) return [];
+    if (!onHabits()) return [];
     const now = at(ymd()).getDay();
     for (const h of ['habit', 'sleep']) for (const i of [now, (now + 1) % 7]) {
       const n = counts(h, i);
@@ -458,17 +458,22 @@
     const view = document.getElementById('view');
     if (/rituals-tracker/.test(location.pathname) && view) {
       view.before(place(window.RavelAgent.bar({
-        label: 'Tell Ravel about your care', placeholder: 'Add or tick rituals', views: ['care'], app: 'care',
+        label: 'Tell Ravel about your routines', placeholder: 'Add or tick rituals', views: ['care'], app: 'care',
         tools: ['add_rituals', 'mark_rituals', 'change_ritual', 'delete_ritual'],
         tips: ['Did everything except sunscreen', 'Face wash morning and night', 'Bedsheets every 2 weeks'],
       })));
     }
-    const app = document.getElementById('app');
-    if (onHabits && app) {
-      const bar = place(window.RavelAgent.bar({ label: 'Log your habits', placeholder: 'Slept 1 to 8, done yesterday', app: 'habits', tips: ['Slept 1 to 8', 'Done yesterday', 'Done Monday and Tuesday'], local: read }));
-      // The page rebuilds itself, so the one bar goes back under the streak each time.
-      const put = () => { const banner = app.querySelector('.streak-banner'); if (banner && banner.nextElementSibling !== bar) banner.after(bar); };
-      new MutationObserver(put).observe(app, { childList: true });
+    if (/rituals-tracker/.test(location.pathname) && view) {
+      // The page redraws the view, so the one bar goes back under the habit each time.
+      // It is built on the first visit to Progress, when the habit's notices can show.
+      let bar;
+      const put = () => {
+        const at = view.querySelector('#dpHost');
+        if (!at) return;
+        bar ||= place(window.RavelAgent.bar({ label: 'Log your habits', placeholder: 'Slept 1 to 8, done yesterday', app: 'habits', tips: ['Slept 1 to 8', 'Done yesterday', 'Done Monday and Tuesday'], local: read }));
+        if (at.nextElementSibling !== bar) at.after(bar);
+      };
+      new MutationObserver(put).observe(view, { childList: true });
       put();
     }
   });

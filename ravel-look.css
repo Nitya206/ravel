@@ -1,0 +1,77 @@
+/* The one Ravel look, shared by every page. A page sets only --rv: its accent. */
+
+:root {
+  --rv: #e2e8f0;
+  --rv-on: #0b0f18;
+  --rv-bg: #0c0f13;
+  --rv-ink: #f1eeea;
+  --rv-ink-2: #b9b6b8;
+  --rv-ink-3: #97949a;
+  --rv-line: rgba(255, 255, 255, .09);
+  --rv-panel: rgba(255, 255, 255, .045);
+  --rv-serif: ui-serif, "New York", "Iowan Old Style", Palatino, serif;
+  --rv-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --rv-pad: 16px;
+}
+[data-app="study"] { --rv: #45d09e; }
+[data-app="daily"] { --rv: #fc947e; }
+[data-app="breaks"] { --rv: #35c6ef; }
+[data-app="money"] { --rv: #fabb41; }
+
+/* Ground: one soft glow in the accent, at the top. */
+
+.rv-ground { background: radial-gradient(75% 42% at 50% -6%, color-mix(in srgb, var(--rv) 17%, transparent), transparent 70%) var(--rv-bg); color: var(--rv-ink); font-family: var(--rv-sans); }
+
+/* Page: one column on a phone and an upright iPad, two on a wide screen. */
+
+.rv-page { max-width: 1320px; margin: 0 auto; padding: 20px var(--rv-pad) 120px; }
+.rv-cols { display: grid; gap: 28px; }
+
+/* Lead: a drawn picture, one small line, one big sentence, one pill. */
+
+.rv-art { display: block; width: auto; height: 150px; fill: none; stroke: var(--rv); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.rv-eyebrow { margin: 0 0 8px; font: 400 14px/1.4 var(--rv-sans); color: var(--rv-ink-2); }
+.rv-say { margin: 0; font: 500 36px/1.08 var(--rv-serif); letter-spacing: -.025em; color: var(--rv-ink); overflow-wrap: anywhere; text-wrap: balance; }
+.rv-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; }
+.rv-pill { min-height: 48px; padding: 0 28px; border: 0; border-radius: 99px; background: var(--rv); color: var(--rv-on); font: 600 14px var(--rv-sans); cursor: pointer; }
+.rv-quiet { min-height: 44px; padding: 0 14px; border: 0; border-radius: 99px; background: none; color: var(--rv-ink-2); font: 500 14px var(--rv-sans); cursor: pointer; }
+
+/* Lists: plain rows with thin lines. On iPad and laptop they sit in one panel. */
+
+.rv-h { margin: 0; font: 500 20px/1.2 var(--rv-serif); color: var(--rv-ink); }
+.rv-label { font: 600 14px var(--rv-sans); color: var(--rv-ink); }
+.rv-row { display: flex; align-items: center; gap: 12px; min-height: 56px; border-bottom: 1px solid var(--rv-line); font: 500 15px var(--rv-sans); }
+.rv-row small { color: var(--rv-ink-3); font-size: 13px; }
+
+/* Choices inside a screen. */
+
+.rv-pick { display: flex; gap: 4px; margin: 0 0 14px -14px; }
+.rv-pick button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 99px; background: none; color: var(--rv-ink-3); font: 500 14px var(--rv-sans); white-space: nowrap; cursor: pointer; }
+.rv-pick [aria-pressed="true"], .rv-pick [aria-current] { background: rgba(255, 255, 255, .06); color: var(--rv-ink); }
+
+@media (min-width: 600px) {
+  :root { --rv-pad: 28px; }
+  .rv-say { font-size: 60px; }
+  .rv-eyebrow { font-size: 17px; }
+  .rv-art { height: 280px; }
+  .rv-panel { padding: 20px 28px; border-radius: 28px; background: var(--rv-panel); }
+}
+@media (min-width: 600px) and (max-width: 1099px) {
+  .rv-lead { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 32px; align-items: center; }
+  .rv-lead > .rv-art { grid-column: 2; grid-row: 1 / span 3; }
+}
+@media (min-width: 1100px) {
+  :root { --rv-pad: 56px; }
+  .rv-cols { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(48px, 5vw, 80px); align-items: start; }
+  .rv-say { font-size: clamp(52px, 5.2vw, 76px); }
+  .rv-art { height: min(40vh, 380px); }
+  .rv-panel { min-height: calc(100vh - 190px); box-sizing: border-box; }
+}
+:focus-visible { outline: 2px solid var(--rv); outline-offset: 2px; }
+
+/* Pages cross-fade only when both opt in before the first paint, so the rule sits in this blocking file. */
+
+@media (prefers-reduced-motion:no-preference){
+  @view-transition{navigation:auto}
+  rt-bar{view-transition-name:rt-top}
+}

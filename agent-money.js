@@ -9,7 +9,7 @@
 
   // ---------- The shared sums ----------
 
-  const CORE = 'budget-core.js?v=20261231a';
+  const CORE = 'budget-core.js?v=20261231b';
   if (!window.BudgetCore?.calc) {
     const s = document.createElement('script');
     s.src = CORE; s.onload = () => window.dispatchEvent(new Event('ravel-agent-saved'));
@@ -276,12 +276,21 @@
 
   function setBudget(a) {
     const b = budget(), ym = ymd().slice(0, 7), said = [];
-    if (a.income !== undefined || a.savePercent !== undefined) {
+    if (a.perDay !== undefined) {
+      const day = amount(a.perDay, 'The money you get each day'), pct = a.savePercent !== undefined ? Math.round(a.savePercent) : b.savePct || 0, k = window.BudgetCore.calc(b);
+      if (!(pct >= 0 && pct <= 90)) fail('Savings are between 0 and 90 percent');
+      const have = a.haveNow !== undefined ? +a.haveNow : k.perDay ? k.left : day;
+      if (!Number.isFinite(have)) fail('How much money do you have right now?');
+      b.months[ym] = window.BudgetCore.startDaily(b, day, pct, have);
+      b.savePct = pct;
+      said.push(rs(day) + ' every day, ' + rs(have) + ' now');
+    } else if (a.income !== undefined || a.savePercent !== undefined) {
       const cur = b.months[ym] || {}, prev = Object.keys(b.months).filter((k) => k < ym).sort().pop();
       const income = a.income !== undefined ? amount(a.income, 'The month\'s money') : cur.income || (prev && b.months[prev].income) || fail('How much money do you have this month?');
       const pct = a.savePercent !== undefined ? Math.round(a.savePercent) : cur.savePct != null ? cur.savePct : b.savePct;
       if (!(pct >= 0 && pct <= 90)) fail('Savings are between 0 and 90 percent');
       b.months[ym] = { ...cur, income, savePct: pct };
+      if (a.income !== undefined) for (const x of ['perDay', 'from', 'base', 'kept']) delete b.months[ym][x];
       b.savePct = pct;
       said.push('This month ' + rs(income) + ', save ' + pct + '%');
     }
@@ -621,7 +630,7 @@
     },
     set_budget: {
       about: 'Set this month\'s money, the percent saved first, monthly limits by category, or where month-end leftover goes.',
-      args: { income: num('Money for this month'), savePercent: num('0 to 90'), limits: rows('Limits', 'Monthly caps', { category: cat('Category'), amount: num('Rupees, 0 removes the limit') }, ['category', 'amount']), leftoverTo: { ...str('"savings" or a goal name'), label: 'Leftover goes to' } },
+      args: { income: num('Money for this month'), perDay: num('Money that comes every day, instead of income'), haveNow: num('With perDay: money in hand now, today included'), savePercent: num('0 to 90'), limits: rows('Limits', 'Monthly caps', { category: cat('Category'), amount: num('Rupees, 0 removes the limit') }, ['category', 'amount']), leftoverTo: { ...str('"savings" or a goal name'), label: 'Leftover goes to' } },
       run: setBudget,
     },
     add_goal: {
@@ -702,7 +711,7 @@
     if (BC?.calc) {
       const copy = asOpened(), k = BC.calc(copy);
       out.month = k.plan
-        ? { money: k.plan.income, savePercent: k.plan.pct, spendable: k.plan.spendable, spent: k.spent, leftToday: Math.floor(k.freeToday), leftMonth: k.left, freeAfterBills: Math.floor(k.freeMonth), daysLeft: k.daysLeft }
+        ? { ...(k.perDay ? { everyDay: k.perDay } : {}), money: k.plan.income, savePercent: k.plan.pct, spendable: k.plan.spendable, spent: k.spent, leftToday: Math.floor(k.freeToday), leftMonth: k.left, freeAfterBills: Math.floor(k.freeMonth), daysLeft: k.daysLeft }
         : { notSet: true, spent: k.spent };
       out.categories = byCategory(copy, k).map((x) => ({ category: x.c, spent: x.spent, limit: x.limit }));
       out.freeSavings = BC.savingsPool(copy).free;
@@ -728,12 +737,12 @@
     if (!BC?.calc || !localStorage.getItem(BUDGET)) return [];
     const b = budget(), k = BC.calc(asOpened()), today = ymd(), out = [];
     const p = pace(k);
-    if (p?.ahead) out.push({ id: 'money-pace-' + k.ym + '-' + Math.floor(p.over / 500), app: 'money', weight: 3, text: 'Spending is ' + rs(p.over) + ' ahead of pace', ask: 'Why is my spending ahead of pace, and what can I spend a day from now?' });
+    if (p?.ahead) out.push({ id: 'money-pace-' + k.ym + '-' + Math.floor(p.over / 500), app: 'money', weight: 3, big: p.over >= 500 ? 40 : 0, key: 'pace-' + k.ym, say: ['You’re spending fast this month.', rs(p.over) + ' more than planned by now.', 'What can I spend?'], text: 'Spending is ' + rs(p.over) + ' ahead of pace', ask: 'Why is my spending ahead of pace, and what can I spend a day from now?' });
     for (const s of b.subs) {
       if (s.paused) continue;
       const due = BC.subNextDue(s, today.slice(0, 7)), next = due < today ? BC.subNextDue(s, BC.nextYM(today.slice(0, 7))) : due, n = daysBetween(today, next), ym = next.slice(0, 7);
       if (n > 2 || BC.subPaid(b, s, ym) || s.skip?.[ym]) continue;
-      out.push({ id: 'money-sub-' + s.id + '-' + next, app: 'money', weight: 4, text: scrub(s.name, 30) + ' ' + rs(s.amt) + (n === 0 ? ' due today' : n === 1 ? ' due tomorrow' : ' due in 2 days'), ask: 'Can I cover ' + scrub(s.name, 30) + ' at ' + rs(s.amt) + ' on ' + nice(next) + '?' });
+      out.push({ id: 'money-sub-' + s.id + '-' + next, app: 'money', weight: 4, big: n < 2 ? 45 : 0, key: 'sub-' + s.id, say: [scrub(s.name, 30) + ' takes ' + rs(s.amt) + (n ? ' tomorrow.' : ' today.'), '', 'Can I cover it?'], text: scrub(s.name, 30) + ' ' + rs(s.amt) + (n === 0 ? ' due today' : n === 1 ? ' due tomorrow' : ' due in 2 days'), ask: 'Can I cover ' + scrub(s.name, 30) + ' at ' + rs(s.amt) + ' on ' + nice(next) + '?' });
     }
     const often = new Map();
     for (const e of b.expenses) {

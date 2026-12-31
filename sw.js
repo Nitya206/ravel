@@ -24,14 +24,15 @@
  * Google Fonts (see CDN_ALLOW).
  */
 
-const VERSION = 'hub-2026-12-31a';   // bump to ship a new worker; the cache itself survives
+const VERSION = 'hub-2026-12-31c';   // bump to ship a new worker; the cache itself survives
 const CACHE   = 'trackers-hub';      // stable on purpose — see above
 // Must match the ?v= on the pages' <script> tags, so precached copies are the
 // exact URLs the pages ask for (a different query string is a different entry).
-const ASSET_V = '20260926a';
-const OWN_V = { 'zen-rules.js': '20261225a', 'budget-core.js': '20261231a' };   // scripts with a ?v= of their own
+const ASSET_V = '20261231c';
+const OWN_V = { 'zen-rules.js': '20261231c', 'budget-core.js': '20261231b', 'night-cards.js': '20261231a',
+  'daily-progress.js': '20261231a', 'ravel-bar.js': '20261231a', 'ravel-links.js': '20261231a', 'ravel-look.css': '20261231a' };   // scripts with a ?v= of their own
 const version = (f) => OWN_V[f] || ASSET_V;
-const VERSIONED = ['hub-demos.js', 'sync-config.js', 'sync-engine.js', 'class-day.js', 'agent-core.js', 'agent.js', 'agent-app.js', 'agent-study.js', 'agent-marks.js', 'agent-breaks.js', 'agent-care.js', 'agent-money.js', 'agent-notify.js', 'push-client.js', 'hub-nav.js', 'day-parts.js', 'zen-rules.js', 'budget-core.js'];
+const VERSIONED = ['hub-demos.js', 'sync-config.js', 'sync-engine.js', 'class-day.js', 'night-cards.js', 'daily-progress.js', 'ravel-bar.js', 'ravel-links.js', 'ravel-look.css', 'agent-core.js', 'agent.js', 'agent-app.js', 'agent-study.js', 'agent-marks.js', 'agent-breaks.js', 'agent-care.js', 'agent-money.js', 'agent-notify.js', 'push-client.js', 'hub-nav.js', 'day-parts.js', 'zen-rules.js', 'budget-core.js'];
 
 // Split deliberately: install takes only the light shell, so the first visit
 // isn't slowed by downloading the heavy pages it isn't showing yet.
@@ -212,7 +213,7 @@ self.addEventListener('message', (event) => {
 
 // The system names only Ravel, so the title says which app inside it speaks.
 // The morning message and any message for several apps keep their plain title.
-const APP_OF = { 'Study-Schedule-Pro.html': 'Study', 'Procrastination-Hub.html': 'Breaks', 'zen-garden-tracker.html': 'Habits', 'rituals-tracker.html': 'Care', 'Shopping-List.html': 'Money' };
+const APP_OF = { 'Study-Schedule-Pro.html': 'Study', 'Procrastination-Hub.html': 'Breaks', 'zen-garden-tracker.html': 'Daily', 'rituals-tracker.html': 'Daily', 'Shopping-List.html': 'Money' };
 const titleOf = (d) => {
   if (d.tag === 'test') return 'Test notification';
   const app = d.tag === 'morning' ? '' : APP_OF[String(d.url || '').split(/[?#]/)[0].split('/').pop()];
@@ -224,18 +225,19 @@ self.addEventListener('push', (event) => {
   try { d = event.data ? event.data.json() : {}; }
   catch (_) { d = { title: 'Ravel', body: event.data ? event.data.text() : '' }; }
 
-  // Each test alerts again. Without this a second test quietly replaces the first.
-  const test = d.tag === 'test';
-
   event.waitUntil(
     self.registration.showNotification(titleOf(d), {
       body: d.body || '',
       icon: './icons/icon-192.png',
-      badge: './icons/icon-192.png',
+      badge: './icons/badge-96.png',
       // A stable tag means a newer notification of the same kind REPLACES the
       // old one instead of stacking — so re-planning can't pile up duplicates.
       tag: d.tag || 'trackers',
-      renotify: test || !!d.renotify,
+      // Android swaps in a replacement without a sound unless it is asked to alert again.
+      renotify: true,
+      silent: false,
+      vibrate: [120, 60, 120],
+      timestamp: Date.now(),
       data: { url: d.url || './index.html' },
       requireInteraction: false,
     })

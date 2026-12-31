@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>if (!/^(hub|tidy)-demo:/.test(window.name)) location.replace('rituals-tracker.html#progress');</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -64,14 +65,14 @@ if ('serviceWorker' in navigator) {
      Must load before any app script so localStorage writes are captured
      from the very first one. Remove these two lines to disable sync
      entirely; the app then behaves exactly as it did before. -->
-<script src="hub-demos.js?v=20260926a"></script>
-<script src="sync-config.js?v=20260926a"></script>
-<script src="sync-engine.js?v=20260926a"></script>
-<script src="class-day.js?v=20260926a"></script>
-<script src="agent-core.js?v=20260926a" defer></script>
-<script src="agent.js?v=20260926a" defer></script>
-<script src="push-client.js?v=20260926a"></script>
-<script src="zen-rules.js?v=20261225a"></script>
+<script src="hub-demos.js?v=20261231c"></script>
+<script src="sync-config.js?v=20261231c"></script>
+<script src="sync-engine.js?v=20261231c"></script>
+<script src="class-day.js?v=20261231c"></script>
+<script src="agent-core.js?v=20261231c" defer></script>
+<script src="agent.js?v=20261231c" defer></script>
+<script src="push-client.js?v=20261231c"></script>
+<script src="zen-rules.js?v=20261231c"></script>
 
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet" media="print" onload="this.onload=null;this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet"></noscript>
@@ -370,7 +371,6 @@ if ('serviceWorker' in navigator) {
 
   .today-btn:hover {
     transform: translateY(-1px);
-    box-shadow: 0 4px 20px rgba(193, 160, 251, 0.3);
   }
 
   .today-btn.done {
@@ -1157,6 +1157,95 @@ if ('serviceWorker' in navigator) {
     .month-nav button { min-width: 44px; min-height: 44px; }
     .zen-breaks .zb-toggle { min-height: 44px; }
   }
+
+  /* ─── The quiet look ─── */
+
+  :root { --bg: #0c0f13; --line: rgba(255,255,255,.09); --panel: rgba(255,255,255,.045); --serif: ui-serif, "New York", "Iowan Old Style", Palatino, serif; }
+  body { zoom: 1; font-family: system-ui, -apple-system, sans-serif; background: radial-gradient(120% 55% at 50% 0%, color-mix(in srgb, var(--accent) 17%, transparent), transparent 70%) no-repeat, var(--bg); }
+  body::before { content: none; }
+  html { background: var(--bg); }
+  html, body { height: auto; min-height: 100%; }
+  .app { max-width: 1320px; }
+  .app button, .app textarea, .sleep-set button { font-family: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  .habit-tabs { justify-content: center; gap: 12px; margin-bottom: 4px; }
+  .habit-slot { flex: 0 1 auto; }
+  .habit-slot > .habit-tab, .habit-slot:has(> .name-edit) > .habit-tab { padding: 0 8px; min-height: 44px; font-size: 13px; background: none; border: 0; border-radius: 0; border-bottom: 2px solid transparent; }
+  .habit-slot > .habit-tab.active { border-bottom-color: var(--accent); }
+  .habit-slot > .name-edit { position: static; margin: 0; align-self: center; }
+  .habit-tab .ht-streak { display: none; }
+
+  .header { flex-wrap: nowrap; gap: 8px; margin-bottom: 8px; }
+  .logo-area { flex: 1; min-width: 0; }
+  .logo-icon { width: 32px; height: 32px; background: var(--accent); }
+  .logo-text h1 { font-family: var(--serif); font-size: 20px; }
+  .logo-text span { font-size: 13px; text-transform: none; letter-spacing: 0; }
+  .hubnav-btn { background: none; border-color: transparent; }
+
+  .habit-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .col-a, .col-b { min-width: 0; }
+  .col-a { display: flex; flex-direction: column; gap: 14px; }
+  .streak-banner { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 0; padding: 0; background: none; border: 0; border-radius: 0; overflow: visible; text-align: center; }
+  .streak-banner::after { content: none; }
+  .plant { height: clamp(170px, 25vh, 270px); width: 100%; overflow: visible; fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+  .plant .leaf { fill: color-mix(in srgb, var(--accent) 26%, transparent); }
+  .plant .next { fill: none; stroke-dasharray: 3 5; }
+  .plant .ground { stroke: var(--text-faint); }
+  .streak-left { display: block; }
+  .streak-info h2, .streak-info h2 em { font: 500 36px/1.08 var(--serif); letter-spacing: -.025em; color: var(--text); }
+  .streak-info h2 em { color: var(--accent); }
+  .streak-info p { font-size: 15px; margin-top: 6px; }
+  .streak-right { width: 100%; }
+  .btn-group { flex-direction: row; justify-content: center; flex-wrap: wrap; gap: 6px; width: 100%; }
+  .btn-group .today-btn, .btn-group .skip-btn { width: auto; min-height: 50px; border-radius: 999px; font-size: 15px; font-weight: 600; }
+  .btn-group .today-btn { order: -1; padding: 0 30px; }
+  .btn-group .today-btn.done { background: none; }
+  .btn-group .today-btn:hover { box-shadow: none; }
+  .btn-group .skip-btn { border: 0; background: none; opacity: 1; color: var(--text-dim); font-weight: 400; padding: 0 16px; }
+  .btn-group .skip-btn.skipped { color: var(--danger); }
+  .sleep-ask { margin: 0; border: 0; border-radius: 22px; background: var(--panel); }
+
+  #zen-card-calendar .month-nav button { background: none; border: 0; min-width: 44px; min-height: 44px; }
+  #zen-card-calendar .month-nav h3 { font: 500 20px var(--serif); }
+  #zen-card-calendar .cal-header span { font-size: 13px; text-transform: none; letter-spacing: 0; }
+  #zen-card-calendar .cal-grid { flex: none; grid-auto-rows: auto; gap: 4px 2px; }
+  #zen-card-calendar .cal-day { justify-self: center; align-self: center; width: 100%; max-width: 44px; height: 44px; min-height: 44px; aspect-ratio: auto; border-radius: 50%; border: 1px solid transparent; font-size: 13px; }
+  #zen-card-calendar .cal-day.tended { background: color-mix(in srgb, var(--accent) 30%, transparent); color: var(--text); }
+  #zen-card-calendar .cal-day.tended::after { content: none; }
+  #zen-card-calendar .cal-day.missed:not(.tended) { color: var(--text-dim); opacity: 1; }
+  #zen-card-calendar .cal-day.today { border-color: var(--accent); }
+  .header-stats { display: block; margin: 12px 0 0; text-align: center; font-size: 13px; color: var(--text-dim); }
+
+  .more { margin-top: 20px; border-top: 1px solid var(--line); }
+  .more summary { min-height: 52px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 15px; color: var(--text-dim); list-style: none; }
+  .more summary::-webkit-details-marker { display: none; }
+  .more summary::after { content: '＋'; margin-left: 8px; }
+  .more[open] summary::after { content: '−'; }
+  .more .main-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 0 40px; }
+  .more .side-panel { display: flex; flex-direction: column; }
+  .more .card, .more .zen-breaks, .more .zen-breaks.reward, .more .zen-breaks.penalty { flex: none; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 18px 0; margin: 0; }
+  .more .card-title { font-size: 15px; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--text); }
+  .more .card-title::before { content: none; }
+  .more .zen-breaks .zb-text b { font-size: 15px; }
+  .more .zen-breaks .zb-text span, .more .journal-hint, .more .milestone p, .more .rhythm-label, .more #zen-card-wisdom p { font-size: 13px !important; font-family: inherit !important; letter-spacing: 0 !important; }
+  .more .milestone h4 { font-size: 13px; }
+  .more .milestone { background: none; border-color: transparent; padding-inline: 0; }
+  .more .journal-textarea { min-height: 80px; width: 100%; }
+
+  @media (min-width: 1000px) {
+    .habit-layout { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 72px; align-items: center; min-height: calc(100vh - 190px); }
+    .plant { height: clamp(260px, 40vh, 430px); }
+    .streak-info h2, .streak-info h2 em { font-size: 64px; }
+    #zen-card-calendar .cal-day { max-width: 60px; height: clamp(44px, 7.4vh, 60px); font-size: 15px; }
+    #zen-card-calendar .month-nav h3 { font-size: 36px; }
+    .habit-tab .ht-streak { display: inline; font-size: 13px; background: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    #confetti { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -1177,17 +1266,17 @@ const HABITS = {
   garden: {
     key: 'zen_garden_data',
     tabIcon: '🪴', tabLabel: 'My habit',
-    logo: '🪴', title: 'My habit', subtitle: 'Daily tracker',
+    logo: '🪴', title: 'My habit', subtitle: 'Every day',
     zeroFlame: '🌱', streakUnit: 'in a row',
-    awaitMsg: 'Your garden awaits your attention today',
+    awaitMsg: 'Did you do it today?',
     doneStatusMsg: 'Garden tended today — well done',
     skipStatusMsg: 'You broke the discipline. Get back on track tomorrow.',
     doneBtnLabel: 'I did it today', doneDoneLabel: '✓ Done today',
-    skipBtnLabel: "Didn't Follow It", skippedLabel: "✕ Didn't Follow It",
-    calendarTitle: 'Growth Calendar',
-    journalPlaceholder: 'How are you feeling today? What helped you stay focused...',
+    skipBtnLabel: "Didn't do it", skippedLabel: "✕ Didn't do it",
+    calendarTitle: 'Your month',
+    journalPlaceholder: 'How did today go?',
     tendPopupLabel: '🌿 Tended Garden', statusDoneWord: 'Tended', statusSkipWord: "Didn't follow it",
-    warningTitle: "You Didn't Follow It",
+    warningTitle: "You didn't do it",
     hasBreakStrip: true,
     milestoneIcons: ['🌱', '🌿', '🌳', '🏔️', '🌸'],
     confettiColors: ['#c1a0fb', '#c9b458', '#e8e5df', '#8f74d0', '#d3c4fa'],
@@ -1216,7 +1305,7 @@ const HABITS = {
   sleep: {
     key: 'zen_sleep_data',
     tabIcon: '😴', tabLabel: 'Sleep ≤7h',
-    logo: '🌙', title: 'No Oversleeping', subtitle: 'Sleep ≤ 7 Hours Tracker',
+    logo: '🌙', title: 'No Oversleeping', subtitle: '7 hours or less',
     zeroFlame: '😴', streakUnit: 'under 7h',
     awaitMsg: "Log today's sleep before you forget",
     doneStatusMsg: 'Logged — under 7 hours today. Nice.',
@@ -1259,7 +1348,7 @@ const sleepLimit = data => data.limit >= SLEEP_MIN && data.limit <= SLEEP_MAX ? 
 function wordSleep(n) {
   const h = `≤${n}h`;
   Object.assign(HABITS.sleep, {
-    tabLabel: `Sleep ${h}`, subtitle: `Sleep ≤ ${n} Hours Tracker`, streakUnit: `within ${n}h`,
+    tabLabel: `Sleep ${h}`, subtitle: `${n} hours or less`, streakUnit: `within ${n}h`,
     doneStatusMsg: `Logged — within ${n} hours today. Nice.`, doneBtnLabel: `Slept ${h} Today`, doneDoneLabel: `✓ Logged — Within ${n}h`,
     tendPopupLabel: `😴 Slept ${h}`, statusDoneWord: `Slept ${h}`,
   });
@@ -1528,6 +1617,34 @@ function fireConfetti(habitId) {
   animate();
 }
 
+// ─── PICTURE ───
+
+// One stem with a leaf for each day of the run, up to 14. Today's open leaf is dashed.
+
+function plantHTML(streak, open) {
+  const n = Math.min(streak, 14), leaves = n + (open && n < 14 ? 1 : 0);
+  const top = 176 - (n ? 34 + leaves * 9.5 : 28), x = y => 120 + Math.sin((176 - y) / 30) * 9;
+  let stem = 'M120 176';
+  for (let y = 172; y > top; y -= 4) stem += `L${x(y).toFixed(1)} ${y}`;
+  stem += `L${x(top).toFixed(1)} ${top}`;
+  let out = '';
+  for (let i = 0; i < leaves; i++) {
+    const y = (n ? 162 : 154) - i * (158 - top) / Math.max(leaves, 1), side = i % 2 ? 1 : -1, len = n ? 34 - i * 1.1 : 26;
+    out += `<path class="${i < n ? 'leaf' : 'leaf next'}" transform="translate(${x(y).toFixed(1)} ${y.toFixed(1)}) scale(${side} 1) rotate(-24)" d="M0 0Q${len * .45} ${-len * .48} ${len} 0Q${len * .45} ${len * .48} 0 0Z"/>`;
+  }
+  const bloom = streak >= 30 ? `<circle class="leaf" cx="${x(top).toFixed(1)}" cy="${top - 9}" r="9"/>` : '';
+  const label = streak ? `A plant with ${n} ${n === 1 ? 'leaf' : 'leaves'}, one for each day of your run` : 'A seed waiting to grow';
+  const height = Math.max(136, 216 - top);
+  return `<svg class="plant" viewBox="40 ${196 - height} 160 ${height}" role="img" aria-label="${label}">
+      <path class="ground" d="M62 176Q120 170 178 176"/><path d="${stem}"/>${out}${bloom}
+      ${streak ? '' : '<ellipse class="leaf" cx="120" cy="177" rx="8" ry="5"/>'}
+    </svg>`;
+}
+
+// The More section stays as it was left between redraws, and starts open inside a demo.
+
+let moreOpen = window.name.startsWith('hub-demo:') && !window.HUB_DEMO?.trial;
+
 // ─── RENDER ───
 // Each habit remembers which calendar month it was browsing independently.
 let viewYM = (function () {
@@ -1659,20 +1776,6 @@ function render() {
           ${activeHabit === 'garden' ? nameHTML(gardenData) : sleepNameHTML(h)}
         </div>
       </div>
-      <div class="header-stats">
-        <div class="header-stat">
-          <div class="value accent">${streak}</div>
-          <div class="label">Current Streak</div>
-        </div>
-        <div class="header-stat">
-          <div class="value gold">${best}</div>
-          <div class="label">Best Streak</div>
-        </div>
-        <div class="header-stat">
-          <div class="value">${total}</div>
-          <div class="label">Total Days</div>
-        </div>
-      </div>
       <!-- Part of the template, because every render rebuilds the page. sync-engine paints the dot through [data-tsync-baked]. -->
       <div class="header-icons">
         <button class="hubnav-btn" onclick="window.hubNavSwitch && window.hubNavSwitch(event)" title="Switch app" aria-label="Switch app"><span class="hubnav-btn-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="2"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="2"/><rect x="13" y="13" width="7.5" height="7.5" rx="2"/></svg></span></button>
@@ -1684,12 +1787,14 @@ function render() {
       </div>
     </div>
 
+    <div class="habit-layout">
+    <div class="col-a">
     ${activeHabit === 'sleep' && asksLimit(sleepData) ? limitHTML(sleepData) : ''}
     <div class="streak-banner">
+      ${plantHTML(streak, !todayDone && !todaySkipped)}
       <div class="streak-left">
-        <div class="streak-flame">${streak > 0 ? '🔥' : h.zeroFlame}</div>
         <div class="streak-info">
-          <h2>${streak > 0 ? `<em>${streak}</em> day${streak > 1 ? 's' : ''} ${h.streakUnit}` : lastRun ? 'Pick it back up' : 'Start your journey today'}</h2>
+          <h2>${streak > 0 ? `<em>${streak}</em> day${streak > 1 ? 's' : ''} ${h.streakUnit}.` : lastRun ? 'Pick it back up.' : 'Day one starts today.'}</h2>
           <p>${todayDone ? h.doneStatusMsg : todaySkipped ? h.skipStatusMsg : lastRun ? `Last run ${lastRun} day${lastRun > 1 ? 's' : ''}, best ${best}. Your badges stay.` : h.awaitMsg}</p>
         </div>
       </div>
@@ -1704,11 +1809,10 @@ function render() {
       </div>
     </div>
 
-    ${zenBreakStrip(activeHabit)}
+    </div>
 
-    <div class="main-grid">
-      <div class="card" id="zen-card-calendar">
-        <div class="card-title">${h.calendarTitle}</div>
+    <div class="col-b">
+      <div id="zen-card-calendar" role="group" aria-label="${h.calendarTitle}">
         <div class="month-nav">
           <button onclick="changeMonth(-1)">←</button>
           <h3>${monthName}</h3>
@@ -1719,18 +1823,26 @@ function render() {
         </div>
         <div class="cal-grid">${calDays}</div>
 
-        <div style="margin-top: 10px;" id="zen-card-reflections">
-          <div class="card-title">Reflections</div>
+      </div>
+      <div class="header-stats">Best streak ${best} · ${total} day${total === 1 ? '' : 's'} in total</div>
+    </div>
+    </div>
+
+    <details class="more"${moreOpen ? ' open' : ''} ontoggle="moreOpen = this.open">
+      <summary>More</summary>
+      ${zenBreakStrip(activeHabit)}
+      <div class="main-grid">
+        <div class="card" id="zen-card-reflections">
+          <div class="card-title">Notes</div>
           <div class="journal-area">
-            <textarea class="journal-textarea" placeholder="${h.journalPlaceholder}" oninput="saveJournal(this.value)">${journal}</textarea>
-            <div class="journal-hint">Private — only you can see this</div>
+            <textarea class="journal-textarea" aria-label="Notes for today" placeholder="${h.journalPlaceholder}" oninput="saveJournal(this.value)">${journal}</textarea>
+            <div class="journal-hint">Only you can see this</div>
           </div>
         </div>
-      </div>
 
       <div class="side-panel">
         <div class="card" id="zen-card-rhythm">
-          <div class="card-title">This Week's Rhythm</div>
+          <div class="card-title">This week</div>
           <div style="margin:0 0 12px"><button type="button" data-why="Look at the last weeks of my habit and sleep. When do I slip, is there a pattern with my study days, and what small thing could help?" hidden>When do I slip?</button></div>
           <div class="rhythm-row">
             ${week.map(w => `
@@ -1761,14 +1873,15 @@ function render() {
         </div>
 
         <div class="card" id="zen-card-wisdom">
-          <div class="card-title">Today's Wisdom</div>
+          <div class="card-title">Quote of the day</div>
           <div>
             <p style="font-family: 'Instrument Serif', serif; font-style: italic; font-size: 12px; color: var(--text-dim); line-height: 1.4;">${quote.text}</p>
             <p style="font-size: 11px; color: var(--text-faint); margin-top: 4px; letter-spacing: 0.04em;">${quote.attr}</p>
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </details>
   `;
 }
 
@@ -1917,7 +2030,7 @@ function saveJournal(val, key) {
 // ─── INIT ───
 render();
 </script>
-<script src="hub-nav.js?v=20260926a"></script>
+<script src="hub-nav.js?v=20261231c"></script>
 
 <!-- ══ SAFE AREA ════════════════════════════════════════════════════════════
      Every app declares apple-mobile-web-app-status-bar-style=black-translucent,

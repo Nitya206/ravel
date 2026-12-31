@@ -80,7 +80,7 @@
     const find = async (target) => {
       const [sel, words] = target.split(' ~ ').map((t) => t.trim());
       for (let i = 0; i < 160; i++) {
-        const hit = [...document.querySelectorAll(sel)].find((e) => shown(e) && (!words || ((e.getAttribute('aria-label') || '') + ' ' + (e.innerText || e.textContent)).toLowerCase().includes(words.toLowerCase())));
+        const bar = document.querySelector('rt-bar'), hit = [...document.querySelectorAll(sel), ...(bar && bar.shadowRoot ? bar.shadowRoot.querySelectorAll(sel) : [])].find((e) => shown(e) && (!words || ((e.getAttribute('aria-label') || '') + ' ' + (e.innerText || e.textContent)).toLowerCase().includes(words.toLowerCase())));
         if (hit) return hit;
         await nap(50);
       }
@@ -113,6 +113,9 @@
     // The dot stands for a finger, so it hides while a step only shows something.
     const reach = async (target, only) => {
       const el = await find(target), top = el.closest('dialog[open]') || document.body;
+      // The top bar keeps its own styles, so the finger and the ring bring theirs along.
+      const root = el.getRootNode(), css = document.querySelector('[data-hd-css]');
+      if (root !== document && css && !root.querySelector('[data-hd-css]')) root.append(css.cloneNode(true));
       if (dot.parentElement !== top) top.append(dot);
       await view(el);
       const r = el.getBoundingClientRect();
@@ -186,6 +189,7 @@
     addEventListener('load', () => setTimeout(() => {
       if (seed.trial) document.documentElement.classList.add('hd-sample');
       const css = document.createElement('style');
+      css.dataset.hdCss = '';
       css.textContent = `${seed.hide ? seed.hide + '{display:none!important}' : ''}.hd-dot{position:fixed;z-index:2147483647;top:-13px;left:-13px;width:26px;height:26px;border-radius:50%;box-sizing:border-box;background:rgba(255,255,255,.4);border:2px solid #fff;box-shadow:0 2px 12px #000a;pointer-events:none;transition:transform .55s cubic-bezier(.4,0,.2,1),opacity .3s}
         .hd-dot[hidden]{display:block!important;opacity:0}.hd-dot.press{background:#fff}.hd-ring{outline:2px solid ${seed.color || '#fff'}!important;outline-offset:6px!important;border-radius:10px;box-shadow:0 0 0 12px color-mix(in srgb,${seed.color || '#fff'} 16%,transparent)!important}
         .hd-bubble{all:unset;position:fixed;inset:auto;z-index:2147483646;box-sizing:border-box;width:max-content;max-width:min(340px,calc(100vw - 24px));padding:12px 16px;border-radius:14px;background:${seed.color || '#fff'};color:#0b0f18;font:600 17px/1.4 system-ui,sans-serif;box-shadow:0 10px 34px #000a;opacity:0;visibility:hidden;translate:0 6px;pointer-events:none;overflow:visible;transition:opacity .25s ease,translate .25s ease,visibility .25s}
@@ -244,6 +248,9 @@
       const own = tags.findIndex((t) => /hub-demos/.test(t)), wrap = (c) => '<script>' + c.replace(/<\/script/gi, '<\\/script') + '<\/script>';
       const code = await Promise.all(tags.map((t) => (menu ? /sync-config|sync-engine|push-client/ : /sync-config|sync-engine|push-client|hub-nav/).test(t) ? '' : get(t.match(/src="([^"]+)"/)[1])));
       tags.forEach((t, i) => { text = text.replace(t, () => i !== own && code[i] ? wrap(code[i]) : ''); });
+      // A shared style file is written into the page too, because the copy has no address to load it from.
+      const looks = text.match(/<link rel="stylesheet" href="[\w.-]+\.css[^"]*">/g) || [];
+      for (const t of looks) { const css = await get(t.match(/href="([^"]+)"/)[1]); text = text.replace(t, () => '<style>' + css + '</style>'); }
       if (own >= 0) text = text.replace(/<head[^>]*>/, (h) => h + wrap(code[own]));
       return text;
     })();
@@ -255,7 +262,7 @@
     const text = whole && whole.replace(/env\(safe-area-inset-[a-z]+(?:,[^()]*)?\)/g, '0px');
     f.setAttribute('sandbox', 'allow-scripts allow-forms');
     f.title = 'Practice copy with made-up data';
-    f.name = 'hub-demo:' + JSON.stringify({ now: new Date(app.now || '2027-01-14T18:30:00').getTime(), data: app.data(), hide: app.hide, color: app.color });
+    f.name = 'hub-demo:' + JSON.stringify({ now: new Date(app.now || '2027-01-14T18:30:00').getTime(), data: app.data(), hide: app.hide, color: app.color, file: file(), mark: (() => { const i = document.querySelector('rt-bar')?.shadowRoot?.querySelector('.mark i'); return i ? i.style.backgroundImage : ''; })() });
     if (text) f.srcdoc = text;
     return text ? f : null;
   };
@@ -343,12 +350,12 @@
   }
 
   /* ── THE D BUTTON ──
-     It sits beside the app's name and fades once the demos were closed. The Apps menu has them too. */
+     It sits beside the app's name and fades once the demos were closed. Pages with the shared bar have the demos in its Menu alone. */
   function place() {
     if (!app || (inside && !sample) || !document.body) return;
     if (!inside && api.strip) api.strip(app);
     const host = [...document.querySelectorAll(app.title)].find((e) => e.getClientRects().length), old = document.querySelector('.hd-d');
-    if (!host) { if (old) old.remove(); return; }
+    if (!host || document.querySelector('rt-bar')) { if (old) old.remove(); return; }
     if (old && (app.inside ? old.parentElement : old.previousElementSibling) === host) { old.classList.toggle('used', !!read().shut[app.id]); return; }
     if (old) old.remove();
     const b = document.createElement('button');
@@ -420,16 +427,14 @@
     .hd-say:not(.hd-unseen){margin:0;color:var(--ink);font:500 16px/1.5 var(--text)}
     .hd-do{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;min-height:44px}
     .hd-sheet .hd-do .main{background:var(--go);color:var(--goink);font-weight:600}
-    /* Each window wears its app's own colours and type. */
-    .hd-for-hub{--bg:radial-gradient(90% 70% at 12% 0,rgba(79,142,247,.2),transparent 70%),radial-gradient(70% 60% at 95% 100%,rgba(74,222,128,.1),transparent 70%),#060810;--ink:#e8eef8;--soft:#b9c5da;--line:rgba(143,180,255,.24);--title:700 18px/1.4 'Orbitron',sans-serif;--text:'Space Grotesk',system-ui,sans-serif;--go:linear-gradient(120deg,#4ade80,#8fb4ff);--goink:#060810}
-    .hd-for-proc{--bg:radial-gradient(80% 60% at 100% 0,rgba(168,85,247,.24),transparent 70%),radial-gradient(70% 60% at 0 100%,rgba(0,229,255,.14),transparent 70%),#06060f;--ink:#eef0ff;--soft:#b4bfe6;--line:rgba(100,200,255,.3);--round:6px;--title:800 18px/1.4 'Orbitron',sans-serif;--text:'JetBrains Mono',ui-monospace,monospace;--go:linear-gradient(120deg,#00e5ff,#b98cff);--goink:#06060f}
-    .hd-for-zen{--bg:#19181f;--ink:#e8e5df;--soft:#bdb9b0;--line:#393547;--title:400 25px/1.2 'Instrument Serif',Georgia,serif;--text:'DM Sans',system-ui,sans-serif;--go:#c1a0fb;--goink:#0f110f}
-    .hd-for-rituals{--bg:linear-gradient(160deg,rgba(227,167,154,.13),transparent 45%),#150f12;--ink:#f3ebe5;--soft:#c2b3ad;--line:rgba(243,228,220,.2);--round:999px;--title:italic 500 28px/1.15 'Cormorant Garamond',Georgia,serif;--text:'Manrope',system-ui,sans-serif;--go:#e3a79a;--goink:#1b1013}
-    .hd-for-shopping{--bg:#12151d;--ink:#e7e9ee;--soft:#a9b1c2;--line:#303748;--title:700 20px/1.3 'DM Sans',system-ui,sans-serif;--text:'DM Sans',system-ui,sans-serif;--go:#f2b84b;--goink:#17120a}
-    .hd-for-proc.hd-sheet,.hd-for-proc .hd-stage{border-radius:10px}
-    .hd-for-proc.hd-sheet button,.hd-for-proc .hd-say{font-size:13px}
+    /* Every window has the one Ravel look. Only its accent is the app's. */
+    .hd-sheet{--serif:ui-serif,'New York','Iowan Old Style',Palatino,serif;--sans:system-ui,-apple-system,'Segoe UI',sans-serif;--bg:radial-gradient(80% 50% at 50% 0,color-mix(in srgb,var(--hd) 12%,transparent),transparent 70%),#14161a;--ink:#f1eeea;--soft:#b9b6b8;--line:rgba(255,255,255,.09);--round:99px;--title:400 30px/1.3 var(--serif);--text:var(--sans);--go:var(--hd);--goink:#0b0f18}
+    .hd-sheet .hd-close{border-radius:50%;background:rgba(255,255,255,.06)}
+    .hd-sheet .hd-tabs button{border-color:transparent;background:rgba(255,255,255,.045)}
+    .hd-stage{border:0;border-radius:24px;background:#0c0f13}
+    @media(min-width:700px){.hd-sheet{--title:400 38px/1.3 var(--serif);gap:14px;padding:26px 28px 18px;border-radius:36px;width:min(1180px,calc(100vw - 48px))}.hd-sheet button{font-size:15px}}
     @media(min-width:820px){.hd-tabs{flex-wrap:wrap}}
-    @media(max-width:560px){.hd-sheet{--edge:calc(28px + env(safe-area-inset-top,0px));--foot:calc(16px + env(safe-area-inset-bottom,0px));width:calc(100vw - 24px);height:calc(100% - var(--edge) - var(--foot));margin:var(--edge) auto var(--foot);padding:14px 16px;border-radius:22px;gap:9px}.hd-do button{flex:1 1 auto;padding-inline:9px}.hd-do .main{flex-basis:100%}.hd-do{min-height:96px;align-content:end}.hd-do:has(.main:only-child){align-content:end}}
+    @media(max-width:560px){.hd-sheet{--edge:calc(28px + env(safe-area-inset-top,0px));--foot:calc(16px + env(safe-area-inset-bottom,0px));width:calc(100vw - 24px);height:calc(100% - var(--edge) - var(--foot));margin:var(--edge) auto var(--foot);padding:14px 16px;border-radius:22px;gap:9px}.hd-do button{flex:1 1 auto;padding-inline:9px}.hd-do .main{flex-basis:100%}.hd-do{min-height:48px;align-content:end}.hd-do:has(.main:only-child){align-content:end}}
     @media(max-width:560px) and (max-height:620px){.hd-sheet{--edge:calc(14px + env(safe-area-inset-top,0px));--foot:calc(12px + env(safe-area-inset-bottom,0px))}}
     /* The D is the same size in every app, 8px after the name and level with the middle of its small letters. */
     .logo-text .hd-d{--hd-y:1.9px;margin:-14px -4px}
@@ -518,13 +523,12 @@ window.hubDemos.add({
     { id: 'hub-meet', title: 'Your apps', steps: [
       ['Study keeps classes, tasks, exams and marks.', 'look .card.card-study'],
       ['Breaks turns study time into break time.', 'look .card.card-proc'],
-      ['Habits tracks one habit a day.', 'look .card.card-zen'],
-      ['Care keeps your daily routines.', 'look .card.card-care'],
+      ['Daily keeps one habit, sleep and your routines.', 'look .card.card-care'],
       ['Money shows what you can still spend.', 'look .card.card-shop'],
     ] },
     { id: 'hub-day', title: 'Your day', steps: [
-      ['These numbers sum up today in every app.', 'look .card-study .c-main', 'look .card-zen .c-main'],
-      ['Each card shows a little more, and a tap opens its app.', 'look .card.card-study', 'look .card.card-care'],
+      ['These numbers sum up today in every app.', 'look .card-study .c-main', 'look .card-care .c-main'],
+      ['A tap on one opens that app.', 'look .card.card-study', 'look .card.card-care'],
     ] },
     { id: 'hub-log', title: 'Log spending', steps: [
       ['Log what you spent without opening Money.', 'tap .g-add'],
@@ -532,12 +536,12 @@ window.hubDemos.add({
       ['It is saved in Money at once.', 'tap #hl-go', 'look .card-shop .c-main'],
     ] },
     { id: 'hub-apps', title: 'Choose your apps', steps: [
-      ['Keep only the apps you use.', 'tap .hn-choose'],
-      ['Tap an app to hide it. Its data stays.', 'tap .hn-choices [data-app=zen]', 'tap .hn-choices [data-app=rituals]'],
-      ['Save, and Ravel shows only the apps you kept.', 'tap .hn-chooser [data-go]', 'look .bento'],
+      ['Keep only the apps you use. It is in the Menu.', 'tap .end [data-do=menu]'],
+      ['Tap an app to hide it. Its data stays.', 'tap .menu [data-do="app:shopping"], .menu [data-do=choose]'],
+      ['Turn it back on here any time.', 'look .menu [data-do="app:shopping"], .hn-choices [data-app=shopping]'],
     ] },
     { id: 'hub-find', title: 'Find anything', steps: [
-      ['Search looks through every app at once.', 'tap #hub-search-slot .date-pill'],
+      ['Search looks through every app at once.', 'tap .end [data-do=search]'],
       ['Type a word and tap a result to go straight there.', 'type #hn-s-input | attendance', 'look .hn-result'],
     ] },
   ],
@@ -621,7 +625,7 @@ window.hubDemos.add({
   };
 
   window.hubDemos.add({
-    id: 'rituals', file: 'rituals-tracker.html', name: 'Care', color: '#e3a79a', title: '.brand h1', offer: '.main > .enter',
+    id: 'rituals', file: 'rituals-tracker.html', name: 'Daily', color: '#fc947e', title: '.brand h1', offer: '.main > .enter',
     fresh: () => {
       try {
         const d = JSON.parse(localStorage.getItem('rituals_v1')) || {};
@@ -643,8 +647,8 @@ window.hubDemos.add({
         ['Pick when you do it.', 'tap [data-part="night"]'],
         ['Save it, and it joins your list.', 'tap .sheet [data-save]', 'look .rcard ~ Face serum']] },
       { id: 'rituals-insights', title: 'See your progress', steps: [
-        ['Insights shows how much you have kept this week.', 'tap [data-tab="stats"]', 'look .kpis'],
-        ['Each ritual shows its streak, its best and this month.', 'look .scard-nums'],
+        ['Progress shows your run and your week.', 'tap [data-tab="progress"]', 'look .dp-status'],
+        ['Rituals shows each one with its streak, its best and this month.', 'tap .page-head [data-tab="stats"], .main [data-tab="stats"]', 'look .scard-nums'],
         ['The squares are the last four weeks, so gaps stand out.', 'look .strip']] },
     ],
   });
@@ -725,7 +729,7 @@ window.hubDemos.add({
   const used = (d) => ['days', 'skipped'].some((k) => Object.keys(d[k] || {}).length) || Object.values(d.journal || {}).some(Boolean);
 
   window.hubDemos.add({
-    id: 'zen', file: 'zen-garden-tracker.html', name: 'Habits', color: '#c1a0fb', title: '.logo-text h1', offer: '.streak-banner', inside: true,
+    id: 'zen', file: 'zen-garden-tracker.html', name: 'Daily', color: '#fc947e', title: '.logo-text h1', offer: '.streak-banner', inside: true,
     fresh: () => !used(read('zen_garden_data')) && !used(read('zen_sleep_data')),
     data: () => ({
       zen_sleep_data: {
@@ -892,7 +896,7 @@ function demoData(){
   const left = () => { try { const v = JSON.parse(sessionStorage.getItem(OPEN)); return v && v.at ? v : null; } catch (_) { return null; } };
 
   // The bar takes the colour of the app's logo.
-  const COLOR = { [STUDY]: '#45d09e', 'Procrastination-Hub.html': '#35c6ef', 'zen-garden-tracker.html': '#c1a0fb', 'rituals-tracker.html': '#fc947e', 'Shopping-List.html': '#fabb41' };
+  const COLOR = { [STUDY]: '#45d09e', 'Procrastination-Hub.html': '#35c6ef', 'zen-garden-tracker.html': '#fc947e', 'rituals-tracker.html': '#fc947e', 'Shopping-List.html': '#fabb41' };
   // With tour, the Hub's tour plays first.
   D.trial = async (from, back, tour) => {
     const alone = typeof from === 'string' && !!from;
@@ -1002,6 +1006,7 @@ function demoData(){
       buttons.forEach(([label, mark, run]) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = label; x.setAttribute('data-' + mark, ''); x.onclick = run; row.append(x); });
       b.replaceChildren(p, row);
     };
+    b.dataset.k = on.length || undo ? 'sample' : 'new';
     if (on.length) {
       draw(`Sample data is still on in ${on.length} app${on.length > 1 ? 's' : ''}. Open one and tap Start my own when you are ready.`, ...(files().some((x) => cardOf(x) && unused(x) && !on.includes(x)) ? [['Try every app', 'again', () => D.trial()]] : []), ['Turn off all samples', 'off', () => { undo = on; keep([]); b.querySelector('button').focus(); }]);
     } else if (undo) {

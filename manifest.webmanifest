@@ -56,9 +56,9 @@
       ]
     },
     {
-      "name": "Habits",
-      "short_name": "Habits",
-      "url": "./zen-garden-tracker.html",
+      "name": "Daily",
+      "short_name": "Daily",
+      "url": "./rituals-tracker.html",
       "icons": [
         {
           "src": "icons/icon-192.png",

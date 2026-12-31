@@ -10,7 +10,7 @@
   const clock = (m) => m == null ? undefined : two(Math.floor(m / 60) % 24) + ':' + two(m % 60);
   const uid = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const text = (v, max = 160) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
-  // Care's day starts at 4 am, so a late night still counts for the day before.
+  // Daily's day starts at 4 am, so a late night still counts for the day before.
   const careDay = () => { const d = new Date(); if (d.getHours() < 4) d.setDate(d.getDate() - 1); return ymd(d); };
   const isDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v || '') && ymd(new Date(v + 'T12:00')) === v;
   const isTime = (v) => /^([01]\d|2[0-3]):[0-5]\d$/.test(v || '');
@@ -69,7 +69,7 @@
 
   // ---------- What the AI is told ----------
 
-  // The Habits app is described by numbers alone. Its habit is private, so its name is never read.
+  // The habit in Daily is described by numbers alone. Its habit is private, so its name is never read.
   const views = {
     study() {
       const list = todos().todos || [], live = read('study_live_session_v1', null);
@@ -240,7 +240,7 @@
     },
 
     add_ritual: {
-      about: 'Add a ritual in Care.', need: ['name'], args: { name: str('Name'), emoji: str('One emoji'), times: { type: 'array', items: { type: 'string', enum: parts() }, description: 'Parts of the day' }, days: WEEK, everyDays: num('Every so many days, in place of weekdays') },
+      about: 'Add a ritual in Daily.', need: ['name'], args: { name: str('Name'), emoji: str('One emoji'), times: { type: 'array', items: { type: 'string', enum: parts() }, description: 'Parts of the day' }, days: WEEK, everyDays: num('Every so many days, in place of weekdays') },
       run(a) {
         const c = read('rituals_v1', { routines: [], log: {} }), name = text(a.name, 80) || fail('The ritual needs a name'), days = [...new Set((a.days || []).filter((d) => d >= 0 && d <= 6))].sort();
         const r = { name, emoji: text(a.emoji, 8) || '✨', color: '#8fb4ff', category: 'other', times: parts().filter((p) => (a.times || []).includes(p)), schedule: a.everyDays > 1 ? { type: 'every', every: Math.round(a.everyDays), start: ymd() } : { type: 'days', days: days.length ? days : [0, 1, 2, 3, 4, 5, 6] }, checklist: [], notes: '', paused: false, id: uid('r'), created: ymd() };
@@ -370,6 +370,23 @@
     return spotters.flatMap((f) => { try { return f() || []; } catch { return []; } }).filter((n) => (!app || String(n.app).split(".")[0] === app || n.app === app) && !(hidden[n.id] >= today)).sort((a, b) => (b.weight || 0) - (a.weight || 0));
   };
   const hideNotice = (id, days = 3) => { const x = read(HID, {}), today = ymd(), d = new Date(); d.setDate(d.getDate() + days); for (const k in x) if (x[k] < today) delete x[k]; x[id] = ymd(d); write(HID, x); };
+
+  // Ravel speaks up once a day at most, and only about a notice marked `big`. SAID keeps what it said, so it never repeats itself.
+  // An exam or falling attendance (URGENT and up) may come on any day. The rest waits QUIET days after the last message.
+  const SAID = 'ravel_said_v1', URGENT = 80, QUIET = 3;
+  const dayAfter = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
+  const theOne = () => {
+    const s = read(SAID, {}), today = ymd(), all = notices().filter((n) => n.big && n.say);
+    if (s.day === today) return s.done ? null : all.find((n) => n.key === s.key) || null;
+    return all.sort((a, b) => b.big - a.big).find((n) => !(s.quiet?.[n.key] >= today) && (n.big >= URGENT || !(s.rest >= today))) || null;
+  };
+  // The first showing starts its rest. Closing it keeps the subject quiet for two weeks, an exam's until its day.
+  const said = (n, done) => {
+    const s = read(SAID, {}), today = ymd(), quiet = Object.fromEntries(Object.entries(s.quiet || {}).filter(([, day]) => day >= today));
+    if (s.day === today && s.key === n.key && !!s.done === !!done) return;
+    quiet[n.key] = dayAfter(done === 'closed' ? n.big >= 90 ? 1 : 14 : QUIET);
+    write(SAID, { v: 1, day: today, key: n.key, ...(done && { done: true }), rest: dayAfter(QUIET), quiet });
+  };
   const addView = (name, fn) => { views[name] = fn; };
   const clean = (x) => {
     const { label, hide, ...rest } = x;
@@ -513,5 +530,5 @@
   };
   addEventListener('load', () => resume());
 
-  window.RavelAgentCore = { see, declare, ask, run, tryOut, fields, begin, apply, keepUndo, keptUndo, load, add, addView, spot, notices, hideNotice, guess, inAreas, viewsOf, more, areaOf, MEMORY, redact, studyWindow, runInStudy, lookIn, tools, read, write, util: { ymd, uid, text, isDay, isTime, fail, byId, subjectOf, subjects, str, num, bool, pick, checkDay, checkTime, careDay }, end, undo, hand, REMIND };
+  window.RavelAgentCore = { see, declare, ask, run, tryOut, fields, begin, apply, keepUndo, keptUndo, load, add, addView, spot, notices, hideNotice, theOne, said, guess, inAreas, viewsOf, more, areaOf, MEMORY, redact, studyWindow, runInStudy, lookIn, tools, read, write, util: { ymd, uid, text, isDay, isTime, fail, byId, subjectOf, subjects, str, num, bool, pick, checkDay, checkTime, careDay }, end, undo, hand, REMIND };
 })();

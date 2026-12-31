@@ -29,7 +29,7 @@
   const todos = () => read('todosState_v4', {}).todos || [];
   const plain = (s) => String(s ?? '').replace(/&(amp|lt|gt);/g, (_, k) => ({ amp: '&', lt: '<', gt: '>' }[k]));
   const taskById = (id) => todos().find((t) => String(t.id) === String(id)) || fail('No task has that id. Read the tasks again.');
-  const hubOf = (t) => t.ritual ? (['__zen', '__sleep'].includes(t.ritual.rid) ? 'Habits' : 'Care') : t.shopping || t.budget ? 'Money' : '';
+  const hubOf = (t) => t.ritual ? 'Daily' : t.shopping || t.budget ? 'Money' : '';
   const PRIORITY = ['High', 'Medium', 'Low'], REPEAT = ['daily', 'weekdays', 'weekly'];
   const subjectCode = (v) => { const s = subjectOf(v); return s && s.id !== 's-other' ? s.code : 'Other'; };
   const links = (list) => (list || []).map((u) => {
@@ -721,14 +721,14 @@
   C.spot(() => {
     const out = [], today = ymd(), open = todos().filter((t) => !t.completed && !t.archived && !t.notDone && !t.ritual);
     const over = open.filter((t) => t.dueDate && t.dueDate < today);
-    if (over.length >= 3) out.push({ id: 'overdue-' + over.length, app: 'study.tasks', weight: 70, text: over.length + ' tasks are overdue', ask: 'Spread my overdue tasks over the next few days, around my classes.' });
+    if (over.length >= 3) out.push({ id: 'overdue-' + over.length, app: 'study.tasks', weight: 70, big: 50, key: 'overdue', say: [over.length + ' things are late.', 'I can spread them over the next few days.', 'Spread them out'], text: over.length + ' tasks are overdue', ask: 'Spread my overdue tasks over the next few days, around my classes.' });
     const stuck = open.filter((t) => +t.putOff >= 3).sort((a, b) => b.putOff - a.putOff)[0];
     if (stuck) out.push({ id: 'putoff-' + stuck.id + '-' + stuck.putOff, app: 'study.tasks', weight: 60, text: '"' + plain(stuck.task).split(' ').slice(0, 3).join(' ') + '" was put off ' + stuck.putOff + ' times', ask: 'I keep putting off "' + plain(stuck.task) + '". Split it into small steps and pick a day for it.' });
 
     const list = courses().map((c) => ({ c, n: numbersOf(c), o: outlook(c) })).filter((x) => x.n.held && x.o.R !== 0 && (x.n.pct < x.o.goal || x.o.misses - (x.o.planned || 0) <= 1)).sort((a, b) => a.n.pct - a.o.goal - (b.n.pct - b.o.goal));
     if (list.length) {
       const { c, n, o } = list[0], code = courseCode(c), low = n.pct < o.goal, spare = Math.max(0, o.misses - (o.planned || 0));
-      out.push({ id: 'attendance-' + c.id + '-' + n.present + '-' + n.held, app: 'study.attendance', weight: low ? 85 : 65, text: low ? code + ' is below ' + o.goal + '%' : code + ': ' + (spare ? 'one miss left' : 'no miss left'), ask: low ? 'How many ' + code + ' classes do I need to reach ' + o.goal + '%?' : 'Which classes of ' + code + ' must I attend to stay at ' + o.goal + '%?' });
+      out.push({ id: 'attendance-' + c.id + '-' + n.present + '-' + n.held, app: 'study.attendance', weight: low ? 85 : 65, big: low ? 85 : 65, key: 'attendance-' + c.id, say: [low || !spare ? 'Don’t skip ' + code + ' for now.' : 'You can miss ' + code + ' once more.', (low ? 'You’re at ' + Math.floor(n.pct * 10) / 10 + '%. ' : '') + (o.text || ''), 'Show me'], text: low ? code + ' is below ' + o.goal + '%' : code + ': ' + (spare ? 'one miss left' : 'no miss left'), ask: low ? 'How many ' + code + ' classes do I need to reach ' + o.goal + '%?' : 'Which classes of ' + code + ' must I attend to stay at ' + o.goal + '%?' });
     }
     const unmarked = window.Study?.attendance?.unmarkedDays?.() || [];
     if (unmarked.length) out.push({ id: 'unmarked-' + unmarked[0].date + '-' + unmarked.length, app: 'study.attendance', weight: 55, text: count(unmarked.length, 'day') + ' of classes unmarked', fill: 'On ' + at(unmarked[0].date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '') + ' I missed ' });

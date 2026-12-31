@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-app="daily">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Ravel Care</title>
+<title>Ravel Daily</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0e0a0c">
-<meta name="apple-mobile-web-app-title" content="Ravel Care">
+<meta name="apple-mobile-web-app-title" content="Ravel Daily">
 
 <!-- ══ PWA · installable web app (same as the other trackers) ══ -->
 <script>
@@ -55,14 +55,17 @@ if ('serviceWorker' in navigator) {
 
 <!-- ══ TRACKERS HUB · cross-device sync + notifications ══
      Must load before any app script so localStorage writes are captured. -->
-<script src="hub-demos.js?v=20260926a"></script>
-<script src="sync-config.js?v=20260926a"></script>
-<script src="sync-engine.js?v=20260926a"></script>
-<script src="class-day.js?v=20260926a"></script>
-<script src="agent-core.js?v=20260926a" defer></script>
-<script src="agent.js?v=20260926a" defer></script>
-<script src="push-client.js?v=20260926a"></script>
-<script src="zen-rules.js?v=20261225a"></script>
+<script src="hub-demos.js?v=20261231c"></script>
+<script src="sync-config.js?v=20261231c"></script>
+<script src="sync-engine.js?v=20261231c"></script>
+<script src="class-day.js?v=20261231c"></script>
+<script src="agent-core.js?v=20261231c" defer></script>
+<script src="agent.js?v=20261231c" defer></script>
+<script src="push-client.js?v=20261231c"></script>
+<script src="zen-rules.js?v=20261231c"></script>
+<script src="daily-progress.js?v=20261231a"></script>
+<link rel="stylesheet" href="ravel-look.css?v=20261231a">
+<script>addEventListener('pagereveal',e=>{const v=e.viewTransition;if(v)for(const p of[v.ready,v.finished])p.catch(()=>{})})</script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.onload=null;this.media='all'">
@@ -74,7 +77,7 @@ if ('serviceWorker' in navigator) {
    rose-gold accents. Serif for the moments, geometric sans for the work.
 ════════════════════════════════════════════════════════════════════ */
 :root {
-  --bg:        #0e0a0c;
+  --bg:        #0c0f13;
   --bg-2:      #150f12;
   --ink:       #f3ebe5;
   --ink-2:     #c2b3ad;
@@ -84,12 +87,12 @@ if ('serviceWorker' in navigator) {
   --line-2:    rgba(243, 228, 220, 0.16);
   --glass:     rgba(255, 240, 234, 0.035);
   --glass-2:   rgba(255, 240, 234, 0.06);
-  --rose:      #e3a79a;
+  --rose:      #fc947e;
   --champagne: #e6cf9e;
   --sage:      #a8c0a3;
   --danger:    #e08c86;
-  --serif:     'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
-  --sans:      'Manrope', 'Avenir Next', 'Segoe UI', sans-serif;
+  --serif:     ui-serif, "New York", "Iowan Old Style", Palatino, serif;
+  --sans:      system-ui, -apple-system, "Segoe UI", sans-serif;
   --r-lg:      22px;
   --r-md:      14px;
   --ease:      cubic-bezier(.22, 1, .36, 1);
@@ -190,7 +193,7 @@ input, textarea, select { font: inherit; color: inherit; }
   .side-top:not(:has(.next)) { grid-template-columns: 132px; justify-content: center; }
   .side-top .dial-center b { font-size: 26px; }
   .side-top .dial-center b small { font-size: 15px; }
-  .side-top .dial-center span { font-size: 10px; letter-spacing: 0.04em; }
+  .side-top .dial-center span { font-size: 11px; letter-spacing: 0.04em; }
   .side-top .next p { font-size: 16px; }
 }
 .dial { width: 100%; height: 100%; overflow: visible; }
@@ -253,9 +256,9 @@ input, textarea, select { font: inherit; color: inherit; }
 .util-w { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .util button.on svg { color: var(--rose); }
 .util .tsync-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-4); flex-shrink: 0; transition: background .3s, box-shadow .3s; }
-.util button[data-s="online"] .tsync-dot { background: #7fd6a0; box-shadow: 0 0 8px rgba(127, 214, 160, 0.7); }
-.util button[data-s="connecting"] .tsync-dot, .util button[data-s="init"] .tsync-dot { background: #e9c27a; box-shadow: 0 0 8px rgba(233, 194, 122, 0.7); animation: utilPulse 1.2s ease infinite; }
-.util button[data-s="offline"] .tsync-dot, .util button[data-s="error"] .tsync-dot { background: #ee8a8a; box-shadow: 0 0 8px rgba(238, 138, 138, 0.6); }
+.util button[data-s="online"] .tsync-dot { background: #7fd6a0; }
+.util button[data-s="connecting"] .tsync-dot, .util button[data-s="init"] .tsync-dot { background: #e9c27a; animation: utilPulse 1.2s ease infinite; }
+.util button[data-s="offline"] .tsync-dot, .util button[data-s="error"] .tsync-dot { background: #ee8a8a; }
 .util button[data-s="unpaired"] .tsync-dot, .util button[data-s="unconfigured"] .tsync-dot { background: var(--ink-4); box-shadow: none; }
 @keyframes utilPulse { 50% { opacity: 0.35; } }
 
@@ -399,7 +402,7 @@ input, textarea, select { font: inherit; color: inherit; }
 }
 .chip:hover { border-color: color-mix(in srgb, var(--c, var(--rose)) 60%, transparent); }
 .chip.on { background: color-mix(in srgb, var(--c, var(--rose)) 18%, transparent); border-color: color-mix(in srgb, var(--c, var(--rose)) 50%, transparent); color: var(--ink); }
-.chip.on::before { content: '✓'; font-size: 10px; color: var(--c, var(--rose)); }
+.chip.on::before { content: '✓'; font-size: 11px; color: var(--c, var(--rose)); }
 
 .note-preview { margin: 10px 0 0 52px; font: italic 400 15px/1.4 var(--serif); color: var(--ink-2); padding-left: 12px; border-left: 1px solid var(--line-2); }
 .slot-actions { display: flex; gap: 6px; margin: 12px 0 0 52px; flex-wrap: wrap; animation: rise .3s var(--ease) both; }
@@ -558,6 +561,20 @@ textarea.input { height: auto; min-height: 70px; padding: 10px 14px; resize: ver
   font-size: 13px; transition: all .3s var(--ease); box-shadow: 0 16px 40px rgba(0,0,0,.45); }
 .toast.in { opacity: 1; transform: translate(-50%, 0); }
 
+/* ── the habit and sleep rows, read from Habits ── */
+.slot.zen button:disabled { opacity: 0.4; cursor: default; transform: none; }
+.slot.zen a.more { position: relative; text-decoration: none; font-size: 15px; }
+.zen-hours, .zen-set { position: relative; margin: 12px 0 2px 52px; }
+.zen-hours { display: flex; flex-wrap: wrap; gap: 16px 8px; }
+.zen-what { flex-basis: 100%; color: var(--ink-2); font-size: 14px; }
+.zen-set { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.zen-hours .chip { position: relative; }
+.zen-hours .chip::before { content: ''; position: absolute; inset: -8px 0; }
+.zen-set button { min-width: 44px; min-height: 44px; }
+.zen-set .btn { justify-content: center; }
+.zen-set output { min-width: 52px; text-align: center; font: 500 22px var(--serif); font-variant-numeric: lining-nums tabular-nums; }
+.zen-set .step { border: 1px solid var(--line-2); border-radius: 50%; font-size: 18px; }
+
 /* ── mobile ── */
 .mob-head, .tabbar { display: none; }
 @media (max-width: 860px) {
@@ -571,7 +588,7 @@ textarea.input { height: auto; min-height: 70px; padding: 10px 14px; resize: ver
   .mob-head .dial-wrap { width: 118px; max-width: none; margin: 0; }
   .mob-head .dial-center b { font-size: 26px; }
   .mob-head .dial-center b small { font-size: 15px; }
-  .mob-head .dial-center span { font-size: 10px; letter-spacing: 0.04em; }
+  .mob-head .dial-center span { font-size: 11px; letter-spacing: 0.04em; }
   .mob-head .dial .hour { display: none; }
   .mob-head .next { grid-column: 1 / -1; }
   .tabbar {
@@ -598,7 +615,9 @@ textarea.input { height: auto; min-height: 70px; padding: 10px 14px; resize: ver
   .dp-row input { width: 100px; padding: 0 6px; font-size: 13px; }
   /* tapping the field opens the picker on a phone anyway — the icon only costs room */
   .dp-row input::-webkit-calendar-picker-indicator { display: none; }
-  .checklist, .note-preview, .slot-actions, .note-edit { margin-left: 0; }
+  .checklist, .note-preview, .slot-actions, .note-edit, .zen-hours, .zen-set { margin-left: 0; }
+  .zen-set { gap: 4px; }
+  .zen-set output { min-width: 40px; }
   .sheet { padding: 22px 18px 16px; border-radius: 22px; }
   .scrim { align-items: flex-end; padding: 0; }
   .sheet { max-height: 92vh; border-radius: 24px 24px 0 0; padding-bottom: calc(16px + var(--safe-b)); }
@@ -621,6 +640,224 @@ textarea.input { height: auto; min-height: 70px; padding: 10px 14px; resize: ver
   .week td.cell { height: 52px; }
   .pips { flex-wrap: wrap; justify-content: center; max-width: 26px; }
 }
+/* ── the friendly look: one glow, one big line, plain rows ── */
+
+.atmos::before { inset: 0; animation: none; background: radial-gradient(75% 42% at 50% -6%, rgba(252, 148, 126, 0.2), transparent 70%); }
+.atmos .arch, .grain { display: none; }
+.brand h1 { font: 500 28px/1 var(--serif); letter-spacing: -0.02em; }
+.date-line { font-size: 12.5px; margin-top: 0; }
+
+.hero { margin: 0 0 22px; }
+.hero-when { font-size: 14px; color: var(--ink-2); margin-bottom: 8px; }
+.hero-say { font: 500 36px/1.08 var(--serif); letter-spacing: -0.025em; overflow-wrap: anywhere; text-wrap: balance; }
+.hero-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; }
+.hero-act .btn { height: 48px; padding: 0 28px; font-size: 14px; }
+.hero-act .btn.ghost { padding: 0 16px; color: var(--ink-2); }
+.hero-act .btn.primary { color: #0b0f18; }
+.hero-act .btn.primary:hover { background: #ffab99; color: #0b0f18; }
+
+/* headings */
+
+.page-head { margin-bottom: 14px; align-items: center; gap: 10px; }
+.page-head h2 { font: 500 28px/1.15 var(--serif); letter-spacing: -0.02em; }
+.page-head .eyebrow { display: none; }
+[data-view="today"] .page-head { margin-bottom: 8px; flex-wrap: nowrap; }
+[data-view="today"] .page-head h2 { font-size: 20px; }
+[data-view="today"] .day-nav { gap: 0; }
+[data-view="today"] .day-nav .icon-btn { border-color: transparent; width: 44px; height: 44px; font-size: 20px; }
+[data-view="today"] .day-nav .lbl { min-width: 0; font-size: 12.5px; color: var(--ink-3); }
+.progress-line { margin: 0 0 14px; }
+.progress-line i { background: var(--rose); }
+
+/* quiet notes above the list */
+
+.close-day { margin: 0 0 6px; padding: 0 0 6px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; flex-wrap: wrap; gap: 4px; }
+.close-day p { font-size: 12.5px; }
+.close-day b { font-weight: 600; }
+.close-day span { display: inline; margin-left: 5px; font-size: 12.5px; }
+.close-day .btn { height: 44px; }
+
+/* rows */
+
+.bucket { margin: 0 0 12px; }
+.bucket-head { margin: 0; padding: 10px 0 2px; align-items: baseline; gap: 8px; }
+.bucket-head h3 { font: 600 14px/1.3 var(--sans); }
+.bucket-head .hours { font-size: 12.5px; color: var(--ink-3); }
+.bucket.live .bucket-head .hours { color: var(--rose); }
+.bucket-head .rule { visibility: hidden; }
+.bucket-head small, .win { display: none; }
+section.bucket:only-of-type .bucket-head { display: none; }
+.bucket-body { display: block; }
+.slot { margin: 0; border-bottom: 1px solid var(--line); }
+.slot-card, .slot-card:hover { border: 0; border-radius: 0; background: none; padding: 4px 0; overflow: visible; }
+.slot-card::before { display: none; }
+.slot.done .slot-card { background: none; }
+.slot.done .emoji, .slot.skip .emoji { opacity: 0.45; }
+.slot.done .slot-meta, .slot.done .streak, .slot.skip .slot-meta, .slot.skip .streak { color: var(--ink-4); }
+.slot.skip .slot-name { color: var(--ink-3); }
+.slot.skip .slot-card { opacity: 1; }
+.slot-row { gap: 8px; min-height: 46px; }
+.marks { display: contents; }
+.check { order: 0; }
+.slot-row > .emoji { order: 1; }
+.slot-body { order: 2; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; }
+.cross { order: 3; }
+.slot-row > .more { order: 4; }
+.check, .cross, .slot-row > .more { width: 32px; height: 32px; position: relative; }
+.check::before, .cross::before, .slot.zen a.more::before, .slot-row > .more::before { content: ''; position: absolute; inset: -8px; }
+.slot-row > .more::before, .slot.zen a.more::before { inset: -6px; }
+.check { margin: 0 4px 0 2px; }
+.cross { border-color: transparent; }
+.cross svg { width: 13px; height: 13px; }
+.emoji, .slot-row > .emoji { width: 26px; height: 26px; border: 0; background: none; font-size: 19px; }
+.slot-name { font-size: 15px; font-weight: 500; margin-right: auto; overflow-wrap: anywhere; }
+.slot-meta { margin: 0; font-size: 14px; }
+.slot-meta .late { font-style: normal; }
+.checklist, .note-preview, .slot-actions, .note-edit, .zen-hours, .zen-set { margin-left: 44px; }
+.checklist, .slot-actions, .note-edit { margin-top: 6px; margin-bottom: 8px; }
+.note-preview { margin-top: 2px; margin-bottom: 8px; font-size: 14px; }
+.zen-hours { margin-top: 2px; margin-bottom: 8px; }
+.zen-set { margin-bottom: 8px; }
+
+/* the other tabs */
+
+.empty { background: none; border: 0; padding: 24px 0; }
+.empty h3, .dp-name, .note-preview, .note-edit textarea { font-style: normal; }
+.empty-dial .dial-wrap { width: 200px; max-width: 100%; margin: 0 auto 20px; }
+@media (min-width: 860px) {
+  .empty { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 56px; align-content: center; justify-items: start; text-align: left; margin-top: 20px; padding: 36px 48px; border-radius: 32px; background: radial-gradient(70% 130% at 88% 0%, color-mix(in srgb, var(--rose) 30%, transparent), transparent 70%), rgba(255, 255, 255, .05); }
+  .empty > * { grid-column: 1; }
+  .empty > .empty-dial { grid-column: 2; grid-row: 1 / span 6; align-self: center; }
+  .empty-dial .dial-wrap { width: min(36vh, 300px); margin: 0; }
+  .empty h3 { font-size: 56px; } .empty p { margin-inline: 0; font-size: 17px; }
+  .empty > div:not(.empty-dial) { justify-content: flex-start; }
+}
+.wk { border: 0; border-radius: 22px; background: rgba(255, 255, 255, 0.045); margin-top: 22px; }
+.wk-top span { letter-spacing: 0; text-transform: none; font-size: 12.5px; }
+.wk-top b { font-style: normal; }
+
+/* calm type: no spaced capitals, nothing under 12px */
+
+.week th, .kpi span, .scard-nums span, .rcard .badge, .notes time, .field > label, .field > .lbl, .eyebrow { font: 500 12.5px var(--sans); letter-spacing: 0; text-transform: none; }
+.cat h3, .dp-name, .parts button b { font-style: normal; font-weight: 500; }
+.cat h3 { font-size: 20px; color: var(--ink); }
+.dp-name small, .parts button small, .nav .k { font-size: 12px; letter-spacing: 0; }
+.notes div { font-style: normal; }
+.page-head .eyebrow { display: none; }
+
+/* plain rows on the other tabs */
+
+.week, .dayparts { border: 0; border-radius: 0; background: none; }
+.week th:first-child, .week td.name { padding-left: 0 !important; }
+.rgrid { gap: 0 28px; }
+.rcard, .rcard:hover { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; padding: 12px 0; transform: none; }
+.rcard:hover .t { color: var(--rose); }
+.dp-row { padding-left: 0; padding-right: 0; border-bottom: 1px solid var(--line); }
+.dp-row + .dp-row { border-top: 0; }
+.kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 10px; }
+.kpi { border: 0; background: none; padding: 4px 0 10px; }
+.kpi b { font-size: 34px; }
+.kpi:first-child b { color: var(--rose); }
+.scard { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; padding: 16px 0; margin: 0; }
+.scard-nums { gap: 14px; }
+.scard-nums b { font-size: 20px; }
+.strip { margin-top: 12px; gap: 2px; }
+
+/* chrome */
+
+.next { border: 0; background: rgba(255, 255, 255, 0.045); }
+.next small, .dial-center span { letter-spacing: 0; text-transform: none; font-size: 12px; }
+.next p { font-style: normal; font-size: 18px; }
+[data-view="today"] .next { display: none; }
+
+/* A wide screen has one row of tabs on top. The page below uses the full width. */
+
+@media (min-width: 861px) {
+  .shell { display: block; max-width: 1320px; }
+  .side { position: static; height: auto; flex-direction: row; align-items: center; gap: 24px; padding: 22px clamp(28px, 4vw, 56px) 0; border: 0; overflow: visible; }
+  .side > div:first-child { display: flex; align-items: center; gap: 18px; }
+  .side .brand { padding-left: 0; }
+  .side-top { display: none; }
+  .side .nav { flex-direction: row; display: flex; gap: 4px; margin: 0 0 0 auto; width: auto; }
+  .side .nav button { width: auto; padding: 10px 16px; }
+  .side .nav .k { display: none; }
+  .main { padding-top: 34px; padding-inline: clamp(28px, 4vw, 56px); }
+}
+/* A laptop keeps the same bar at the bottom as a phone and an iPad. */
+
+@media (min-width: 861px) {
+  .side .nav { display: none; }
+  .tabbar { display: flex!important; position:fixed!important;left:50%!important;right:auto!important;top:auto!important;bottom:18px!important;z-index:30!important;transform:translateX(-50%)!important;width:max-content!important;max-width:calc(100vw - 200px)!important;margin:0!important;padding:6px!important;gap:4px!important;border:1px solid rgba(255,255,255,.14)!important;border-radius:999px!important;background:rgba(20,22,26,.92)!important;-webkit-backdrop-filter:blur(20px)!important;backdrop-filter:blur(20px)!important;box-shadow:0 16px 40px rgba(0,0,0,.5)!important; }
+  .tabbar button { flex:none!important;width:auto!important;min-width:0!important;height:50px!important;min-height:50px!important;margin:0!important;padding:0 20px!important;display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:9px!important;border-radius:999px!important;font:500 15px/1 system-ui,-apple-system,sans-serif!important; }
+  .tabbar button { color: var(--ink-2); }
+  .tabbar button svg { width: 19px; height: 19px; flex: none; }
+  .tabbar button.on { color: var(--ink); background: var(--glass-2); }
+  .main { padding-bottom: 120px; }
+}
+/* The shared top bar names the app, so this header shows only the late-night note. */
+
+.side .brand, .side .date-line, .side .util, .mob-head { display: none; }
+.main { padding-top: 20px; }
+@media (min-width: 861px) { .side { padding-top: 16px; } .main { padding-top: 14px; } }
+.now-dial, #now > .wk { display: none; }
+[data-view="progress"] > .ravel-bar, [data-view="stats"] > .ravel-bar { display: none !important; }
+[data-view="stats"] .strip i { max-height: 18px; }
+.pick { display: flex; gap: 4px; margin: 0 0 14px -14px; }
+.pick button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 99px; background: none; color: var(--ink-3); font: 500 14px var(--sans); cursor: pointer; white-space: nowrap; }
+.pick button[aria-pressed="true"] { color: var(--ink); background: var(--glass-2); }
+
+/* An iPad held upright gets larger type, and the day's clock beside the sentence. */
+
+@media (min-width: 600px) and (max-width: 1099px) {
+  .main[data-view="today"] > #now:not(:empty) { display: grid; grid-template-columns: minmax(0, 1fr) 300px; column-gap: 32px; align-items: center; margin-bottom: 20px; }
+  #now > .hero { grid-column: 1; grid-row: 1; margin: 0; }
+  .now-dial { display: block; grid-column: 2; grid-row: 1; }
+  .now-dial .dial-wrap { width: 270px; max-width: none; margin: 18px auto; }
+  .now-dial .dial .hour { display: block; }
+  .hero-say { font-size: 60px; } .hero-when { font-size: 17px; }
+  .slot-name { font-size: 17px; } .slot-meta { font-size: 14px; }
+}
+/* A very long name keeps to three lines, so the buttons stay in view. */
+
+.hero-say { display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden!important;overflow-wrap:anywhere;padding-bottom:.08em; }
+
+/* On a laptop the clock and the next thing share one wide panel. Each part of the day is a column below it. */
+
+@media (min-width: 1100px) {
+  .main[data-view="today"] { max-width: 1240px; margin-inline: auto; box-sizing: border-box; }
+  .main[data-view="today"] > #now:not(:empty) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 56px; align-items: center; margin: -6px 0 28px; padding: 36px 44px; border-radius: 32px; background: radial-gradient(70% 130% at 88% 0%, color-mix(in srgb, var(--rose) 30%, transparent), transparent 70%), rgba(255,255,255,.05); }
+  .main[data-view="today"] > #now:empty ~ #view { margin-top: 20px; }
+  .main[data-view="today"] > #now:not(:empty) ~ #view > .wk { display: none; }
+  #now > .hero { grid-column: 1; grid-row: 1; margin: 0; align-self: end; }
+  #now > .wk { display: block; grid-column: 1; grid-row: 2; margin: 18px 0 0; padding: 0; background: none; align-self: start; max-width: 560px; }
+  .now-dial { display: block; grid-column: 2; grid-row: 1 / span 2; } .now-dial .dial-wrap { width: min(38vh, 340px); max-width: none; margin: 22px; }
+  .now-dial .dial .hour { display: block; }
+  .hero-say { font-size: clamp(52px, 5.2vw, 76px); }
+  .main[data-view="today"] > #view:has(> .bucket) { display: flex; flex-wrap: wrap; gap: 16px; }
+  .main[data-view="today"] > #view:has(> .bucket) > :not(.bucket) { flex: 0 0 100%; box-sizing: border-box; margin-block: 0; }
+  .main[data-view="today"] > #view > .bucket { flex: 1 1 340px; box-sizing: border-box; margin: 0; padding: 14px 20px; border-radius: 26px; background: rgba(255, 255, 255, .045); }
+  .main[data-view="today"] > #view > .bucket.live { background: color-mix(in srgb, var(--rose) 13%, rgba(255, 255, 255, .045)); }
+  .main[data-view="today"] > #view > .bucket .slot-meta { flex-basis: 100%; }
+}
+@media (max-width: 860px) {
+  .mob-head { gap: 8px; margin-bottom: 30px; }
+  .mob-head .brand { gap: 8px; }
+  .mob-head .app-logo { width: 32px; height: 32px; }
+  .mob-head .util { margin-top: 0; gap: 8px; }
+  .mob-head .dial-wrap, .mob-head .next { display: none; }
+  .mob-head { grid-template-columns: minmax(0, 1fr); }
+  .mob-head > div:first-child { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; }
+  .mob-head .util { grid-column: 2; grid-row: 1 / span 2; }
+  .slot-meta { line-height: 1.4; }
+  .slot-row > .more { margin-left: 5px; }
+  .check, .cross { width: 32px; height: 32px; }
+  .slot-row { gap: 8px; }
+  .emoji { width: 26px; height: 26px; font-size: 19px; }
+  .slot-row { gap: 9px; }
+}
+@media (max-width: 420px) {
+  .mob-head .util { gap: 6px; }
+}
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -632,6 +869,7 @@ textarea.input { height: auto; min-height: 70px; padding: 10px 14px; resize: ver
   <aside class="side" id="side"></aside>
   <main class="main">
     <div class="mob-head" id="mobHead"></div>
+    <div id="now"></div>
     <div id="view"></div>
   </main>
 </div>
@@ -773,7 +1011,7 @@ function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
 
 var ui = {
   tab: (function () { try { return sessionStorage.getItem('rituals_tab') || 'today'; } catch (e) { return 'today'; } })(),
-  day: today(), weekOff: 0, menu: null, note: null
+  day: today(), weekOff: 0, menu: null, note: null, sleep: null
 };
 
 /* ── schedule rules ── */
@@ -919,12 +1157,141 @@ function fmtDay(d) {
   return parse(d).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
+/* ════════ habit and sleep ════════ */
+
+// Habits owns these two keys. A day is true in `days` or in `skipped`, never in both.
+// The habit's saved name is private, so it is never read here.
+
+var ZEN = {
+  habit: { key: 'zen_garden_data', name: 'Your habit', emoji: '🌱', color: '#c1a0fb' },
+  sleep: { key: 'zen_sleep_data', name: 'Sleep', emoji: '🌙', color: '#7fa1e0' }
+};
+function readObj(key) {
+  try { var v = JSON.parse(localStorage.getItem(key)); return v && typeof v === 'object' && !Array.isArray(v) ? v : null; } catch (e) { return null; }
+}
+function sleepLimit(d) { return d.limit >= 4 && d.limit <= 12 ? d.limit : 7; }
+
+// Habits counts by the calendar date, so after midnight today's row writes the new date.
+function zenDate(day) { return day === today() ? ymd() : day; }
+function zenMark(d, date) { return d.days && d.days[date] ? 'done' : d.skipped && d.skipped[date] ? 'skip' : null; }
+
+function zenRows(day) {
+  var hub = readObj('hub_apps_v1'), off = (readObj('hub_parts_v1') || {}).off;
+  if (hub && [].concat(hub.hidden || []).indexOf('zen') !== -1) return [];
+  return Object.keys(ZEN).filter(function (id) { return !(id === 'sleep' && off && [].concat(off.zen || []).indexOf('sleep') !== -1); })
+    .map(function (id) {
+      var d = readObj(ZEN[id].key);
+      if (!d || !Object.keys(d).length) return null;
+      var date = zenDate(day), mark = zenMark(d, date);
+      return !mark && d.startDate && date < d.startDate ? null : { id: id, d: d, date: date, mark: mark };
+    }).filter(Boolean);
+}
+
+// Writes one day's mark and returns the way back.
+function zenWrite(id, date, mark) {
+  var key = ZEN[id].key, raw = localStorage.getItem(key), d = readObj(key) || {};
+  var was = zenMark(d, date);
+  d.days = d.days || {};
+  delete d.days[date];
+  if (d.skipped) delete d.skipped[date];
+  if (mark === 'done') d.days[date] = true;
+  else if (mark === 'skip') (d.skipped = d.skipped || {})[date] = true;
+  var next = JSON.stringify(d);
+  localStorage.setItem(key, next);
+  return function () {
+    if (localStorage.getItem(key) === next) localStorage.setItem(key, raw);
+    else zenWrite(id, date, was);
+    render();
+  };
+}
+
+// Sets the person's own sleep limit and returns the way back. Logged days stay as they are.
+function zenLimit(hours) {
+  var key = ZEN.sleep.key, d = readObj(key) || {}, was = d.limit;
+  var put = function (limit) {
+    var now = readObj(key) || {};
+    if (limit === undefined) delete now.limit; else now.limit = limit;
+    localStorage.setItem(key, JSON.stringify(now));
+  };
+  put(hours);
+  return function () { put(was); render(); };
+}
+
+function zenHTML(z, k) {
+  var c = ZEN[z.id], sleep = z.id === 'sleep', lim = sleep ? sleepLimit(z.d) : 0, future = ui.day > today();
+  var meta = [];
+  if (z.mark === 'done') meta.push(sleep ? lim + 'h or less' : 'done');
+  else if (z.mark === 'skip') meta.push('<span class="missed">' + (sleep ? 'overslept' : 'not done') + '</span>');
+  else meta.push(sleep ? lim + 'h or less counts' : 'Every day');
+  if (ui.day === today() && z.date !== ui.day) meta.push('counts for ' + parse(z.date).toLocaleDateString(undefined, { weekday: 'long' }));
+  var dis = future ? ' disabled' : '';
+  var html = '<article class="slot zen' + (z.mark === 'done' ? ' done' : z.mark === 'skip' ? ' miss' : '') + '" style="--c:' + c.color + ';animation-delay:' + (k * 45) + 'ms" data-zen="' + z.id + '">' +
+    '<div class="slot-card"><div class="slot-row"><div class="marks">' +
+      '<button class="check" data-act="zen-done" aria-label="' + (sleep ? 'Slept ' + lim + ' hours or less' : 'Did your habit') + '" aria-pressed="' + (z.mark === 'done') + '"' + dis + '><svg viewBox="0 0 20 20"><path d="M4.5 10.5l3.6 3.4L15.5 6"/></svg></button>' +
+      '<button class="cross" data-act="zen-miss" aria-label="' + (sleep ? 'Overslept' : 'Did not do your habit') + '" aria-pressed="' + (z.mark === 'skip') + '"' + dis + '><svg viewBox="0 0 20 20"><path d="M6 6l8 8M14 6l-8 8"/></svg></button>' +
+    '</div><div class="emoji">' + c.emoji + '</div>' +
+    '<div class="slot-body"><div class="slot-name">' + c.name + '</div><div class="slot-meta">' + meta.map(function (m) { return '<span>' + m + '</span>'; }).join('') + '</div></div>' +
+    '<button class="more" data-act="progress" data-to="' + (sleep ? 'sleep' : 'habit') + '" aria-label="See progress for ' + (sleep ? 'sleep' : 'your habit') + '" title="See progress">↗</button></div>';
+  if (sleep && !future) {
+    var n = ui.sleep && ui.sleep.day === ui.day ? ui.sleep.n : null;
+    html += n === null
+      ? '<div class="zen-hours"><button class="chip" data-act="zen-open">' + (z.mark ? 'Change hours' : 'Type hours') + '</button><button class="chip" data-act="zen-limit">Change my ' + lim + 'h limit</button></div>'
+      : '<div class="zen-set" role="group" aria-label="' + (ui.sleep.limit ? 'Sleep limit' : 'Hours slept') + '">' + (ui.sleep.limit ? '<span class="zen-what">Most sleep that counts</span>' : '') +
+          '<button class="step" data-act="zen-less" aria-label="Half an hour less"' + (n <= (ui.sleep.limit ? 4 : 0.5) ? ' disabled' : '') + '>−</button><output aria-live="polite">' + n + 'h</output>' +
+          '<button class="step" data-act="zen-more" aria-label="Half an hour more"' + (n >= (ui.sleep.limit ? 12 : 24) ? ' disabled' : '') + '>+</button>' +
+          '<button class="btn small primary" data-act="zen-save">Save</button><button class="btn small ghost" data-act="zen-cancel">Cancel</button></div>';
+  }
+  return html + '</div></article>';
+}
+
+function zenAct(act, el) {
+  var id = el.closest('[data-zen]').dataset.zen, z = zenRows(ui.day).filter(function (x) { return x.id === id; })[0];
+  if (!z || ui.day > today()) { render(); return; }
+  var focus = function (a) { var b = document.querySelector('[data-zen="' + id + '"] [data-act="' + a + '"]'); if (b) b.focus({ preventScroll: true }); };
+  if (act === 'zen-open') { ui.sleep = { day: ui.day, n: sleepLimit(z.d) }; render(); focus('zen-save'); return; }
+  if (act === 'zen-limit') { ui.sleep = { day: ui.day, n: sleepLimit(z.d), limit: true }; render(); focus('zen-save'); return; }
+  if (act === 'zen-less' || act === 'zen-more') {
+    if (!ui.sleep) return;
+    ui.sleep.n = Math.min(ui.sleep.limit ? 12 : 24, Math.max(ui.sleep.limit ? 4 : 0.5, ui.sleep.n + (act === 'zen-more' ? 0.5 : -0.5))); render(); focus(act); return;
+  }
+  if (act === 'zen-cancel') { var from = ui.sleep && ui.sleep.limit ? 'zen-limit' : 'zen-open'; ui.sleep = null; render(); focus(from); return; }
+  if (act === 'zen-save' && ui.sleep && ui.sleep.limit) {
+    var n = ui.sleep.n, undo = zenLimit(n);
+    ui.sleep = null; render(); focus('zen-limit'); toast('Sleep · ' + n + 'h or less counts', undo); return;
+  }
+
+  var mark, say;
+  if (act === 'zen-save') {
+    if (!ui.sleep) return;
+    var hours = ui.sleep.n, lim = sleepLimit(z.d);
+    mark = hours <= lim ? 'done' : 'skip';
+    say = hours + 'h, ' + (mark === 'done' ? 'within' : 'over') + ' your ' + lim + 'h';
+    ui.sleep = null;
+  } else {
+    var want = act === 'zen-done' ? 'done' : 'skip';
+    mark = z.mark === want ? null : want;
+    say = !mark ? 'cleared' : id === 'sleep' ? (mark === 'done' ? 'logged' : 'overslept') : (mark === 'done' ? 'done' : 'not done');
+  }
+  var back = zenWrite(id, z.date, mark);
+  if (act === 'zen-done' && mark) el.classList.add('pop');
+  toast(ZEN[id].name + ' · ' + say, back);
+  setTimeout(render, el.classList.contains('pop') ? 260 : 0);
+}
+
+// Another tab or a sync changed something these rows read.
+addEventListener('storage', function (ev) {
+  if (['zen_garden_data', 'zen_sleep_data', 'hub_apps_v1', 'hub_parts_v1', null].indexOf(ev.key) === -1) return;
+  if (!document.querySelector('.scrim') && !ui.note && !isPartInput(document.activeElement)) render();
+});
+
 /* ════════ the 24-hour dial ════════ */
 function dial(date) {
   var slots = slotsOn(date), R = 108, C = 130;
   var done = slots.filter(function (s) { return s.e && s.e.s === 'done'; }).length;
   var skip = slots.filter(function (s) { return s.e && s.e.s === 'skip'; }).length;
   var total = slots.length - skip;
+  var zen = zenRows(date);
+  total += zen.length; done += zen.filter(function (z) { return z.mark === 'done'; }).length;
   function pt(min, r) { var a = (min / 1440) * Math.PI * 2 - Math.PI / 2; return [C + r * Math.cos(a), C + r * Math.sin(a)]; }
   var svg = '<svg class="dial" viewBox="0 0 260 260" aria-hidden="true">';
   svg += '<circle class="ring" cx="130" cy="130" r="' + R + '"/><circle class="ring-in" cx="130" cy="130" r="' + (R - 16) + '"/>';
@@ -958,7 +1325,7 @@ function dial(date) {
     });
   });
   svg += '</svg>';
-  return '<div class="dial-wrap">' + svg + '<div class="dial-center"><b>' + done + '<small>/' + total + '</small></b><span>' + (date === today() ? 'kept today' : 'kept') + '</span></div></div>';
+  return '<div class="dial-wrap">' + svg + '<div class="dial-center"><b>' + done + '<small>/' + total + '</small></b><span>' + (date === today() ? 'done today' : 'done') + '</span></div></div>';
 }
 
 function nextCard() {
@@ -974,6 +1341,7 @@ function nextCard() {
 
 /* ════════ chrome ════════ */
 var ICONS = {
+  progress: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V9"/><path d="M12 13c-4 0-6-2-6-6 4 0 6 2 6 6zM12 10c0-4 2-6 6-6 0 4-2 6-6 6z"/></svg>',
   today:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
   week:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
   routines: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 4h6a1 1 0 0 1 1 1v2H8V5a1 1 0 0 1 1-1z"/><path d="M8 7h8l1 12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2l1-12z"/></svg>',
@@ -1019,7 +1387,7 @@ function paintUtil() {
 window.addEventListener('trackers-sync', paintUtil);
 // The alerts toggle lives in push-client's sheet, which has no close event.
 setInterval(paintUtil, 2000);
-var TABS = [['today', 'Today', '1'], ['week', 'Week', '2'], ['routines', 'Rituals', '3'], ['stats', 'Insights', '4']];
+var TABS = [['today', 'Today', '1'], ['week', 'Week', '2'], ['routines', 'Rituals', '3'], ['progress', 'Progress', '4']];
 
 // Between midnight and 4 am the day shown is still yesterday (see DAY_START) — say so.
 function lateTag() { return today() !== ymd(new Date()) ? ' <span class="late-tag">· late night</span>' : ''; }
@@ -1027,19 +1395,19 @@ function renderSide() {
   var d = ui.tab === 'today' ? ui.day : today();
   var side = document.getElementById('side');
   side.innerHTML =
-    '<div><div class="brand"><i class="app-logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="m8.500 12.200 2.500 2.500 4.700-5.200"/></svg></i><h1>Care</h1></div></div>' +
+    '<div><div class="brand"><i class="app-logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="m8.500 12.200 2.500 2.500 4.700-5.200"/></svg></i><h1>Daily</h1></div></div>' +
     '<div class="date-line">' + parse(today()).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }) + lateTag() + '</div>' + utilHTML() +
     '<div class="side-top">' + dial(d) + nextCard() + '</div>' +
     '<nav class="nav">' + TABS.map(function (t) {
-      return '<button data-tab="' + t[0] + '" class="' + (ui.tab === t[0] ? 'on' : '') + '"><span class="k">' + t[2] + '</span>' + t[1] + '</button>';
+      return '<button data-tab="' + t[0] + '" class="' + (ui.tab === t[0] || (t[0] === 'progress' && ui.tab === 'stats') ? 'on' : '') + '"><span class="k">' + t[2] + '</span>' + t[1] + '</button>';
     }).join('') + '</nav>';
   var mh = document.getElementById('mobHead');
-  mh.innerHTML = '<div><div class="brand"><i class="app-logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="m8.500 12.200 2.500 2.500 4.700-5.200"/></svg></i><h1>Care</h1></div><div class="date-line">' +
+  mh.innerHTML = '<div><div class="brand"><i class="app-logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="m8.500 12.200 2.500 2.500 4.700-5.200"/></svg></i><h1>Daily</h1></div><div class="date-line">' +
     parse(today()).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' }) + lateTag() + '</div>' + utilHTML() + '</div>' +
     dial(d) + (ui.tab === 'today' ? nextCard() : '');
   var tb = document.getElementById('tabbar');
   tb.innerHTML = TABS.map(function (t) {
-    return '<button data-tab="' + t[0] + '" class="' + (ui.tab === t[0] ? 'on' : '') + '">' + ICONS[t[0]] + t[1] + '</button>';
+    return '<button data-tab="' + t[0] + '" class="' + (ui.tab === t[0] || (t[0] === 'progress' && ui.tab === 'stats') ? 'on' : '') + '">' + ICONS[t[0]] + t[1] + '</button>';
   }).join('');
 }
 
@@ -1053,7 +1421,7 @@ function slotHTML(s, k) {
   if (e.s === 'skip') meta.push('skipped');
   if (e.s === 'miss') meta.push('<span class="missed">not done</span>');
   if (e.s === 'done' && e.at) { var at = new Date(e.at), am = at.getHours() * 60 + at.getMinutes(); meta.push('kept at ' + clock(am) + ' ' + ap(am)); }
-  if (!e.s && s.part && ui.day === today() && phase(s.part, ui.day) === 'past') meta.push('<span class="late">window passed</span>');
+  if (!e.s && s.part && ui.day === today() && phase(s.part, ui.day) === 'past') meta.push('<span class="late">past its time</span>');
   var st = streak(r); if (st > 1) meta.push('<span class="streak">' + st + '-day streak</span>');
   if (!meta.length) meta.push(scheduleText(r).split(' · ')[0]);
   var items = r.checklist || [];
@@ -1112,6 +1480,8 @@ function renderToday(v) {
   var slots = slotsOn(ui.day);
   var kept = slots.filter(function (s) { return s.e && s.e.s === 'done'; }).length;
   var due = slots.filter(function (s) { return !(s.e && s.e.s === 'skip'); }).length;
+  var zen = zenRows(ui.day);
+  kept += zen.filter(function (z) { return z.mark === 'done'; }).length; due += zen.length;
   var head = '<div class="page-head"><div><div class="eyebrow">' + (ui.day === today() ? 'Your day' : ui.day > today() ? 'Looking ahead' : 'Looking back') + '</div>' +
     '<h2>' + fmtDay(ui.day) + (due ? ' <span class="muted">· ' + kept + ' of ' + due + '</span>' : '') + '</h2></div>' +
     '<div class="day-nav"><button class="icon-btn" data-act="day-prev" aria-label="Previous day">‹</button>' +
@@ -1120,29 +1490,34 @@ function renderToday(v) {
     (ui.day !== today() ? '<button class="btn small" data-act="day-today">Today</button>' : '') + '</div></div>' +
     '<div class="progress-line"><i style="width:' + (due ? kept / due * 100 : 0) + '%"></i></div>';
 
-  if (!S.routines.length) { v.innerHTML = head + weekStrip() + emptyHTML(); return; }
-  if (!slots.length) {
-    v.innerHTML = head + weekStrip() + '<div class="empty"><h3>A quiet day.</h3><p>No rituals are scheduled ' + (ui.day === today() ? 'today' : 'on this day') + '.</p>' +
-      '<button class="btn" data-act="new">+ New ritual</button></div>';
-    return;
-  }
   var groups = {};
   slots.forEach(function (s) { var g = s.part ? s.part.id : 'any'; (groups[g] = groups[g] || []).push(s); });
-  var k = 0, html = head + firstHTML(slots) + closeHTML(slots);
+  if (zen.length) groups.any = groups.any || [];
+  var k = 0, buckets = '';
   PART_IDS.concat('any').forEach(function (g) {
     var list = groups[g]; if (!list) return;
-    var p = list[0].part, ph = p ? phase(p, ui.day) : 'before', count = list.length + ' ritual' + (list.length > 1 ? 's' : '');
+    var extra = g === 'any' ? zen : [], n = list.length + extra.length;
+    var p = list.length ? list[0].part : null, ph = p ? phase(p, ui.day) : 'before';
+    var count = n + (extra.length ? ' thing' : ' ritual') + (n > 1 ? 's' : '');
     // Left rail: the window drawn as a span of time, with a marker for "now".
     var rail = p
       ? '<div class="win"><span class="t">' + clock(p.from) + '<small>' + ap(p.from) + '</small></span><span class="line">' +
           (ph === 'live' ? '<i style="top:' + Math.round((nowMin() - p.from) / (p.to - p.from) * 100) + '%"></i>' : '') +
         '</span><span class="t">' + clock(p.to) + '<small>' + ap(p.to) + '</small></span></div>'
       : '<div class="win any"><span class="t">any<small>time</small></span></div>';
-    html += '<section class="bucket ' + ph + '"><div class="bucket-head"><h3>' + (p ? p.name : 'Anytime') + '</h3><span class="rule"></span>' +
+    buckets += '<section class="bucket ' + ph + '"><div class="bucket-head"><h3>' + (p ? p.name : 'Anytime') + '</h3>' + (p ? '<span class="hours">' + (ph === 'live' ? 'now · ' : '') + fmtRange(p) + '</span>' : '') + '<span class="rule"></span>' +
       '<small>' + (ph === 'live' ? '<b class="now">Now</b> · ' : '') + count + '</small></div>' +
-      '<div class="bucket-body">' + rail + '<div class="bucket-list">' + list.map(function (s) { return slotHTML(s, k++); }).join('') + '</div></div></section>';
+      '<div class="bucket-body">' + rail + '<div class="bucket-list">' + list.map(function (s) { return slotHTML(s, k++); }).join('') +
+      extra.map(function (z) { return zenHTML(z, k++); }).join('') + '</div></div></section>';
   });
-  v.innerHTML = html + weekStrip();
+
+  if (!S.routines.length) { v.innerHTML = head + buckets + weekStrip() + emptyHTML(); return; }
+  if (!slots.length) {
+    v.innerHTML = head + buckets + weekStrip() + '<div class="empty"><h3>A quiet day.</h3><p>No rituals are scheduled ' + (ui.day === today() ? 'today' : 'on this day') + '.</p>' +
+      '<button class="btn" data-act="new">+ New ritual</button></div>';
+    return;
+  }
+  v.innerHTML = head + firstHTML(slots) + closeHTML(slots) + buckets + weekStrip();
   var ta = v.querySelector('[data-note]');
   if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
 }
@@ -1169,10 +1544,41 @@ function firstHTML(slots) {
 }
 
 function emptyHTML() {
-  return '<div class="empty"><h3>Begin a ritual.</h3><p>Creams, laundry, vitamins, the plants — anything you do on a rhythm. Start from one of these, or make your own.</p>' +
+  return '<div class="empty"><div class="empty-dial" aria-hidden="true">' + dial(ui.day) + '</div><h3>Pick one small habit.</h3><p>Face wash, vitamins, watering the plants. Tap one to start, or make your own.</p>' +
     '<div class="templates">' + TEMPLATES.map(function (t, i) {
       return '<button class="chip" data-act="tpl" data-i="' + i + '">' + t.emoji + ' ' + t.name + '</button>';
     }).join('') + '</div><div style="margin-top:18px"><button class="btn primary" data-act="new">+ New ritual</button></div></div>';
+}
+
+/* The one thing to do now. The buttons act on the matching row below. */
+
+function heroHTML(slots) {
+  if (ui.tab !== 'today' || ui.day !== today() || !slots.length) return '';
+  var n = nextUp(), any = slots.filter(function (s) { return !s.part && !resolved(s.e); })[0];
+  var live = n && n.date === ui.day && n.live ? n.s : any;
+  var when, say, act = '';
+  if (live) {
+    var p = live.part, key = esc(live.r.id + '|' + live.i);
+    when = live.r.emoji + ' ' + (p ? p.name + ' · until ' + clock(p.to) + ' ' + ap(p.to) : 'Any time today') + (p && n.more ? ' · ' + n.more + ' more after this' : '');
+    say = esc(live.r.name) + '.';
+    act = '<div class="hero-act"><button class="btn primary" data-act="hero-done" data-to="' + key + '">I did it</button>' +
+      '<button class="btn ghost" data-act="hero-skip" data-to="' + key + '">Not today</button></div>';
+  } else if (n && n.date === ui.day) {
+    when = n.s.r.emoji + ' ' + n.s.part.name + ' · ' + inWords(n.mins);
+    say = esc(n.s.r.name) + ' is next.';
+  } else {
+    var open = slots.filter(function (s) { return !resolved(s.e); }).length + zenRows(ui.day).filter(function (z) { return !z.mark; }).length;
+    when = open ? open + ' not marked yet' : 'Nothing left for today';
+    say = open ? 'Nothing else is due.' : 'That\u2019s your day done.';
+  }
+  return '<section class="hero" aria-label="Right now"><p class="hero-when">' + when + '</p><p class="hero-say">' + say + '</p>' + act + '</section>';
+}
+
+// Keeps keyboard focus on the hero after it redraws.
+
+function heroFocus() {
+  var b = document.querySelector('.hero .btn');
+  if (b) b.focus({ preventScroll: true });
 }
 
 /* ════════ WEEK ════════ */
@@ -1182,7 +1588,7 @@ function renderWeek(v) {
   for (var i = 0; i < 7; i++) days.push(add(mon, i));
   var label = ui.weekOff === 0 ? 'This week' : ui.weekOff === -1 ? 'Last week' : ui.weekOff === 1 ? 'Next week'
     : parse(days[0]).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ' – ' + parse(days[6]).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-  var html = '<div class="page-head"><div><div class="eyebrow">At a glance</div><h2>' + label + '</h2></div>' +
+  var html = '<div class="page-head"><div><div class="eyebrow">All 7 days</div><h2>' + label + '</h2></div>' +
     '<div class="day-nav"><button class="icon-btn" data-act="wk-prev" aria-label="Previous week">‹</button><button class="icon-btn" data-act="wk-next" aria-label="Next week">›</button>' +
     (ui.weekOff ? '<button class="btn small" data-act="wk-now">This week</button>' : '') + '</div></div>';
   var rs = S.routines.filter(function (r) { return !r.paused; });
@@ -1211,7 +1617,7 @@ function renderWeek(v) {
 
 /* ════════ ROUTINES ════════ */
 function renderRoutines(v) {
-  var html = '<div class="page-head"><div><div class="eyebrow">Your collection</div><h2>Rituals</h2></div>' +
+  var html = '<div class="page-head"><div><div class="eyebrow">What you do</div><h2>Rituals</h2></div>' +
     '<button class="btn primary" data-act="new">+ New ritual</button></div>';
   if (!S.routines.length) { v.innerHTML = html + emptyHTML(); return; }
   var k = 0;
@@ -1233,7 +1639,7 @@ function renderRoutines(v) {
 
 // What "early morning" etc. mean for you. Changes apply to every ritual at once.
 function dayPartsHTML() {
-  return '<section class="cat"><h3>Your day</h3><p class="cat-sub">Set what each window means for you — rituals, study tasks and break sessions all use these. Reminders arrive as a window opens.</p><div class="dayparts">' +
+  return '<section class="cat"><h3>Your day</h3><p class="cat-sub">When does your morning start? Pick your own times. Reminders come when each one starts.</p><div class="dayparts">' +
     PART_IDS.map(function (id) {
       var p = part(id), used = S.routines.filter(function (r) { return !r.paused && (r.times || []).indexOf(id) !== -1; }).length;
       return '<div class="dp-row"><div class="dp-name">' + p.name + '<small>' + (used ? used + ' ritual' + (used > 1 ? 's' : '') : 'unused') + '</small></div>' +
@@ -1264,7 +1670,7 @@ document.addEventListener('focusout', function (ev) {
 function renderStats(v) {
   var t = today(), monthStart = t.slice(0, 8) + '01', wkStart = add(t, -((parse(t).getDay() + 6) % 7));
   var rs = S.routines;
-  var html = '<div class="page-head"><div><div class="eyebrow">How it\'s going</div><h2>Insights</h2></div>' + (rs.length ? '<button type="button" data-why="Look at my rituals over the last weeks. Which do I miss, why might that be, and what should I change so the list fits my day?" hidden>What should I change?</button>' : '') + '</div>';
+  var html = progressSwitch() + '<div class="page-head"><div><div class="eyebrow">How it\'s going</div><h2>Your rituals</h2></div>' + (rs.length ? '<button type="button" data-why="Look at my rituals over the last weeks. Which do I miss, why might that be, and what should I change so the list fits my day?" hidden>What should I change?</button>' : '') + '</div>';
   if (!rs.length) { v.innerHTML = html + emptyHTML(); return; }
   var wkDue = 0, wkDone = 0, monthKept = 0;
   rs.forEach(function (r) {
@@ -1276,8 +1682,8 @@ function renderStats(v) {
   });
   var bestNow = rs.reduce(function (m, r) { var s = streak(r); return s > m.s ? { s: s, r: r } : m; }, { s: 0, r: null });
   html += '<div class="kpis">' +
-    '<div class="kpi"><b>' + (wkDue ? Math.round(wkDone / wkDue * 100) : 0) + '<small>%</small></b><span>Kept this week</span></div>' +
-    '<div class="kpi"><b>' + bestNow.s + '</b><span>Longest going' + (bestNow.r ? ' · ' + esc(bestNow.r.name) : '') + '</span></div>' +
+    '<div class="kpi"><b>' + (wkDue ? Math.round(wkDone / wkDue * 100) : 0) + '<small>%</small></b><span>Done this week</span></div>' +
+    '<div class="kpi"><b>' + bestNow.s + '</b><span>Longest run' + (bestNow.r ? ' · ' + esc(bestNow.r.name) : '') + '</span></div>' +
     '<div class="kpi"><b>' + monthKept + '</b><span>Rituals this month</span></div></div>';
   rs.forEach(function (r, k) {
     var strip = '';
@@ -1303,6 +1709,24 @@ function renderStats(v) {
   v.innerHTML = html;
 }
 
+/* ════════ PROGRESS ════════ */
+// The habit and sleep view lives in daily-progress.js.
+// At most one quiet line from the other apps. ravel-links.js picks it.
+function drawLink() { var el = document.getElementById('ravel-link'); if (el && window.RavelLinks) RavelLinks.mount(el, 'care'); }
+document.addEventListener('DOMContentLoaded', drawLink);
+function progressSwitch() {
+  var here = ui.tab === 'stats' ? 'rituals' : ui.which || 'habit', off = [];
+  try { off = [].concat((JSON.parse(localStorage.getItem('hub_parts_v1')).off || {}).zen || []); } catch (e) {}
+  return '<div class="pick" role="group" aria-label="Progress for">' + [['habit', 'Your habit'], ['sleep', 'Sleep'], ['rituals', 'Rituals']].filter(function (x) { return x[0] !== 'sleep' || off.indexOf('sleep') < 0; }).map(function (x) {
+    return '<button ' + (x[0] === 'rituals' ? 'data-tab="stats"' : 'data-act="progress" data-to="' + x[0] + '"') + ' aria-pressed="' + (here === x[0]) + '">' + x[1] + '</button>';
+  }).join('') + '</div>';
+}
+function renderProgress(v) {
+  if (v.querySelector('#dpHost')) return DailyProgress.refresh();
+  v.innerHTML = progressSwitch() + '<div id="dpHost"></div>';
+  DailyProgress.mount(v.lastChild, { which: ui.which || 'habit', bare: true });
+}
+
 /* ════════ render + routing ════════ */
 // Every click redraws the view, and the cards' entrance animation replayed
 // each time — so ticking one ritual looked like the whole page reloading.
@@ -1311,15 +1735,30 @@ function renderStats(v) {
 var lastView = null;
 function render() {
   renderSide();
+  if (ui.tab !== 'progress' && window.DailyProgress) DailyProgress.unmount();
   var v = document.getElementById('view');
   var sig = ui.tab + '|' + ui.day + '|' + ui.weekOff;
   v.classList.toggle('enter', sig !== lastView);
   lastView = sig;
-  ({ today: renderToday, week: renderWeek, routines: renderRoutines, stats: renderStats }[ui.tab] || renderToday)(v);
+  v.parentNode.dataset.view = ui.tab;
+  document.querySelector('.shell').dataset.view = ui.tab;
+  var now = heroHTML(ui.tab === 'today' ? slotsOn(ui.day) : []);
+  document.getElementById('now').innerHTML = now && '<div class="now-dial">' + dial(ui.day) + '</div>' + now + '<div id="ravel-link"></div>' + weekStrip();
+  drawLink();
+  ({ today: renderToday, week: renderWeek, routines: renderRoutines, stats: renderStats, progress: renderProgress }[ui.tab] || renderToday)(v);
 }
+// Old Habits links arrive as #progress or #progress-sleep.
+function fromLink() {
+  var m = /^#progress(-sleep)?$/.exec(location.hash);
+  if (!m) return false;
+  ui.which = m[1] ? 'sleep' : 'habit'; ui.tab = 'progress';
+  return true;
+}
+window.addEventListener('hashchange', function () { if (fromLink()) { if (window.DailyProgress) DailyProgress.unmount(); document.getElementById('view').innerHTML = ''; render(); } });
+fromLink();
 function go(tab) {
-  if (!{ today: 1, week: 1, routines: 1, stats: 1 }[tab]) tab = 'today';
-  ui.tab = tab; ui.menu = null; ui.note = null;
+  if (!{ today: 1, week: 1, routines: 1, stats: 1, progress: 1 }[tab]) tab = 'today';
+  ui.tab = tab; ui.menu = null; ui.note = null; ui.sleep = null;
   try { sessionStorage.setItem('rituals_tab', tab); } catch (e) {}
   render(); window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -1334,7 +1773,7 @@ function findSlot(el) {
 
 document.addEventListener('click', function (ev) {
   var tabBtn = ev.target.closest('[data-tab]');
-  if (tabBtn) { go(tabBtn.dataset.tab); return; }
+  if (tabBtn) { if (tabBtn.dataset.tab === 'today') ui.day = today(); go(tabBtn.dataset.tab); return; }
   var hub = ev.target.closest('[data-hub]');
   if (hub) {
     // This listener sits on `document`, and so does hub-nav's "close the
@@ -1360,6 +1799,7 @@ document.addEventListener('click', function (ev) {
   }
   var a = ev.target.closest('[data-act]'); if (!a) return;
   var act = a.dataset.act, s = findSlot(a);
+  if (act.indexOf('zen-') === 0) { zenAct(act, a); return; }
 
   if (act === 'close-done' || act === 'close-miss') {
     var doneAll = act === 'close-done', closeOn = ui.day, was = leftOver(slotsOn(closeOn)).map(function (x) { return { r: x.r, i: x.i, items: x.e && x.e.items || null }; });
@@ -1367,6 +1807,24 @@ document.addEventListener('click', function (ev) {
     was.forEach(function (x) { setEntry(closeOn, x.r, x.i, { s: doneAll ? 'done' : 'miss', items: doneAll ? null : x.items }); });
     render();
     toast(was.length + (doneAll ? ' kept' : ' not done'), function () { was.forEach(function (x) { setEntry(closeOn, x.r, x.i, { s: null, items: x.items }); }); render(); });
+    return;
+  }
+  if (act === 'progress') {
+    ui.which = a.dataset.to; if (window.DailyProgress) DailyProgress.unmount();
+    go('progress');
+    return;
+  }
+  if (act === 'hero-done') {
+    var tick = document.querySelector('.slot[data-key="' + CSS.escape(a.dataset.to) + '"] .check');
+    if (tick) { a.disabled = true; tick.click(); setTimeout(heroFocus, 300); }
+    return;
+  }
+  if (act === 'hero-skip') {
+    var part_ = a.dataset.to.split('|'), hr = S.routines.find(function (x) { return x.id === part_[0]; }); if (!hr) return;
+    var hd = ui.day, hi = +part_[1], he = entry(hd, hr, hi);
+    var hb = he ? { s: he.s || null, at: he.at || null, items: he.items || null } : { s: null, at: null, items: null };
+    setEntry(hd, hr, hi, { s: 'skip', at: null, items: null }); render(); heroFocus();
+    toast(hr.name + ' · skipped', function () { setEntry(hd, hr, hi, hb); render(); });
     return;
   }
   if (act === 'show-slot') {
@@ -1440,10 +1898,10 @@ document.addEventListener('keydown', function (ev) {
   if (tag === 'TEXTAREA' && ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey)) {
     var b = document.querySelector('[data-act="note-save"]'); if (b) b.click(); return;
   }
-  if (ev.key === 'Escape') { var sc = document.querySelector('.scrim'); if (sc) { closeSheet(); return; } if (ui.menu || ui.note) { ui.menu = ui.note = null; render(); } return; }
+  if (ev.key === 'Escape') { var sc = document.querySelector('.scrim'); if (sc) { closeSheet(); return; } if (ui.menu || ui.note || ui.sleep) { ui.menu = ui.note = ui.sleep = null; render(); } return; }
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || ev.metaKey || ev.ctrlKey || ev.altKey) return;
   if (document.querySelector('.scrim')) return;
-  var map = { '1': 'today', '2': 'week', '3': 'routines', '4': 'stats' };
+  var map = { '1': 'today', '2': 'week', '3': 'routines', '4': 'progress' };
   if (map[ev.key]) { go(map[ev.key]); return; }
   if (ev.key === 'n' || ev.key === 'N') { ev.preventDefault(); openSheet(null); return; }
   if (ui.tab === 'today' && ev.key === 'ArrowLeft') { ui.day = add(ui.day, -1); render(); }
@@ -1593,6 +2051,10 @@ setInterval(function () {
 render();
 })();
 </script>
-<script src="hub-nav.js?v=20260926a"></script>
+<script src="hub-nav.js?v=20261231c"></script>
+<script src="ravel-bar.js?v=20261231a"></script>
+<script>RavelTop.mount();</script>
+<script src="day-parts.js?v=20261231c"></script>
+<script src="ravel-links.js?v=20261231a"></script>
 </body>
 </html>

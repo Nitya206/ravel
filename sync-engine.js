@@ -109,6 +109,9 @@
     'exam_view_v1',            // Exams list layout (sort + strips/boxes) — a phone and a laptop can differ
     'study_demos_v1',          // which demos and tour this device has shown
     'hub_apps_v1',             // which apps this device shows
+    'hub_home_v1',             // whether this device shows the full cards
+    'ravel_links_v1',          // links between apps that this device showed or dismissed
+    'ravel_night_v1',          // which evening questions this device answered or put off
     'hub_parts_v1',            // which parts of each app this device shows
     'hub_install_v1',          // when this device closed the install card
     'todo_kind_v1'             // which todo tab (Study / Other / All) this device is on
@@ -855,7 +858,7 @@
   function googleTrouble(e) {
     var m = (e && e.message) || '';
     if (m === 'tab blocked') return 'Your browser blocked the new tab. Allow pop-ups here and try again.';
-    return /manual linking/i.test(m) ? 'Connecting Google is not switched on for this site yet.' : 'Could not reach Google sign-in. Check your connection and try again.';
+    return /manual linking/i.test(m) ? 'Connecting Google isn’t turned on for this site yet.' : 'Couldn’t reach Google sign-in. Check your internet and try again.';
   }
 
   async function connect() {
@@ -1277,8 +1280,8 @@
     document.querySelectorAll('.tsync-overlay').forEach(function (el) { el.remove(); });
     overlay(
       '<div class="tsync-title">Logged out</div>' +
-      '<div class="tsync-body">Another of your devices logged this one out of sync. Your data is still here. ' +
-        'It stops syncing and notifications are off until you sign in again.</div>' +
+      '<div class="tsync-body">Another of your devices logged this one out of sync. Your stuff is still here. ' +
+        'Sync and notifications are off until you sign in again.</div>' +
       '<div class="tsync-btns">' +
         '<button class="tsync-btn tsync-primary" id="tsync-kick-pair">Sign in</button>' +
         '<button class="tsync-btn" id="tsync-kick-ok">OK</button>' +
@@ -1405,19 +1408,19 @@
   function askReconcile() {
     return new Promise(function (resolve) {
       var REPLACE = {
-        upload: ['Replace what is in your account?', 'Everything saved in your account is replaced with what is on this device. Your other devices change too.'],
-        download: ['Replace what is on this device?', 'Everything Ravel saved on this device is replaced with what is in your account.']
+        upload: ['Replace what is in your account?', 'What’s on this device replaces everything saved in your account. Your other devices change too.'],
+        download: ['Replace what is on this device?', 'What’s in your account replaces everything Ravel saved on this device.']
       };
       overlay(
         '<div class="tsync-title">You have data in two places</div>' +
-        '<div class="tsync-body">Some is on this device and some is in your account. What should Ravel keep? You only choose once.</div>' +
+        '<div class="tsync-body">Some is on this device, some is in your account. What should Ravel keep? You only pick once.</div>' +
         '<div class="tsync-btns">' +
           choice('merge', 'Keep both', 'Puts them together. Nothing is deleted.', 'tsync-primary') +
           '<div class="tsync-or">or keep only one</div>' +
           choice('upload', 'Only this device', 'Replaces what is in your account') +
           choice('download', 'Only my account', 'Replaces what is on this device') +
         '</div>' +
-        '<div class="tsync-note">If the same thing is different in both, Keep both uses the one in your account.</div>',
+        '<div class="tsync-note">If something differs between the two, Keep both uses your account’s version.</div>',
         function (root) {
           root.querySelectorAll('[data-a]').forEach(function (b) {
             b.addEventListener('click', async function () {
@@ -1612,12 +1615,12 @@ margin-left:8px;cursor:pointer;padding:3px;order:1}\
         '<button class="tsync-btn tsync-danger" id="tsync-logout">Log out of this device</button>' +
         '<button class="tsync-btn" id="tsync-close">Close</button>' +
       '</div>' +
-      '<div class="tsync-note">Logging out keeps your data on this device. Syncing and notifications stop here until you sign in again.</div>',
+      '<div class="tsync-note">Logging out keeps your data on this device. Sync and notifications stop here until you sign in again.</div>',
       function (root) {
         var linkBtn = root.querySelector('#tsync-link');
         // Google is the way back in, so an account without it says so first.
         var signBack = function () {
-          return !state.google ? '<br><br><b>Connect Google to this account first.</b> Without it you can\'t sign back in.' : '';
+          return !state.google ? '<br><br><b>Connect Google to this account first.</b> Without it, you can\'t get back in.' : '';
         }, needGoogle = signBack();
         if (state.userId && !state.google) Promise.all([googleReady(), checkGoogle()]).then(function (r) { linkBtn.hidden = !r[0] || r[1]; needGoogle = signBack(); });
         linkBtn.addEventListener('click', async function () {
@@ -1646,7 +1649,7 @@ margin-left:8px;cursor:pointer;padding:3px;order:1}\
           }
         });
         root.querySelector('#tsync-logout').addEventListener('click', async function () {
-          if (!(await sure('Log out of this device?', 'Your data stays here. Syncing and notifications stop until you sign in again.' + (FROM_FILE ? '<br><br><b>This copy opens from a file, so you can\'t sign back in here.</b> You can sign in on the website.' : needGoogle), 'Log out'))) return;
+          if (!(await sure('Log out of this device?', 'Your data stays here. Sync and notifications stop until you sign in again.' + (FROM_FILE ? '<br><br><b>This copy opens from a file, so you can\'t sign back in here.</b> You can sign in on the website.' : needGoogle), 'Log out'))) return;
           root.remove();
           // Notifications are tied to this same account (see push-client.js) — clear that
           // subscription first, while still signed in, so nothing is left half-configured.

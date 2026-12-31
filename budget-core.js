@@ -161,6 +161,34 @@
     return (neg ? '−₹' : '₹') + s;
   }
 
+  const monthDays = ym => new Date(+ym.slice(0, 4), +ym.slice(5), 0).getDate();
+
+  // Money that comes every day counts only for the days that have come.
+  function daysPaid(m, ym) {
+    const today = localDate(), from = m.from || ym + '-01';
+    const last = ym < monthKey(today) ? monthDays(ym) : ym > monthKey(today) ? 0 : +today.slice(8);
+    return Math.max(0, last - +from.slice(8) + 1);
+  }
+
+  // `income` keeps the whole month's expected sum, for readers that know only monthly money.
+  function dailyMonth(ym, perDay, savePct, from, base, kept) {
+    const first = from || ym + '-01', m = { income: Math.round((base || 0) + perDay * (monthDays(ym) - +first.slice(8) + 1)), savePct, perDay, from: first, base: base || 0 };
+    if (kept) m.kept = kept;
+    if (!(m.income > 0)) m.income = perDay;
+    return m;
+  }
+
+  // The plan from today on, so that `have` is what is left right now.
+  function startDaily(b, perDay, savePct, have) {
+    const ym = monthKey(), cur = b.months[ym] || {}, was = monthPlan(b, ym);
+    const spent = b.expenses.filter(e => monthKey(e.date) === ym).reduce((s, e) => s + e.amt, 0);
+    const lent = (b.owed || []).filter(o => !o.paid).reduce((s, o) => s + o.amt, 0);
+    const extra = (b.incomes || []).filter(x => !x.toSavings && monthKey(x.date) === ym).reduce((s, x) => s + x.amt, 0);
+    const kept = was ? was.save : 0, first = Math.round(perDay * savePct / 100);
+    const base = have + kept + first - perDay + spent + lent - extra - (cur.topUp || 0);
+    return Object.assign({}, cur, { kept: 0 }, dailyMonth(ym, perDay, savePct, localDate(), base, kept));
+  }
+
   function monthPlan(b, ym) {
     const m = b.months[ym];
     if (!m || !m.income) return null;
@@ -168,6 +196,11 @@
     const save = Math.round(m.income * pct / 100);
     const topUp = m.topUp || 0;
     const extra = (b.incomes || []).filter(x => !x.toSavings && monthKey(x.date) === ym).reduce((s, x) => s + x.amt, 0);
+    if (m.perDay) {
+      const got = m.perDay * daysPaid(m, ym), kept = (m.kept || 0) + Math.round(got * pct / 100);
+      const income = (m.base || 0) + got;
+      return { income, pct, save: kept, topUp, extra, spendable: income - kept + topUp + extra, perDay: m.perDay, net: m.perDay * (1 - pct / 100) };
+    }
     return { income: m.income, pct, save, topUp, extra, spendable: m.income - save + topUp + extra };
   }
 
@@ -175,11 +208,19 @@
     const cur = monthKey();
     b.rolled = b.rolled || {};
     let changed = false, notice = null;
-    Object.keys(b.months).sort().forEach(ym => {
+    const each = ym => {
       if (ym >= cur || ym in b.rolled) return;
       const p = monthPlan(b, ym);
       if (!p) return;
       const spent = b.expenses.filter(e => monthKey(e.date) === ym).reduce((s, e) => s + e.amt, 0);
+
+      // Daily money carries what is left into the next month.
+      const next = nextYM(ym);
+      if (p.perDay && (!b.months[next] || b.months[next].perDay)) {
+        if (!b.months[next]) b.months[next] = dailyMonth(next, p.perDay, p.pct, null, p.spendable - spent);
+        b.rolled[ym] = 0; changed = true;
+        return;
+      }
       const amt = Math.max(0, Math.round(p.spendable - spent));
       b.rolled[ym] = amt;
       changed = true;
@@ -191,7 +232,8 @@
         if (put) to = g.id;
       }
       notice = { ym, amt, to };
-    });
+    };
+    for (let i = 0, all; i < (all = Object.keys(b.months).sort()).length; i++) each(all[i]);
     if (notice) b.rollNotice = notice;
     return changed;
   }
@@ -278,6 +320,15 @@
     const reservedAhead = fixedPerDay * (daysLeft - 1) + (fixedPerDay - fixedSpentToday) + billsAhead;
     const freeMonth = left - reservedAhead;
 
+    if (plan.perDay) {
+      // A bill holds money back only when the days before it cannot cover it.
+      const dues = bills.map(x => [subDue(x, ym), x.amt]).concat(plans.map(p => [p.date, p.amt])).sort((a, c) => a[0] < c[0] ? -1 : 1);
+      let sum = 0, hold = 0;
+      dues.forEach(x => { sum += x[1]; const n = Math.max(0, +x[0].slice(8) - now.getDate()); if (x[0] <= today) hold = Math.max(hold, sum); else hold = Math.max(hold, sum - n * (plan.net - fixedPerDay)); });
+      const free = left - (fixedPerDay - fixedSpentToday) - hold;
+      return { today, ym, dim, daysLeft, plan, spent, spentToday, monthExp, left, flexPerDay: free + spentToday - fixedSpentToday, freeToday: free, freeMonth: free, fixedPerDay, fixedSpentToday, bills, billsAhead, lent, plans, plansAhead, perDay: plan.perDay, hold, yesterday: null };
+    }
+
     return { today, ym, dim, daysLeft, plan, spent, spentToday, monthExp, left, flexPerDay, freeToday, freeMonth, fixedPerDay, fixedSpentToday, bills, billsAhead, lent, plans, plansAhead,
              yesterday: yesterdayResult(b, plan, ym, dim, daily, fixedPerDay) };
   }
@@ -359,7 +410,8 @@
     const seen = b.alerted[k.ym] = b.alerted[k.ym] || {};
     const say = [];
     const pct = (k.spent + k.lent) / Math.max(1, k.plan.spendable);
-    if (pct >= 1 && !seen.m100) { seen.m100 = seen.m80 = 1; say.push(`You've used all of this month's money`); }
+    if (k.perDay) { /* daily money has no month to run out of */ }
+    else if (pct >= 1 && !seen.m100) { seen.m100 = seen.m80 = 1; say.push(`You've used all of this month's money`); }
     else if (pct >= .8 && !seen.m80) { seen.m80 = 1; say.push(`80% of this month's money is gone · ${money(k.left)} left`); }
     Object.entries(b.limits || {}).forEach(([cat, lim]) => {
       if (!(lim > 0)) return;
@@ -377,13 +429,17 @@
     if (!k.plan) return null;
     const pool = savingsPool(b), days = k.daysLeft;
     const perDay = x => money(Math.max(0, Math.floor(x)));
-    const savePerDay = k.plan.save / 30;
+    const savePerDay = k.perDay ? k.perDay - k.plan.net : k.plan.save / 30, spare = k.perDay ? k.plan.net - k.fixedPerDay : 0;
     const saveDays = savePerDay > 0 ? Math.ceil(price / savePerDay) : null;
     const goal = b.goals.filter(g => (g.saved || 0) < g.target).sort((a, c) => (a.date || '9999') < (c.date || '9999') ? -1 : 1)[0];
     let verdict, cls, more = [];
     if (price <= k.freeToday) {
       verdict = 'Yes, it fits in today.'; cls = 'yes';
       more.push(`You'd still have ${money(Math.floor(k.freeToday - price))} free today.`);
+    } else if (spare > 0 && Math.ceil((price - Math.max(0, k.freeToday)) / spare) <= 31) {
+      const wait = Math.ceil((price - k.freeToday) / spare);
+      verdict = 'Not today, but soon.'; cls = 'maybe';
+      more.push(`You'd have enough in about ${wait} day${wait === 1 ? '' : 's'} if you spend nothing else.`);
     } else if (price <= k.freeMonth) {
       verdict = 'Yes, but it eats into the rest of the month.'; cls = 'maybe';
       const after = (k.freeMonth - price) / days;
@@ -402,7 +458,7 @@
 
   window.BudgetCore = { matchUsual: matchUsual, guessCat: guessCat, parseEntry: parseEntry, parseSMS: parseSMS,
                         nextPlanDate: nextPlanDate, repeatLabel: repeatLabel, settlePlan: settlePlan,
-                        monthPlan: monthPlan, rollOver: rollOver, subDue: subDue, subPaid: subPaid,
+                        monthPlan: monthPlan, startDaily: startDaily, rollOver: rollOver, subDue: subDue, subPaid: subPaid,
                         subSkipped: subSkipped, subLive: subLive, subInMonth: subInMonth, subNextDue: subNextDue,
                         nextYM: nextYM, chargeSubs: chargeSubs, subsAhead: subsAhead, calc: calc,
                         savingsPool: savingsPool, efOn: efOn, efBalance: efBalance, efDeposits: efDeposits,

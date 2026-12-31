@@ -148,8 +148,8 @@
     if (t) {
       return { src: 'zen', kind: 'reward', tier: t, days: s,
         freeDelta: t === 7 ? 60 : 30, nextDelta: t === 7 ? 60 : 0,
-        label: t === 7 ? '🌿 ' + s + '-day habit streak — +1h free time and +1h on your first earned break'
-                       : '🌿 ' + s + '-day habit streak — +30 min free time' };
+        label: t === 7 ? '🌿 ' + s + '-day habit streak. Free time and your first break are 1h longer.'
+                       : '🌿 ' + s + '-day habit streak. Free time is 30 min longer.' };
     }
     var floor = d.startDate && d.startDate > r.since ? d.startDate : r.since;
     var m = missRun(d, key, floor);
@@ -157,8 +157,8 @@
     if (t) {
       return { src: 'zen', kind: 'penalty', tier: t, days: m,
         freeDelta: t === 7 ? -60 : -30, nextDelta: t === 7 ? -60 : 0,
-        label: t === 7 ? '🥀 ' + m + ' days without your habit — 1h less free time and your first earned break cut by 1h'
-                       : '🥀 ' + m + ' days without your habit — free time cut by 30 min' };
+        label: t === 7 ? '🥀 ' + m + ' days without your habit. Free time and your first break are 1h shorter.'
+                       : '🥀 ' + m + ' days without your habit. Free time is 30 min shorter.' };
     }
     return null;
   }
@@ -169,8 +169,8 @@
     if (t) {
       return { src: 'sleep', kind: 'reward', tier: t, days: s,
         freeDelta: t === 7 ? 60 : 30, nextDelta: t === 7 ? 60 : 0,
-        label: t === 7 ? '😴 ' + s + '-day Sleep streak — +1h free time and +1h on your first earned break'
-                       : '😴 ' + s + '-day Sleep streak — +30 min free time' };
+        label: t === 7 ? '😴 ' + s + '-day sleep streak. Free time and your first break are 1h longer.'
+                       : '😴 ' + s + '-day sleep streak. Free time is 30 min longer.' };
     }
     var floor = d.startDate && d.startDate > r.since ? d.startDate : r.since;
     var m = missRun(d, key, floor);
@@ -178,8 +178,8 @@
     if (t) {
       return { src: 'sleep', kind: 'penalty', tier: t, days: m,
         freeDelta: t === 7 ? -60 : -30, nextDelta: t === 7 ? -60 : 0,
-        label: t === 7 ? '😵 ' + m + ' days oversleeping — 1h less free time and your first earned break cut by 1h'
-                       : '😵 ' + m + ' days oversleeping — free time cut by 30 min' };
+        label: t === 7 ? '😵 ' + m + ' days of sleeping in. Free time and your first break are 1h shorter.'
+                       : '😵 ' + m + ' days of sleeping in. Free time is 30 min shorter.' };
     }
     return null;
   }
@@ -193,8 +193,8 @@
     var sign = v === 'reward' ? 1 : -1;
     return { src: 'rituals', kind: v, tier: 7, days: 7, pct: t.pct, done: t.done, counted: t.counted,
       freeDelta: sign * REWARD7.free, nextDelta: sign * REWARD7.next,
-      label: v === 'reward' ? '🧴 Rituals last week ' + t.pct + '% (' + t.done + '/' + t.counted + ') — +1h free time and +1h on your first earned break'
-                            : '🥀 Rituals last week ' + t.pct + '% (' + t.done + '/' + t.counted + ') — 1h less free time and your first earned break cut by 1h' };
+      label: v === 'reward' ? '🧴 Rituals last week ' + t.pct + '% (' + t.done + '/' + t.counted + '). Free time and your first break are 1h longer.'
+                            : '🥀 Rituals last week ' + t.pct + '% (' + t.done + '/' + t.counted + '). Free time and your first break are 1h shorter.' };
   }
   function total(p) { return p.freeDelta + p.nextDelta; }
 
@@ -211,13 +211,13 @@
     var penalties = parts.filter(function (p) { return p.kind === 'penalty'; });
     var used, note = '';
     if (rewards.length && penalties.length) {
-      used = parts; note = 'A reward and a penalty on the same day — added together.';   // they can cancel out
+      used = parts; note = 'One adds time and one takes it, so they are put together.';   // they can cancel out
     } else if (rewards.length > 1) {
       used = [rewards.reduce(function (a, b) { return total(b) > total(a) ? b : a; })];
-      note = 'Two rewards on the same day — the bigger one applies, they are not added.';
+      note = 'Only the bigger bonus counts today.';
     } else if (penalties.length > 1) {
       used = [penalties.reduce(function (a, b) { return total(b) < total(a) ? b : a; })];
-      note = 'Two penalties on the same day — the bigger one applies.';
+      note = 'Only the bigger cut counts today.';
     } else {
       used = parts;
     }

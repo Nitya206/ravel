@@ -116,18 +116,18 @@
   ══════════════════════════════════════════════════════════════════ */
   async function enable() {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-      throw new Error('This browser cannot receive push notifications.');
+      throw new Error('This browser can’t get notifications.');
     }
     if (!VAPID) throw new Error('vapidPublicKey is missing from sync-config.js');
     if (isIOS() && !isStandalone()) {
-      throw new Error('On iPhone you must first add this site to your Home Screen — Safari tabs never receive notifications.');
+      throw new Error('On iPhone, add this site to your Home Screen first. Safari tabs can’t get notifications.');
     }
     if (!client() || !userId()) {
-      throw new Error('Sign in first. Notifications go to your synced account.');
+      throw new Error('Sign in first. Notifications go to your account.');
     }
 
     var perm = await Notification.requestPermission();
-    if (perm !== 'granted') throw new Error('Notification permission was ' + perm + '.');
+    if (perm !== 'granted') throw new Error('Notifications weren’t allowed (' + perm + ').');
 
     await subscribe();
     try { localStorage.removeItem(OFF_KEY); } catch (_) {}
@@ -208,7 +208,7 @@
     if (got.error) { warn('could not list the devices', got.error); rows = []; }
     box.hidden = !rows.length; box.textContent = '';
     if (!rows.length) return;
-    box.innerHTML = '<div class="tpush-row"><div><b>Where they go</b><small>Each app or browser you turned them on in. An old install can stay here until you remove it.</small></div></div>';
+    box.innerHTML = '<div class="tpush-row"><div><b>Where they go</b><small>Every app or browser you turned them on in. Old ones stay until you remove them.</small></div></div>';
     rows.sort(function (a, b) { return (b.endpoint === here) - (a.endpoint === here) || String(b.created_at || '').localeCompare(String(a.created_at || '')); });
     rows.forEach(function (row) {
       var mine = row.endpoint === here, name = placeName(row.user_agent), el = document.createElement('div');
@@ -226,7 +226,7 @@
             var t = c.from('push_subscriptions'), out = gone ? await t.upsert(row, { onConflict: 'user_id,endpoint' }) : await t.delete().eq('user_id', uid).eq('endpoint', row.endpoint);
             if (out.error) throw out.error;
             gone = !gone; label(); note.textContent = gone ? 'Removed. It comes back if you open Ravel there.' : before;
-          } catch (e) { warn('could not change a device', e); note.textContent = 'That did not work. Check your connection and try again.'; }
+          } catch (e) { warn('could not change a device', e); note.textContent = 'That didn’t work. Check your internet and try again.'; }
           b.disabled = false; b.focus();
         };
         el.appendChild(b);
@@ -262,13 +262,13 @@
     el.className = 'tpush-card tpush-offer';
     el.setAttribute('aria-labelledby', 'tpush-offer-title');
     el.innerHTML = '<p class="tpush-h" id="tpush-offer-title">Get notifications here too?</p>' +
-      '<p class="tpush-sub" role="status">They are on for your account, but not on this device yet.</p>' +
+      '<p class="tpush-sub" role="status">They’re on for your account, just not here yet.</p>' +
       '<div class="tpush-pair"><button type="button" class="tpush-btn" data-no>Not here</button><button type="button" class="tpush-btn primary" data-yes>Turn on</button></div>';
     var note = el.querySelector('.tpush-sub');
     el.querySelector('[data-no]').onclick = function () { try { localStorage.setItem(OFF_KEY, '1'); } catch (_) {} el.remove(); };
     el.querySelector('[data-yes]').onclick = async function () {
       try { await enable(); note.textContent = 'Done. Notifications are on for this device.'; el.querySelector('.tpush-pair').remove(); setTimeout(function () { el.remove(); }, 2500); }
-      catch (e) { note.textContent = Notification.permission === 'denied' ? 'They are blocked for this app. Allow them in your device settings.' : e.message; }
+      catch (e) { note.textContent = Notification.permission === 'denied' ? 'They’re blocked for this app. Allow them in your device settings.' : e.message; }
     };
     document.body.appendChild(el);
   }
@@ -279,7 +279,7 @@
     if (!c) throw new Error('Not connected to Supabase.');
     var sess = await c.auth.getSession();
     var token = sess.data.session && sess.data.session.access_token;
-    if (!token) throw new Error('No auth session.');
+    if (!token) throw new Error('You’re not signed in.');
     var res = await fetch((CFG.supabaseUrl || '').replace(/\/+$/, '') + '/functions/v1/push-dispatch', {
       method: 'POST',
       headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
@@ -293,7 +293,7 @@
       throw new Error('The function is deployed but its VAPID secrets are missing (setup step 2).');
     }
     if (!res.ok) throw new Error((out.error || ('Function returned ' + res.status)) + (out.detail ? ' — ' + out.detail : ''));
-    if (!out.sent) throw new Error('No devices are subscribed on this account yet — turn the toggle above on first.');
+    if (!out.sent) throw new Error('No devices on this account yet. Turn on the switch above first.');
     return out;
   }
 
@@ -426,7 +426,7 @@
       if (!reason) continue;
       said.sort(function (a, b) { return a.rank - b.rank; });
       var rest = said.slice(1, 4).map(function (x) { return first(x.text) + '.'; }).join(' ');
-      rows.push({ key: 'morning:' + dk, pick: true, exam: urgent, send_at: when.toISOString(), title: first(said[0].text), body: rest || 'That’s the only thing this morning.',
+      rows.push({ key: 'morning:' + dk, pick: true, exam: urgent, send_at: when.toISOString(), title: first(said[0].text), body: rest || 'Nothing else this morning.',
                   url: study ? './Study-Schedule-Pro.html' : said.every(function (x) { return x.money; }) ? './Shopping-List.html' : './index.html', tag: 'morning' });
     }
   }
@@ -440,13 +440,13 @@
       function put(hour, x) { (hours[hour] = hours[hour] || []).push(x); }
       if (p.budget && b && b.months) put(p.budgetHour, spent && day === 0
         ? { say: 'log anything after the ' + rupees(spent) + ' you spent', title: rupees(spent) + ' logged today', body: 'Anything else to add?', url: './Shopping-List.html#log' }
-        : { say: 'log what you spent', title: 'Spend anything today?', body: 'Log it now while you remember.', url: './Shopping-List.html#log' });
+        : { say: 'log what you spent', title: 'Spend anything today?', body: 'Add it while you remember.', url: './Shopping-List.html#log' });
       if (p.zenStreak && !marked[dk] && !(zen.skipped || {})[dk]) {
         // The streak of a later evening depends on days that have not happened yet.
         var streak = 0, cur = dayAt(-1);
         if (day === 0) while (marked[localDate(cur)]) { streak++; cur.setDate(cur.getDate() - 1); }
-        put(p.zenHour, streak ? { habit: true, say: 'keep your ' + streak + '-day habit streak', title: 'Keep your ' + streak + '-day habit streak', body: 'Mark today before midnight.', url: './zen-garden-tracker.html' }
-          : { habit: true, say: 'mark today in Habits', title: 'How did today go?', body: 'Mark it in Habits before midnight.', url: './zen-garden-tracker.html' });
+        put(p.zenHour, streak ? { habit: true, say: 'keep your ' + streak + '-day habit streak', title: 'Keep your ' + streak + '-day habit streak', body: 'Mark today before midnight.', url: './rituals-tracker.html#progress' }
+          : { habit: true, say: 'mark today in Daily', title: 'How did today go?', body: 'Mark it in Daily before midnight.', url: './rituals-tracker.html#progress' });
       }
       Object.keys(hours).forEach(function (hour) {
         var when = atHour(day, +hour), list = hours[hour], gone = when <= new Date();
@@ -514,7 +514,7 @@
   /** The month's money at 80% and when it runs out, once each per month. */
   function planBudget(rows, p) {
     var b = LS('budget_v1', null), ym = localDate().slice(0, 7), m = b && b.months && b.months[ym];
-    if (!p.budget || !m || !m.income) return;
+    if (!p.budget || !m || !m.income || m.perDay) return;   // daily money has no month to run out of
     var pct = m.savePct != null ? m.savePct : (b.savePct || 0);
     var extra = (b.incomes || []).filter(function (x) { return !x.toSavings && (x.date || '').slice(0, 7) === ym; })
       .reduce(function (s, x) { return s + x.amt; }, 0);
@@ -673,7 +673,7 @@
 
   /* ── The AI's choices for the reminders it may decide ── */
   var DECIDED = 'ravel_decisions_v1', PER_DAY = 4, WAKE = 7 * 60, SLEEP = 23 * 60;
-  var LINKS = { study: './Study-Schedule-Pro.html', breaks: './Procrastination-Hub.html', habits: './zen-garden-tracker.html', care: './rituals-tracker.html', money: './Shopping-List.html', home: './index.html' };
+  var LINKS = { study: './Study-Schedule-Pro.html', breaks: './Procrastination-Hub.html', habits: './rituals-tracker.html#progress', care: './rituals-tracker.html', money: './Shopping-List.html', home: './index.html' };
   var APP_ID = { study: 'study', breaks: 'proc', habits: 'zen', care: 'rituals', money: 'shopping' };
   function record() {
     var a = LS('ravel_agent_v1', {}) || {}, d = LS(DECIDED, null);
@@ -1053,17 +1053,17 @@ border-radius:7px;color:#fff;padding:5px 7px;font-size:12px;font-family:inherit;
   }
 
   var TOGGLES = [
-    ['digest',     'Morning digest',      'One message with what is due, late and ready to review'],
-    ['attendance', 'Low attendance',      'Added to the morning message. Alone on Mondays only'],
+    ['digest',     'Morning digest',      'One message with what’s due, late and up for review'],
+    ['attendance', 'Low attendance',      'In the morning message. On its own only on Mondays'],
     ['exams',      'Exam countdown',      'In the morning message 7, 3 and 1 days before, and on the day'],
     ['zenStreak',  'Habit streak',          'In the evening message if the day is unmarked'],
-    ['gate',       'Break unlocked',      'When you earn procrastination budget'],
+    ['gate',       'Break unlocked',      'When you earn break time'],
     ['classes',    'Classes and exams',   '10 minutes before a class, with its room. 1 hour before a timed exam'],
     ['timers',     'Timer alerts',        'When a timer or one of its steps ends'],
-    ['rituals',    'Ritual reminders',    'As each part of the day opens — skipped once ticked'],
-    ['windows',    'Planned times',       'Todos and sessions you put in a window (as it opens) or at an exact time (when it is due)'],
+    ['rituals',    'Ritual reminders',    'As each part of the day starts, unless you’ve ticked it'],
+    ['windows',    'Planned times',       'To-dos and sessions, when their part of the day starts or at the time you set'],
     ['budget',     'Money check-in',      'In the evening message, plus alerts at 80% and 100% of the month'],
-    ['smart',      'Hold reminders during class', 'Habit, Care, Money and break reminders come after a class or study session ends. Off means the usual times']
+    ['smart',      'Hold reminders during class', 'Daily, Money and break reminders wait till class or study ends. Off means usual times']
   ];
 
   /** The reminders that wait, why they wait, and a button that puts each back at its usual time. */
@@ -1128,15 +1128,17 @@ border-radius:7px;color:#fff;padding:5px 7px;font-size:12px;font-family:inherit;
 
     var blocked = '';
     if (location.protocol === 'file:') {
-      blocked = 'Notifications only work in the installed app or on the website, not in a copy opened from a file.';
+      blocked = 'Notifications work in the installed app or on the website, not in a copy opened from a file.';
     } else if (st.ios && !st.standalone) {
-      blocked = 'On iPhone, notifications only work once this site is on your Home Screen. Tap Share → <b>Add to Home Screen</b>, open it from there, then come back.';
+      blocked = 'On iPhone, notifications need this site on your Home Screen. Tap Share → <b>Add to Home Screen</b>, open it from there, then come back.';
     } else if (!st.vapidConfigured) {
       blocked = 'vapidPublicKey is missing from sync-config.js.';
     } else if (!st.syncedAccount) {
-      blocked = 'Sign in first. Notifications go to your synced account.';
+      blocked = 'Sign in first. Notifications go to your account.';
     } else if (st.permission === 'denied') {
-      blocked = 'Notifications are blocked for this site in your browser settings. You will need to allow them there first.';
+      blocked = /Android/.test(navigator.userAgent)
+        ? 'Your phone is blocking them. Hold the Ravel icon, tap <b>App info</b>, then <b>Notifications</b>, and turn them on. If Ravel is not listed there, do the same for Chrome.'
+        : 'Your browser is blocking notifications for this site. Allow them in its settings first.';
     }
 
     function toggle(k, name) {
@@ -1150,11 +1152,11 @@ border-radius:7px;color:#fff;padding:5px 7px;font-size:12px;font-family:inherit;
         '<div class="tpush-in">' +
         '<p class="tpush-sub">' +
           (blocked ? blocked
-                   : 'Delivered even when the app is closed. Choose what is worth interrupting you for.') +
+                   : 'These arrive even when the app is closed. Pick what’s worth a buzz.') +
         '</p>' +
         (blocked ? '' :
           '<div class="tpush-row"><div><b>Enabled on this device</b>' +
-          '<small>Each device is turned on separately</small></div>' +
+          '<small>Turn on each device separately</small></div>' +
           toggle('enabled', 'Enabled on this device') + '</div>' +
           '<div class="tpush-places" hidden></div>' +
           TOGGLES.map(function (t) {
@@ -1163,7 +1165,7 @@ border-radius:7px;color:#fff;padding:5px 7px;font-size:12px;font-family:inherit;
           }).join('') +
           '<div class="tpush-today" hidden></div>' +
           '<div class="tpush-waits"></div>' +
-          '<div class="tpush-row"><div>Times<small>Digest hour · zen hour · money check-in hour</small></div><div>' +
+          '<div class="tpush-row"><div>Times<small>Morning hour · habit hour · money hour</small></div><div>' +
           '<input class="tpush-num" id="tpush-dh" type="number" min="0" max="23" value="' + p.digestHour + '"> ' +
           '<input class="tpush-num" id="tpush-zh" type="number" min="0" max="23" value="' + p.zenHour + '"> ' +
           '<input class="tpush-num" id="tpush-bh" type="number" min="0" max="23" value="' + p.budgetHour + '"></div></div>' +
