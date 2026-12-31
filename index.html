@@ -103,7 +103,7 @@ if ('serviceWorker' in navigator) {
     addEventListener(t, function () { swLastInput = Date.now(); }, true);
   });
   navigator.serviceWorker.addEventListener('message', function (e) {
-    if (!e.data || e.data.type !== 'sw-updated' || !swHadController) return;
+    if (!e.data || e.data.type !== 'sw-updated' || !swHadController || window.RavelTop) return;
     var ae = document.activeElement;
     var typing = ae && (/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) || ae.isContentEditable);
     var busy = typing || (swLastInput && Date.now() - swLastInput < 30000) || document.querySelector('.scrim, .sched-modal-overlay, .auth-modal.active');
@@ -131,14 +131,14 @@ if ('serviceWorker' in navigator) {
      Must load before any app script so localStorage writes are captured
      from the very first one. Remove these two lines to disable sync
      entirely; the app then behaves exactly as it did before. -->
-<script src="hub-demos.js?v=20270101b"></script>
-<script src="sync-config.js?v=20270101b"></script>
-<script src="sync-engine.js?v=20270101b"></script>
-<script src="class-day.js?v=20270101b"></script>
-<script src="agent-core.js?v=20270101b" defer></script>
-<script src="agent.js?v=20270101b" defer></script>
-<script src="push-client.js?v=20270101b"></script>
-<script src="zen-rules.js?v=20270101b"></script>
+<script src="hub-demos.js?v=20270101c"></script>
+<script src="sync-config.js?v=20270101c"></script>
+<script src="sync-engine.js?v=20270101c"></script>
+<script src="class-day.js?v=20270101c"></script>
+<script src="agent-core.js?v=20270101c" defer></script>
+<script src="agent.js?v=20270101c" defer></script>
+<script src="push-client.js?v=20270101c"></script>
+<script src="zen-rules.js?v=20270101c"></script>
 <script src="budget-core.js?v=20261231b"></script>
 <script src="night-cards.js?v=20261231a"></script>
 
@@ -288,13 +288,13 @@ button,[role=button],.card { cursor:pointer; }
 @media(min-width:561px){ #hub-signin { margin-left:-8px; } }
 @media(pointer:coarse){ #hub-signin { min-height:44px; } }
 #hub-sample { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;padding:8px 8px 8px 18px;border:1px solid rgba(143,180,255,.32);border-radius:16px;background:rgba(79,142,247,.09); }
-#hub-install { display:flex;align-items:center;gap:8px;padding:8px 8px 8px 18px;border:1px solid rgba(255,255,255,.12);border-radius:16px;background:rgba(255,255,255,.04); }
+:is(#hub-install,#hub-ask) { display:flex;align-items:center;gap:8px;padding:8px 8px 8px 18px;border:1px solid rgba(255,255,255,.12);border-radius:16px;background:rgba(255,255,255,.04); }
 #hub-install[hidden], #hub-sample[hidden], #hub-sample:not([hidden]) ~ #hub-install { display:none; }
-#hub-install p { flex:1;min-width:0;margin:0;font-size:13.5px;line-height:1.4;color:var(--muted2); }
-#hub-install b { display:block;font-size:14.5px;font-weight:600;color:var(--text); }
-#hub-install button { flex:none;min-width:44px;min-height:44px;border:0;border-radius:11px;cursor:pointer;background:none;color:var(--muted2);font:600 14px/1 'Space Grotesk',sans-serif; }
-#hub-install [data-go] { padding:0 16px;background:#e8edf5;color:#0c1220; }
-#hub-install button:focus-visible { outline:2px solid #fff;outline-offset:2px; }
+:is(#hub-install,#hub-ask) p { flex:1;min-width:0;margin:0;font-size:13.5px;line-height:1.4;color:var(--muted2); }
+:is(#hub-install,#hub-ask) b { display:block;font-size:14.5px;font-weight:600;color:var(--text); }
+:is(#hub-install,#hub-ask) button { flex:none;min-width:44px;min-height:44px;border:0;border-radius:11px;cursor:pointer;background:none;color:var(--muted2);font:600 14px/1 'Space Grotesk',sans-serif; }
+:is(#hub-install,#hub-ask) [data-go] { padding:0 16px;background:#e8edf5;color:#0c1220; }
+:is(#hub-install,#hub-ask) button:focus-visible { outline:2px solid #fff;outline-offset:2px; }
 #hub-sample p { margin:0;font-size:14px;line-height:1.4;color:var(--text,#e8edf5); }
 #hub-sample button { min-height:44px;padding:0 18px;border:0;border-radius:11px;cursor:pointer;background:#8fb4ff;color:#0c1220;font:600 14px/1 'Space Grotesk',sans-serif; }
 #hub-sample button:hover { background:#a9c5ff; }
@@ -917,11 +917,11 @@ body:not(.hub-small) .page { min-height:calc(100vh - var(--rt-h,52px)); box-sizi
 
 /* The install card waits under the apps, clear of Sign up. */
 
-#hub-install { padding:10px 8px 10px 20px;border:0;border-radius:22px;background:var(--rv-panel); }
-#hub-install b { font:600 15px var(--rv-sans);color:var(--rv-ink); } #hub-install p { font:400 14px/1.4 var(--rv-sans);color:var(--rv-ink-2); }
-#hub-install button { border-radius:99px;font-family:var(--rv-sans); } #hub-install [data-go] { padding:0 20px;background:var(--rv);color:var(--rv-on); }
-@media (max-width:999px) { .hub-small .page > #hub-install { order:4; } .hub-small .page > #hub-privacy { order:5; } }
-@media (min-width:1000px) { .hub-small .page > #hub-install { grid-row:7; } .hub-small .page > #hub-privacy { grid-row:8; } }
+:is(#hub-install,#hub-ask) { padding:10px 8px 10px 20px;border:0;border-radius:22px;background:var(--rv-panel); }
+:is(#hub-install,#hub-ask) b { font:600 15px var(--rv-sans);color:var(--rv-ink); } :is(#hub-install,#hub-ask) p { font:400 14px/1.4 var(--rv-sans);color:var(--rv-ink-2); }
+:is(#hub-install,#hub-ask) button { border-radius:99px;font-family:var(--rv-sans); } :is(#hub-install,#hub-ask) [data-go] { padding:0 20px;background:var(--rv);color:var(--rv-on); }
+@media (max-width:999px) { .hub-small .page > :is(#hub-install,#hub-ask) { order:4; } .hub-small .page > #hub-privacy { order:5; } }
+@media (min-width:1000px) { .hub-small .page > :is(#hub-install,#hub-ask) { grid-row:7; } .hub-small .page > #hub-privacy { grid-row:8; } }
 
 /* A new person's first home. */
 
@@ -1775,8 +1775,8 @@ const zData = JSON.parse(localStorage.getItem('zen_garden_data') || '{"days":{}}
     setInterval(syncHubData, 3000); 
 })();
 </script>
-<script src="hub-nav.js?v=20270101b"></script>
-<script src="ravel-bar.js?v=20270101b"></script>
+<script src="hub-nav.js?v=20270101c"></script>
+<script src="ravel-bar.js?v=20270101c"></script>
 <script>
 window.RavelTop && RavelTop.mount();
 
@@ -1898,9 +1898,8 @@ addEventListener('click', e => {
     document.body.appendChild(el);
 
     // Above the plus, inside the screen, and clear of a phone's keyboard.
-    var view = window.visualViewport;
     function place() {
-      var r = plus && plus.getBoundingClientRect(), seen = r && r.width, w = el.offsetWidth, h = el.offsetHeight, top = view ? view.offsetTop : 0, end = top + (view ? view.height : innerHeight);
+      var r = plus && plus.getBoundingClientRect(), seen = r && r.width, w = el.offsetWidth, h = el.offsetHeight, view = window.ravelView(), top = view.top, end = top + view.height;
       var mid = seen ? r.left + r.width / 2 : innerWidth / 2, left = Math.max(12, Math.min(innerWidth - w - 12, mid - w / 2));
       el.style.left = left + 'px';
       el.style.top = Math.max(top + 10, Math.min(seen ? r.top - h - 12 : end, end - h - 12)) + 'px';
@@ -1920,12 +1919,12 @@ addEventListener('click', e => {
     function outside(ev) { if (!el.contains(ev.target) && !(plus && plus.contains(ev.target))) close(); }
     function close(back) {
       el.remove(); document.removeEventListener('pointerdown', outside, true); removeEventListener('resize', place); removeEventListener('scroll', place, true);
-      if (view) { view.removeEventListener('resize', place); view.removeEventListener('scroll', place); }
+      removeEventListener('ravel-view', place);
       if (back && plus) plus.focus({ preventScroll: true });
     }
     el.shut = close;
     document.addEventListener('pointerdown', outside, true); addEventListener('resize', place); addEventListener('scroll', place, true);
-    if (view) { view.addEventListener('resize', place); view.addEventListener('scroll', place); }
+    addEventListener('ravel-view', place);
     function go() {
       var p = read();
       if (!p || !p.amt) { inp.focus(); show(); return; }

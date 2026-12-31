@@ -63,12 +63,13 @@
   const PAGES = {
     dashboard: ['index.html'], breaks: ['Procrastination-Hub.html', 'dashboard'], library: ['Procrastination-Hub.html', 'library'], moods: ['Procrastination-Hub.html', 'moodqueue'], watch_plan: ['Procrastination-Hub.html', 'overview'], dropped_shows: ['Procrastination-Hub.html', 'graveyard'], breaks_settings: ['Procrastination-Hub.html', 'settings'], breaks_backup: ['Procrastination-Hub.html', 'settings~settings-data'],
     habits: ['rituals-tracker.html', 'progress'], care: ['rituals-tracker.html', 'today'], care_week: ['rituals-tracker.html', 'week'], care_rituals: ['rituals-tracker.html', 'routines'], care_insights: ['rituals-tracker.html', 'stats'],
-    money: ['Shopping-List.html', 'today'], shopping_list: ['Shopping-List.html', 'list'], money_goals: ['Shopping-List.html', 'goals'], money_insights: ['Shopping-List.html', 'insights'], privacy: ['privacy.html'],
+    money: ['Shopping-List.html', 'today'], shopping_list: ['Shopping-List.html', 'list'], money_goals: ['Shopping-List.html', 'goals'], money_insights: ['Shopping-List.html', 'insights'], privacy: ['privacy.html'], menu: ['*menu'],
   };
   for (const [name, id] of Object.entries({ study: 'today', timetable: 'schedule', tasks: 'todos', timer: 'timer', exams: 'exams', attendance: 'attendance', marks: 'marks', flashcards: 'srs', analytics: 'analytics', logs: 'logs', study_settings: 'settings', study_backup: 'settings~download' })) PAGES[name] = ['Study-Schedule-Pro.html', id];
   const here = () => decodeURIComponent(location.pathname.split('/').pop() || 'index.html');
   const go = (part) => {
     const [a, b] = String(part || '').split('~');
+    if (a === 'detail') return window.navigateTo ? (window.navigateTo('detail', b), true) : false;
     if (window.Study?.open) { window.Study.open({ feature: a }); if (b) window.Study.setup?.focusTarget?.('f11-' + b); }
     else if (b && window.navigateToSub) window.navigateToSub(a, b);
     else if (window.navigateTo) window.navigateTo(a);
@@ -76,13 +77,56 @@
     else return false;
     return true;
   };
-  const openPage = (name) => {
-    const [file, part] = PAGES[name] || fail('There is no such page');
+  // The chat closes on 'ravel-agent-went', so the page it opened here is in view.
+  const went = () => { window.dispatchEvent(new Event('ravel-agent-went')); };
+  const openPage = (name) => openAt(...PAGES[name] || fail('There is no such page'));
+  const openAt = (file, part) => {
+    if (file === '*menu') { went(); setTimeout(() => window.RavelTop?.menu(), 60); return; }
     if (file === 'Shopping-List.html' && part) localStorage.setItem('budget_tab', part);
-    if (file === here() && file !== 'Shopping-List.html') { if (part) go(part); return; }
+    if (file === here() && file !== 'Shopping-List.html') { if (part) go(part); went(); return; }
     if (part) sessionStorage.setItem(OPEN, JSON.stringify({ file, part, at: Date.now() }));
     setTimeout(() => { location.href = file; }, 500);
   };
+  const NAMED = { dashboard: 'Home', care: 'Daily', menu: 'the menu', breaks: 'Breaks', money: 'Money', study: 'Study', breaks_settings: 'Breaks settings', study_settings: 'Study settings' };
+  const pageName = (name) => NAMED[name] || name.replace(/_/g, ' ');
+
+  // ---------- Opening one title from the Breaks library ----------
+
+  const norm = (s) => String(s ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+  const KIND = /\s+(manhwa|webtoon|manga|anime|tv show|show|series|drama|movie|film|light novel|novel|book|channel)$/i;
+  // The one title these words name. A kind at the end, as in "Pick Me Up manhwa", is not part of the name.
+  const titleOf = (words, id) => {
+    const lib = read('phub_library', []), all = Array.isArray(lib) ? lib : [], kind = words.match(KIND)?.[1].toLowerCase(), own = id && all.find((x) => String(x.id) === String(id));
+    if (own) return own;
+    for (const w of [words, words.replace(KIND, ''), words.replace(/^(the|my)\s+/i, '').replace(KIND, '')]) {
+      const q = norm(w); if (!q) continue;
+      let hit = all.filter((x) => norm(x.title) === q);
+      if (hit.length > 1 && kind) hit = hit.filter((x) => x.type === kind);
+      if (!hit.length && q.length > 3) hit = all.filter((x) => norm(x.title).startsWith(q));
+      if (hit.length) return hit.length === 1 ? hit[0] : null;
+    }
+    return null;
+  };
+
+  // Plain requests to open something need no AI. Anything it is not sure of returns nothing and goes to the AI.
+  const PLAIN = /^(?:(?:hey|ok|okay|please|pls|can you|could you|just|now)\s+)*(?:open(?:\s+up)?|go to|take me to)\s+(.+?)(?:\s+(?:please|pls|now))?$/i;
+  const INSIDE = /[\s,]+(?:(?:it'?s|its|which is|that is)\s+)*(?:in|from|of)\s+(?:the\s+|my\s+)?(library|breaks?|study|daily|money|this app|the app|app|here)(?:\s+app)?$/i;
+  const ALSO = { home: 'dashboard', daily: 'care', rituals: 'care_rituals', classes: 'timetable', schedule: 'timetable', todos: 'tasks', cards: 'flashcards', progress: 'analytics', break: 'breaks' };
+  C.openFast = (app, said) => {
+    let words = String(said).trim().replace(/[.!?]+$/, '').match(PLAIN)?.[1], place = '';
+    if (!words || /\b(and|then)\b.*\b(add|mark|start|set|change|delete)\b/i.test(words)) return null;
+    for (let m; (m = words.match(INSIDE));) { place ||= m[1].toLowerCase(); words = words.slice(0, m.index); }
+    const set = words.match(/^(?:the\s+|my\s+)?(?:(study|breaks?|daily|money|home|app|ravel)(?:'?s)?\s+)?settings?$/i);
+    if (set) {
+      const of = (set[1] || (/app|here/.test(place) ? '' : place) || app || '').toLowerCase(), page = of === 'study' ? 'study_settings' : /^break|library/.test(of) ? 'breaks_settings' : 'menu';
+      return { reply: 'Opening ' + pageName(page), calls: [{ name: 'open_page', args: { page } }] };
+    }
+    const w = words.toLowerCase().replace(/^(the|my)\s+/, '').replace(/\s+(page|tab|app)$/, ''), page = ALSO[w] || w.replace(/\s+/g, '_');
+    if (!/library|break/.test(place) && Object.hasOwn(PAGES, page)) return { reply: 'Opening ' + pageName(page), calls: [{ name: 'open_page', args: { page } }] };
+    const x = /study|daily|money/.test(place) ? null : titleOf(words);
+    return x ? { reply: 'Opening ' + x.title, calls: [{ name: 'open_title', args: { title: x.title, id: x.id } }] } : null;
+  };
+
   const arrive = (tries = 0) => {
     let x = null;
     try { x = JSON.parse(sessionStorage.getItem(OPEN) || 'null'); } catch { /* Nothing to open. */ }
@@ -261,8 +305,13 @@
       run: (a) => (a.topics || []).slice(0, 4).map((t) => GUIDE[t] ? t + ': ' + GUIDE[t] : '').filter(Boolean).join('\n') || fail('No such topic'),
     },
     open_page: {
-      about: 'Open a page for the person. Use it when they ask to go somewhere, and for things only they may do: sign in or out, delete all data, restore or import a backup, allow notifications.', go: true, need: ['page'],
-      args: { page: pick(Object.keys(PAGES), 'Page') }, check: (a) => PAGES[a.page] ? 'Opening ' + a.page.replace(/_/g, ' ') : fail('There is no such page'), run(a) { openPage(a.page); return 'Opening ' + a.page.replace(/_/g, ' '); },
+      about: 'Open a page for the person. appOpenNow says which app they are in. Settings with no app named means that app: study_settings in study, breaks_settings in breaks, and menu everywhere else. Use it when they ask to go somewhere, and for things only they may do: sign in or out, delete all data, restore or import a backup, allow notifications.', go: true, need: ['page'],
+      args: { page: pick(Object.keys(PAGES), 'Page') }, check: (a) => PAGES[a.page] ? 'Opening ' + pageName(a.page) : fail('There is no such page'), run(a) { openPage(a.page); return 'Opening ' + pageName(a.page); },
+    },
+    open_title: {
+      about: 'Open the page of one title in their Breaks library, such as a show, film, manga or book. Use it when they say open and then a title. It changes nothing, so never use change_show or watched for this.', go: true, need: ['title'],
+      args: { title: { type: 'string', description: 'The title' }, id: { type: 'string', description: 'Its id, when the library here shows one' } }, check: (a) => 'Opening ' + (titleOf(a.title || '', a.id) || fail('No single title in the library matches "' + String(a.title || '').slice(0, 60) + '"')).title,
+      run(a) { const x = titleOf(a.title || '', a.id) || fail('No single title in the library matches that'); openAt('Procrastination-Hub.html', 'detail~' + x.id); return 'Opening ' + x.title; },
     },
     change_study_settings: {
       about: 'Change settings of Study. ' + list(true), study: true, need: ['changes'], args: { changes: changes(true) },

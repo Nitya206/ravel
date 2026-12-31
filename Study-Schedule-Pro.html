@@ -102,7 +102,7 @@ if ('serviceWorker' in navigator) {
     addEventListener(t, function () { swLastInput = Date.now(); }, true);
   });
   navigator.serviceWorker.addEventListener('message', function (e) {
-    if (!e.data || e.data.type !== 'sw-updated' || !swHadController) return;
+    if (!e.data || e.data.type !== 'sw-updated' || !swHadController || window.RavelTop) return;
     var ae = document.activeElement;
     var typing = ae && (/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) || (ae instanceof HTMLElement && ae.isContentEditable));
     var busy = typing || (swLastInput && Date.now() - swLastInput < 30000) || document.querySelector('.scrim, .sched-modal-overlay, .auth-modal.active');
@@ -487,14 +487,14 @@ if ('serviceWorker' in navigator) {
 })();
 
 </script>
-<script src="sync-config.js?v=20270101b"></script>
-<script src="sync-engine.js?v=20270101b"></script>
-<script src="class-day.js?v=20270101b"></script>
-<script src="agent-core.js?v=20270101b" defer></script>
-<script src="agent.js?v=20270101b" defer></script>
-<script src="push-client.js?v=20270101b"></script>
+<script src="sync-config.js?v=20270101c"></script>
+<script src="sync-engine.js?v=20270101c"></script>
+<script src="class-day.js?v=20270101c"></script>
+<script src="agent-core.js?v=20270101c" defer></script>
+<script src="agent.js?v=20270101c" defer></script>
+<script src="push-client.js?v=20270101c"></script>
 <script src="budget-core.js?v=20261231b"></script>
-<script src="day-parts.js?v=20270101b"></script>
+<script src="day-parts.js?v=20270101c"></script>
 
     
     <!-- Chart.js now lives in chart.umd.min.js and is loaded the first time the Logs charts come on screen (see loadChartLib) -->
@@ -20456,12 +20456,16 @@ html[data-mode=dark] body #logsSection :is(.fx-panel,.f05-list){border-color:tra
 .f01-main-col{display:flex;flex-direction:column;gap:18px;min-width:0}
 #v8Today .f01-hero{display:flex!important;flex-direction:column;align-items:flex-start;gap:12px!important;padding:0!important;min-height:0!important}
 #v8Today .f01-hero .vision-tide{display:none!important}
-#v8Today .f01-pic svg{display:block;height:130px;width:130px;fill:none;stroke-width:9;stroke-linecap:round}
+#v8Today .f01-pic{display:flex;align-items:center;gap:20px;width:100%}
+#v8Today .f01-pic svg{display:block;flex:none;height:auto;width:min(46%,190px);aspect-ratio:1;fill:none;stroke-width:9;stroke-linecap:round}
 .f01-pic circle{stroke:var(--rv,#45d09e)}
 .f01-pic circle.class{stroke:color-mix(in srgb,var(--rv,#45d09e) 55%,var(--ink))}
 .f01-pic circle.track{stroke:color-mix(in srgb,var(--ink) 10%,transparent)}
 .f01-pic text{fill:var(--muted);stroke:none;font:500 calc(13px*var(--fs,1)) var(--rv-sans,system-ui);text-anchor:middle}
 .f01-pic text.num{fill:var(--ink);font:500 calc(30px*var(--fs,1)) var(--rv-serif,ui-serif,Palatino,serif)}
+#v8Today .f01-beside{display:grid;gap:4px;min-width:0;margin:0;font-size:calc(14px*var(--fs,1));color:var(--muted)}
+#v8Today .f01-beside strong{font:500 calc(26px*var(--fs,1))/1.1 var(--rv-serif,ui-serif,Palatino,serif);letter-spacing:-.02em;color:var(--ink)}
+@media(max-width:599px){.f01-pic text{font-size:calc(16px*var(--fs,1))}.f01-pic text.num{font-size:calc(38px*var(--fs,1))}.f01-pic text.cls{display:none}}
 #v8Today .f01-kicker{font:400 calc(14px*var(--fs,1))/1.4 var(--rv-sans,system-ui)!important;color:var(--muted)!important}
 #v8Today .f01-hero h3,#v8Today .f01-hero h3.long{max-width:100%!important;font:500 calc(36px*var(--fs,1))/1.08 var(--rv-serif,ui-serif,Palatino,serif)!important;letter-spacing:-.025em!important;text-wrap:balance}
 #v8Today .f01-hero h3.long{font-size:calc(30px*var(--fs,1))!important}
@@ -20487,6 +20491,8 @@ html[data-mode=dark] body #logsSection :is(.fx-panel,.f05-list){border-color:tra
 .f01-plan .fx-empty svg{display:none}
 [data-feature="F01"].fresh .f01-panel{display:none}
 @media(min-width:600px){
+ #v8Today .f01-beside{display:none}
+ #v8Today .f01-pic{width:auto}
  #v8Today .f01-pic svg{height:240px;width:240px}
  #v8Today .f01-kicker{font-size:calc(17px*var(--fs,1))!important}
  #v8Today .f01-hero h3{font-size:calc(60px*var(--fs,1))!important}
@@ -20873,6 +20879,10 @@ body .tsync-card{padding:16px 20px!important}
 #main-content #pgJumps[hidden]{display:none!important}
 #pgMore{position:fixed!important;z-index:1200!important;right:10px!important;bottom:calc(82px + env(safe-area-inset-bottom))!important;display:grid!important;min-width:190px!important;padding:8px!important;border-radius:22px!important;background:#171b21!important;color:#f1f4f3!important;box-shadow:0 12px 40px rgba(0,0,0,.45)!important}
 #pgMore[hidden]{display:none!important}
+html body #pgMore{width:max-content!important;min-width:0!important}
+html body #pgMore button{justify-content:flex-start!important;width:100%!important;padding:0 18px 0 14px!important;text-align:left!important}
+body:has(#pgMore:not([hidden])) #ravel-agent{visibility:hidden}
+#pgMore button .v8-nav-label{display:block!important;font:500 calc(15px*var(--fs,1)) var(--rv-sans,system-ui)!important}
 html[data-mode=light] #pgMore{background:#fff!important;color:#1a2029!important}
 #pgMore button{display:flex!important;align-items:center!important;gap:12px!important;min-height:48px!important;padding:0 14px!important;border:0!important;border-radius:14px!important;background:none!important;color:inherit!important;font:500 calc(16px*var(--fs,1))/1 system-ui,sans-serif!important;text-align:left!important;cursor:pointer!important}
 #pgMore button.active{background:rgba(127,160,160,.18)!important}
@@ -31515,7 +31525,6 @@ function renderTodos() {}
             loadCollapsedState();
             
             // Initialize mobile gestures and UX (Part 9)
-            initPullToRefresh();
             
             // Load haptics setting
             const savedHaptics = localStorage.getItem('hapticsEnabled');
@@ -31789,138 +31798,6 @@ function renderTodos() {}
                         navigator.vibrate(10);
                 }
             }
-        }
-
-        // ==================== PULL TO REFRESH ====================
-        
-        function initPullToRefresh() {
-            const appContainer = document.querySelector('.app-container');
-            if (!appContainer) return;
-            
-            let pullIndicator = document.getElementById('pullRefreshIndicator');
-            if (!pullIndicator) {
-                pullIndicator = document.createElement('div');
-                pullIndicator.id = 'pullRefreshIndicator';
-                pullIndicator.className = 'pull-refresh-indicator';
-                pullIndicator.innerHTML = '<div class="pull-refresh-spinner">↓</div><div class="pull-refresh-text">Pull to refresh</div>';
-                appContainer.insertBefore(pullIndicator, appContainer.firstChild);
-            }
-            
-            appContainer.addEventListener('touchstart', handlePullStart, { passive: true });
-            appContainer.addEventListener('touchmove', handlePullMove, { passive: false });
-            appContainer.addEventListener('touchend', handlePullEnd, { passive: true });
-        }
-
-        function handlePullStart(e) {
-            const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-            if (scrollTop === 0) {
-                pullToRefreshState.startY = e.touches[0].clientY;
-                pullToRefreshState.isPulling = true;
-            }
-        }
-
-        function handlePullMove(e) {
-            if (!pullToRefreshState.isPulling) return;
-            
-            const currentY = e.touches[0].clientY;
-            pullToRefreshState.pullDistance = Math.max(0, currentY - pullToRefreshState.startY);
-            
-            const indicator = document.getElementById('pullRefreshIndicator');
-            if (!indicator) return;
-            
-            if (pullToRefreshState.pullDistance > 0) {
-                e.preventDefault();
-                
-                const progress = Math.min(pullToRefreshState.pullDistance / pullToRefreshState.refreshThreshold, 1);
-                indicator.style.transform = `translateY(${pullToRefreshState.pullDistance}px)`;
-                indicator.style.opacity = String(progress);
-                
-                const spinner = indicator.querySelector('.pull-refresh-spinner');
-                if (spinner) {
-                    spinner.style.transform = `rotate(${progress * 360}deg)`;
-                }
-                
-                // Change text when threshold reached
-                const text = indicator.querySelector('.pull-refresh-text');
-                if (text) {
-                    if (pullToRefreshState.pullDistance >= pullToRefreshState.refreshThreshold) {
-                        text.textContent = 'Release to refresh';
-                        hapticFeedback('selection');
-                    } else {
-                        text.textContent = 'Pull to refresh';
-                    }
-                }
-            }
-        }
-
-        function handlePullEnd(e) {
-            if (!pullToRefreshState.isPulling) return;
-            
-            const indicator = document.getElementById('pullRefreshIndicator');
-            
-            if (pullToRefreshState.pullDistance >= pullToRefreshState.refreshThreshold) {
-                // Trigger refresh
-                hapticFeedback('medium');
-                performRefresh();
-            } else {
-                // Cancel pull
-                if (indicator) {
-                    indicator.style.transition = 'transform 0.3s ease, opacity 0.3s ease';
-                    indicator.style.transform = 'translateY(0)';
-                    indicator.style.opacity = '0';
-                    
-                    setTimeout(() => {
-                        indicator.style.transition = '';
-                    }, 300);
-                }
-            }
-            
-            pullToRefreshState.isPulling = false;
-            pullToRefreshState.pullDistance = 0;
-        }
-
-        function performRefresh() {
-            const indicator = document.getElementById('pullRefreshIndicator');
-            const text = indicator?.querySelector('.pull-refresh-text');
-            const spinner = indicator?.querySelector('.pull-refresh-spinner');
-            
-            if (text) text.textContent = 'Refreshing...';
-            if (spinner) spinner.style.animation = 'spin 1s linear infinite';
-            
-            // Refresh data
-            setTimeout(() => {
-                // Reload todos state
-                loadTodosState();
-                renderTodos();
-                renderAllocation();
-                updateTopStats();
-                renderSchedule();
-                updateLobdellUI();
-                
-                // Update analytics
-                if (typeof updateCharts === 'function') {
-                    updateCharts();
-                }
-                
-                hapticFeedback('success');
-                showToast('Data refreshed', 'success');
-                
-                // Hide indicator
-                if (indicator) {
-                    indicator.style.transition = 'transform 0.3s ease, opacity 0.3s ease';
-                    indicator.style.transform = 'translateY(0)';
-                    indicator.style.opacity = '0';
-                    
-                    setTimeout(() => {
-                        indicator.style.transition = '';
-                        if (text) text.textContent = 'Pull to refresh';
-                        if (spinner) {
-                            spinner.style.animation = '';
-                            spinner.style.transform = 'rotate(0deg)';
-                        }
-                    }, 300);
-                }
-            }, 1000);
         }
 
         // ==================== SMART FEATURES (PART 10) ====================
@@ -34357,8 +34234,8 @@ function v8RenderProgress() { window.Study?.home?.refresh(); }
         // END v8.0
         // ============================================================
     </script>
-    <script src="hub-nav.js?v=20270101b"></script>
-<script src="ravel-bar.js?v=20270101b"></script><script>window.RavelTop&&RavelTop.mount()</script>
+    <script src="hub-nav.js?v=20270101c"></script>
+<script src="ravel-bar.js?v=20270101c"></script><script>window.RavelTop&&RavelTop.mount()</script>
 
 <!-- ══ MOBILE-FIX · phone layout corrections ══════════════════════════════
      Appended last on purpose. The "v8.FINAL" nav rules above use !important
@@ -36273,15 +36150,19 @@ ui.popover=(anchor,content,{label='Options'}={})=>{
  clearGhosts()
  const el=make('div','st-popover')
  el.setAttribute('role','dialog');el.setAttribute('aria-label',label)
- const away=e=>{if(!el.contains(e.target)&&!anchor.contains(e.target))close(false)}
+ // A second press on the control closes the popover. A page that redrew holds a copy of the control.
+ const own=t=>anchor.contains(t)||!anchor.isConnected&&t.closest?.(anchor.tagName)?.outerHTML===anchor.outerHTML
+ let pressed=false
+ const away=e=>{pressed=!el.contains(e.target)&&own(e.target);if(!el.contains(e.target)&&!pressed)close(false)}
+ const again=e=>{if(!own(e.target)||!anchor.matches('button,summary,a,[role=button]')||e.detail&&!pressed)return;e.preventDefault();e.stopImmediatePropagation();close()}
  const keys=e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close()}}
  const close=(refocus=true)=>{
   if(popover?.el!==el)return
   popover=null
   // What was typed in the popover is kept, as it is when focus moves on.
   if(editing&&el.contains(editing.input))editing.commit()
-  removeEventListener('pointerdown',away,true);removeEventListener('keydown',keys,true)
-  removeEventListener('scroll',place,true);removeEventListener('resize',place)
+  removeEventListener('pointerdown',away,true);removeEventListener('click',again,true);removeEventListener('keydown',keys,true)
+  removeEventListener('scroll',place,true);removeEventListener('resize',place);removeEventListener('ravel-view',place)
   ghost(el,el.className.replace(/\bst-popover\b/,'st-pop-ghost'))
   el.remove()
   if(refocus&&anchor.isConnected)anchor.focus({preventScroll:true})
@@ -36292,7 +36173,7 @@ ui.popover=(anchor,content,{label='Options'}={})=>{
  // Stays beside its control while the page scrolls, and closes once the control leaves the screen.
  function place(){
   if(!anchor.isConnected)return close(false)
-  const a=anchor.getBoundingClientRect(),w=el.offsetWidth,h=el.offsetHeight,vh=visualViewport?.height||innerHeight
+  const a=anchor.getBoundingClientRect(),w=el.offsetWidth,h=el.offsetHeight,view=window['ravelView'](),vh=view.top+view.height
   if(a.bottom<0||a.top>vh)return close(false)
   const base=anchor.closest('dialog')?.getBoundingClientRect()||{left:0,top:0}
   const above=a.bottom+6+h>vh-8&&a.top-h-6>8,top=above?a.top-h-6:Math.min(a.bottom+6,Math.max(8,vh-h-8))
@@ -36303,13 +36184,13 @@ ui.popover=(anchor,content,{label='Options'}={})=>{
  }
  // A control outside the view comes into it first, so its popover does not close at once.
  const at=anchor.getBoundingClientRect()
- if(at.bottom<0||at.top>(visualViewport?.height||innerHeight))anchor.scrollIntoView({block:'nearest',behavior:'instant'})
- addEventListener('pointerdown',away,true);addEventListener('keydown',keys,true)
+ if(at.bottom<0||at.top>window['ravelView']().height)anchor.scrollIntoView({block:'nearest',behavior:'instant'})
+ addEventListener('pointerdown',away,true);addEventListener('click',again,true);addEventListener('keydown',keys,true)
  place()
- if(popover?.el!==el){removeEventListener('pointerdown',away,true);removeEventListener('keydown',keys,true);return{el,close}}
+ if(popover?.el!==el){removeEventListener('pointerdown',away,true);removeEventListener('click',again,true);removeEventListener('keydown',keys,true);return{el,close}}
  // Closes once focus moves on to something outside it and its control.
  el.addEventListener('focusout',e=>{const t=e.relatedTarget;if(t instanceof Node&&!el.contains(t)&&!anchor.contains(t))close(false)})
- addEventListener('scroll',place,{capture:true,passive:true});addEventListener('resize',place)
+ addEventListener('scroll',place,{capture:true,passive:true});addEventListener('resize',place);addEventListener('ravel-view',place)
  const first=el.querySelector('[autofocus],input,select,button')
  if(first instanceof HTMLElement)first.focus({preventScroll:true})
  return{el,close}
@@ -36729,8 +36610,8 @@ addEventListener('pointerdown',()=>{keys=false},true)
 
 // The phone menu leaves while the keyboard is open, so it cannot float over the page.
 
-const keyboardOpen=()=>{const v=window.visualViewport,a=document.activeElement;document.body.classList.toggle('st-typing',!!v&&!!a?.matches('input,textarea,select,[contenteditable=true]')&&innerHeight*v.scale-v.height*v.scale>150)}
-window.visualViewport?.addEventListener('resize',keyboardOpen);addEventListener('focusout',()=>setTimeout(keyboardOpen,60))
+const keyboardOpen=()=>{let a=document.activeElement;while(a?.shadowRoot?.activeElement)a=a.shadowRoot.activeElement;document.body.classList.toggle('st-typing',!!a?.matches('input,textarea,select,[contenteditable=true]')&&window['ravelView']().covered>150)}
+addEventListener('ravel-view',keyboardOpen);addEventListener('focusout',()=>setTimeout(keyboardOpen,60))
 
 addEventListener('focusin',e=>{
  // An option in an open menu stands for its field.
@@ -55221,13 +55102,15 @@ function liveLead(l){
  return'<p class="f01-kicker">'+word+'</p><h3 id="f01-title"'+(title.length>34?' class="long"':'')+'>'+esc(title)+'</h3><p class="f01-about">'+(t&&l.subjectId!=='s-other'?esc(codeOf(l.subjectId))+' · ':'')+'Started '+esc(P.clock(minuteOf(l.startedAt)))+(l.plannedSec?' · '+span(Math.round(l.plannedSec/60))+' planned':'')+'</p>'
 }
 const minuteOf=ms=>{const d=new Date(ms);return d.getHours()*60+d.getMinutes()}
-const liveLinks=l=>'<div class="fx-actions f01-links">'+act('timer','Open timer',{kind:'quiet',small:true})+(l.mine===false||l.state==='ended'?'':act('focus','Full screen',{kind:'quiet',small:true})+act('change','Change subject',{kind:'quiet',small:true}))+'</div>'
+const liveLinks=l=>'<div class="fx-actions f01-links">'+act('timer','Open timer',{kind:'quiet',small:true})+(l.mine===false||l.state==='ended'?'':act('focus','Focus mode',{kind:'quiet',small:true})+act('change','Change subject',{kind:'quiet',small:true}))+'</div>'
 // Study done against the goal, with today's finished classes on the inner ring.
 function ringPic(){
  const goal=goalSec(),done=doneSec(),list=P.on(today()).blocks.filter(b=>b.kind==='class'&&b.start!=null&&P.busy(b)),over=list.filter(b=>b.end<=minute()).length
  const arc=(r,p,cls)=>'<circle class="track '+cls+'" cx="100" cy="100" r="'+r+'"/>'+(p>0?'<circle class="'+cls+'" cx="100" cy="100" r="'+r+'" pathLength="100" stroke-dasharray="'+(Math.min(1,p)*100).toFixed(1)+' 100" transform="rotate(-90 100 100)"/>':'')
  const sub=goal?'of '+ui.hours(goal):'studied',classes=list.length?over+' of '+plural(list.length,'class','classes')+' done':''
- return'<svg viewBox="0 0 200 200" role="img" aria-label="'+esc(ui.hours(done)+' studied today'+(goal?' of '+ui.hours(goal):'')+(classes?', '+classes:''))+'">'+arc(92,goal?done/goal:done?1:0,'study')+(list.length?arc(74,over/list.length,'class'):'')+'<text class="num" x="100" y="102">'+esc(ui.hours(done))+'</text><text x="100" y="126">'+esc(sub)+'</text>'+(classes?'<text x="100" y="146">'+over+'/'+list.length+' classes</text>':'')+'</svg>'
+ return'<svg viewBox="0 0 200 200" role="img" aria-label="'+esc(ui.hours(done)+' studied today'+(goal?' of '+ui.hours(goal):'')+(classes?', '+classes:''))+'">'+arc(92,goal?done/goal:done?1:0,'study')+(list.length?arc(74,over/list.length,'class'):'')+'<text class="num" x="100" y="102">'+esc(ui.hours(done))+'</text><text x="100" y="126">'+esc(sub)+'</text>'+(classes?'<text class="cls" x="100" y="146">'+over+'/'+list.length+' classes</text>':'')+'</svg>'
+  // A phone has room for these words beside the ring.
+  +'<p class="f01-beside" aria-hidden="true"><strong>'+esc(!goal?'Studied today':done>=goal?'Goal done':ui.hours(goal-done)+' to go')+'</strong>'+(classes?'<span>'+esc(classes)+'</span>':goal?'<span>'+(done>=goal?'Nice. The rest is extra.':'to reach today\'s goal')+'</span>':'')+'</p>'
 }
 // The words that finish the big sentence after the name of the thing.
 function tailOf(r){
@@ -56204,8 +56087,8 @@ function nextKind(step){
 }
 
 let home=null
-const fit=()=>{const v=window.visualViewport;dialog.style.setProperty('--f12-h',(v?.height||innerHeight)+'px');dialog.style.setProperty('--f12-top',(v?.offsetTop||0)+'px');if(isOpen())results.querySelector('.selected')?.scrollIntoView({block:'nearest'})}
-window.visualViewport?.addEventListener('resize',fit);window.visualViewport?.addEventListener('scroll',fit)
+const fit=()=>{const v=window['ravelView']();dialog.style.setProperty('--f12-h',v.height+'px');dialog.style.setProperty('--f12-top',v.top+'px');if(isOpen())results.querySelector('.selected')?.scrollIntoView({block:'nearest'})}
+addEventListener('ravel-view',fit)
 /** @param {string} [text] */
 function open(text){
  ui.closePopover()

@@ -38,12 +38,64 @@
   };
   const write = (k, v) => put(k, JSON.stringify(v));
 
-  // Puts back the values from before a request. A key that changed since then is left alone.
+  // Takes one request back out of what is stored now. Changes made since then stay.
+
+  const plain = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+  const same = (x, y) => {
+    if (x === y) return true;
+    if (Array.isArray(x)) return Array.isArray(y) && x.length === y.length && x.every((v, i) => same(v, y[i]));
+    return plain(x) && plain(y) && [...new Set([...Object.keys(x), ...Object.keys(y)])].every((k) => same(x[k], y[k]));
+  };
+  const holds = (x, y) => same(x, y) || (plain(x) && plain(y) && Object.keys(x).every((k) => same(x[k], y[k])));
+  const rows = (...lists) => lists.every((l) => l.every((v) => plain(v) && v.id != null));
+  const STAMP = /^(updated|modified|lastModified|changed)(At)?$/;
+
+  // b is before the request, a is after it and n is now. One count goes up for each part taken back or left.
+  const revert = (b, a, n, sum) => {
+    if (same(a, b)) return n;
+    if (same(a, n)) { sum.did++; return b; }
+
+    // A new record goes even when the app filled in more of it. A new map of records, such as a day, loses only its own.
+    const map = plain(a) && Object.values(a).length && Object.values(a).every(plain);
+    if (b === undefined && n !== undefined && !map && holds(a, n)) { sum.did++; return undefined; }
+    if (n === undefined && b === undefined) return n;
+    if (plain(a) && plain(n) && (b === undefined || plain(b))) {
+      const out = { ...n };
+      for (const k of new Set([...Object.keys(b || {}), ...Object.keys(a)])) {
+        if (STAMP.test(k)) continue;
+        const v = revert(b?.[k], a[k], n[k], sum);
+        if (v === undefined) delete out[k]; else out[k] = v;
+      }
+      return b === undefined && !Object.keys(out).length ? undefined : out;
+    }
+    if (Array.isArray(a) && Array.isArray(n) && (b === undefined || Array.isArray(b))) {
+      const was = b || [];
+      if (rows(was, a, n)) {
+        const of = (l, id) => l.find((x) => String(x.id) === String(id)), order = (l) => l.map((x) => String(x.id)).join();
+        const out = n.flatMap((x) => { const v = of(a, x.id) || of(was, x.id) ? revert(of(was, x.id), of(a, x.id), x, sum) : x; return v === undefined ? [] : [v]; });
+        was.forEach((x, i) => { if (!of(a, x.id) && !of(n, x.id)) { sum.did++; out.splice(Math.min(i, out.length), 0, x); } });
+        const both = (l) => l.filter((x) => of(was, x.id) && of(a, x.id));
+        if (order(both(was)) !== order(both(a)) && order(n) === order(a)) { const at = (x) => { const i = was.findIndex((y) => String(y.id) === String(x.id)); return i < 0 ? was.length : i; }; out.sort((x, y) => at(x) - at(y)); }
+        return out;
+      }
+      const lack = (l, v) => !l.some((x) => same(x, v)), more = a.filter((v) => lack(was, v)), less = was.filter((v) => lack(a, v));
+      if (more.length || less.length) { sum.did++; return [...n.filter((v) => lack(more, v)), ...less.filter((v) => lack(n, v))]; }
+    }
+    sum.left++;
+    return n;
+  };
   const undo = (changes) => {
-    let kept = 0;
-    for (const [k, x] of changes) if (localStorage.getItem(k) === x.after) put(k, x.before); else kept++;
+    const sum = { did: 0, left: 0 };
+    for (const [k, x] of changes) {
+      const now = localStorage.getItem(k);
+      if (now === x.after) { sum.did++; put(k, x.before); continue; }
+      try {
+        const v = revert(x.before === null ? undefined : JSON.parse(x.before), x.after === null ? undefined : JSON.parse(x.after), now === null ? undefined : JSON.parse(now), sum);
+        put(k, v === undefined ? null : JSON.stringify(v));
+      } catch { sum.left++; }
+    }
     window.TrackersPush?.replan?.();
-    return kept;
+    return sum;
   };
 
   // ---------- Lookups ----------
@@ -137,6 +189,7 @@
   const see = (only) => {
     const off = read('hub_apps_v1', {}).hidden || [], hidden = { study: 'study', breaks: 'proc', habits: 'zen', care: 'rituals', money: 'shopping' };
     const now = new Date(), out = { now: ymd(now) + ' ' + two(now.getHours()) + ':' + two(now.getMinutes()), weekday: now.toLocaleDateString('en-GB', { weekday: 'long' }) };
+    out.appOpenNow = [['breaks', /Procrastination/], ['daily', /rituals|zen-garden/], ['money', /Shopping/], ['study', /Study-Schedule/]].find((x) => x[1].test(location.pathname))?.[0] || 'home';
     const kept = read(MEMORY, []);
     if (kept.length) out.memory = kept.map((m) => ({ id: m.id, text: m.text }));
     for (const k of Object.keys(views)) if (!off.includes(hidden[k]) && (!only || only.includes(k))) { try { out[k] = views[k](); } catch (e) { out[k] = { problem: e.message }; } }
@@ -354,7 +407,7 @@
     settings: { views: ['app'], words: /setting|theme|dark|light mode|colou?r|text size|subject|credits?\b|holiday|vacation|term\b|semester|rest day|weekly (goal|target)|daily goal|hours a (day|week)|hide|unhide|bring back|\bshow\b.*(card|tab|section|app)|turn (on|off)|switch|pause|resume|break (time|length)|morning|evening|night|sleep/i, tools: /settings|_apps|_parts|subjects|study_goals|set_term|control_timer/ },
     messages: { views: ['notifications'], words: /remind|notif|message|alert|ping/i, tools: /remind|message|notif/ },
   };
-  const BASE = ['remember', 'forget', 'how_it_works', 'open_page', 'look_back', 'check_app'];
+  const BASE = ['remember', 'forget', 'how_it_works', 'open_page', 'open_title', 'look_back', 'check_app'];
   const areaOf = (name) => Object.keys(AREAS).filter((k) => AREAS[k].tools.test(name));
   const guess = (words) => Object.keys(AREAS).filter((k) => AREAS[k].words.test(words));
   const inAreas = (areas) => Object.keys(tools).filter((n) => BASE.includes(n) || areaOf(n).some((k) => areas.includes(k)));
@@ -478,7 +531,7 @@
     if (inside.length) {
       const r = (await studyWindow()).RavelAgentCore.runInStudy(inside.map((i) => calls[i]));
       inside.forEach((i, n) => { results[i] = r.results[n]; });
-      if (r.undo && r.results.some((x) => x.ok)) undos.push(() => r.undo() === false ? 1 : 0);
+      if (r.undo && r.results.some((x) => x.ok)) undos.push(() => r.undo() === false ? { did: 0, left: 1 } : { did: 1, left: 0 });
     }
     begin(planning);
     here.forEach((i) => { results[i] = run(calls[i].name, calls[i].args); });
@@ -486,7 +539,7 @@
     if (done.changes.length) undos.push(() => undo(done.changes));
     window.TrackersPush?.replan?.();
     const is = values(), changes = [...new Set([...Object.keys(was), ...Object.keys(is)])].filter((k) => was[k] !== is[k]).map((k) => [k, { before: was[k] ?? null, after: is[k] ?? null }]);
-    return { results, later: done.later, changes, study: !!inside.length, undo: undos.length ? () => undos.reduce((n, f) => n + f(), 0) : null };
+    return { results, later: done.later, changes, study: !!inside.length, undo: undos.length ? () => undos.map((f) => f()).reduce((x, y) => ({ did: x.did + y.did, left: x.left + y.left })) : null };
   };
 
   // A page that opens after a save offers that save's undo, for one minute.
@@ -503,7 +556,9 @@
 
       // Study takes its own values back, so what was added since stays.
       const w = await studyWindow(), left = w.Study.undo.adopt('Changes by Ravel', x.changes);
-      return left ? undo(left) : 1;
+      if (!left) return { did: 0, left: 1 };
+      const rest = undo(left);
+      return left.length < x.changes.length ? { did: rest.did + 1, left: rest.left } : rest;
     } };
   };
 

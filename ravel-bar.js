@@ -63,6 +63,12 @@
     .clock:not(.paused) svg{display:none}
     .clock.paused{background:none;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 40%,transparent)}
     .rt.light .clock{color:color-mix(in srgb,var(--c) 45%,#000)}
+    .pull{position:absolute;left:50%;top:100%;z-index:-1;display:grid;place-items:center;width:40px;height:40px;margin:-44px 0 0 -20px;border-radius:50%;background:#20252e;color:var(--tab,#45d09e);box-shadow:0 6px 20px rgba(0,0,0,.4);opacity:0;pointer-events:none}
+    .pull.back{transition:transform .25s ease-out,opacity .25s ease-out}
+    .pull svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;transform:rotate(-90deg)}
+    .pull.busy svg{animation:pull 0.9s linear infinite}
+    @keyframes pull{to{transform:rotate(270deg)}}
+    @media (prefers-reduced-motion:reduce){.pull.busy svg{animation-duration:2.4s}.pull.back{transition:none}}
     .say{position:absolute;left:50%;top:100%;transform:translate(-50%,10px);padding:12px 18px;border-radius:16px;background:#20252e;color:#eef1f5;box-shadow:0 12px 34px rgba(0,0,0,.45);font:500 14px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;white-space:nowrap}
     nav{display:flex;align-items:center}
     nav svg{display:none}
@@ -104,6 +110,39 @@
     .menu footer{display:flex;flex-wrap:wrap;justify-content:center;gap:0 4px}
     .menu .quiet{padding:0 12px;font:500 14px var(--rv-sans);color:var(--rv-ink-2)}
     .menu p{padding:0 12px 6px;font:400 14px/1.4 var(--rv-sans);color:var(--rv-ink-2)}
+    .scenes{display:grid;gap:12px}
+    .dots{display:flex;gap:6px;padding:0 4px}
+    .menu .dots button{flex:1 1 auto;width:auto;padding:0 10px;height:44px;white-space:nowrap;border-radius:99px;background:var(--rv-panel);color:var(--rv-ink-2);font:500 15px var(--rv-sans)}
+    .menu .dots button[aria-pressed=true]{background:color-mix(in srgb,var(--rv-ink) 16%,transparent);color:var(--rv-ink)}
+    .scene{grid-area:2/1;display:flex;flex-direction:column;gap:10px;padding:0 4px;visibility:hidden}
+    .scene.on{visibility:visible}
+    .scene q{align-self:flex-end;padding:10px 16px;border-radius:20px 20px 6px 20px;background:var(--rv-ink);color:#12151a;font:500 16px/1.3 var(--rv-sans);quotes:none}
+    .menu.light .scene q{color:#fff}
+    .scene .pic{display:flex;align-items:center;gap:12px;padding:8px 16px 8px 8px}
+    .pic svg{width:58px;height:auto;fill:#fff;stroke:#8a93a3;stroke-width:3;stroke-linecap:round}.pic rect{stroke:none}.pic .h{stroke:#2f3743;stroke-width:4}
+    .got{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:14px 14px 12px;border-radius:20px 20px 20px 6px;background:var(--rv-panel)}
+    .menu .got p{padding:0;font-size:15px;color:var(--rv-ink)}
+    .got ul{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+    .got b{display:block;font:600 16px/1.25 var(--rv-sans)}.got small{font:400 14px/1.3 var(--rv-sans);color:var(--rv-ink-2)}
+    .exams li{display:flex;align-items:center;gap:14px}
+    .menu .exams em{display:grid;place-items:center;flex:none;width:50px;height:52px;border-radius:14px;background:color-mix(in srgb,#45d09e 20%,transparent);color:var(--rv-ink);font:500 24px/1 var(--rv-serif)}.exams em small{font-size:12px;line-height:1.2}
+    .many li{display:flex;align-items:center;gap:12px}.many i{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:12px;background:var(--k);color:#0c0f13}.many svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+    .plan li{display:flex;gap:12px;min-height:calc(var(--m)*1.05px)}.plan time{flex:none;width:36px;padding-top:7px;font:500 14px/1.3 var(--rv-sans);color:var(--rv-ink-2)}
+    .plan div{flex:1;padding:6px 12px;border-radius:12px;background:color-mix(in srgb,#45d09e 20%,transparent);border-left:3px solid #45d09e}
+    .plan .b{min-height:32px}.plan .b div{padding-block:5px;background:color-mix(in srgb,#35c6ef 16%,transparent);border-color:#35c6ef}
+    .got .week{grid-template-columns:repeat(7,1fr);height:176px}.week li{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;height:176px}
+    .week i{width:100%;height:calc(var(--h)*.8);border-radius:7px;background:#45d09e;transform-origin:bottom}.week .low i{background:#fc947e}
+    @keyframes come{from{opacity:0;transform:translateY(8px)}}@keyframes rise{from{transform:scaleY(0)}}
+    .scene.on :is(.many,.exams,.plan) li{animation:come .35s calc(.35s + var(--n)*.28s) ease-out both}.scene.on .week i{animation:rise .45s calc(.3s + var(--n)*.07s) ease-out both}
+    @media (min-width:700px){.menu:has(.scenes){width:min(600px,calc(100vw - 72px))}}
+    @media (min-width:1100px){.menu:has(.scenes){width:min(1180px,calc(100vw - 72px))}.dots{display:none!important}.scenes{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.scene{grid-area:auto;visibility:visible;justify-content:space-between}.got{flex:none;min-height:276px}.ways{width:420px}}
+    @media (prefers-reduced-motion:reduce){.scene.on li,.scene.on .week i{animation:none!important}}
+    .menu .free{padding-bottom:0;font-size:16px;color:var(--rv-ink)}
+    .menu .how{margin:0 0 -4px 12px;font:500 15px/1.3 var(--rv-sans);color:var(--rv-ink-2)}
+    .ways{display:flex;gap:10px}
+    .menu .wa.in{background:#0a66c2;color:#fff}
+    .menu .wa{flex:1;height:auto;min-height:52px;display:grid;place-items:center;border-radius:18px;background:#25d366;color:#06210f;font:600 16px var(--rv-sans);text-decoration:none}
+    .menu .wa:focus-visible{outline:2px solid var(--rv-ink);outline-offset:2px}
     .menu.light{--rv-ink:#1a2029;--rv-ink-2:#4c5563;--rv-ink-3:#6b7482;--rv-line:rgba(0,0,0,.09);--rv-panel:rgba(0,0,0,.04);background-color:#fbfbf9}
     .menu.light .row i{color:color-mix(in srgb,var(--rv) 55%,#000)}
     .menu.light [aria-pressed=true] u{background:color-mix(in srgb,var(--rv) 70%,#000)}
@@ -243,6 +282,7 @@
   const DRAW = {
     bell: '<path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9M10.3 20a2 2 0 0 0 3.4 0"/>',
     apps: '<rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/>',
+    chat: '<path d="M12 4c4.700 0 8.500 3.100 8.500 7s-3.800 7-8.500 7c-1 0-2-.1-2.900-.4L4.500 20l1.200-3.800C4.300 14.900 3.500 13 3.500 11c0-3.900 3.800-7 8.500-7z"/>',
     sync: '<path d="M7 18.5a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 10.6a4 4 0 0 1-.5 7.9z"/>',
     parts: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>',
     links: '<path d="M10 13.5a4 4 0 0 0 6 .4l2.6-2.6a4 4 0 0 0-5.7-5.7L11.5 7M14 10.5a4 4 0 0 0-6-.4l-2.6 2.6a4 4 0 0 0 5.7 5.7L12.5 17"/>',
@@ -275,7 +315,27 @@
 
   // Asks the site for its newest version, and loads it when this page is behind.
   let wantsNew = false;
-  navigator.serviceWorker?.addEventListener('message', (e) => { if (wantsNew && e.data?.type === 'sw-updated') location.reload(); });
+
+  // A new version is stored whole before it is announced. This page then moves to it by itself, at a quiet moment.
+  // An app kept behind the one on screen moves at once. Typing, an open window, an AI draft and a running break timer all hold it.
+
+  const QUIET = 6000, LOOK = 600000, hadWorker = !!navigator.serviceWorker?.controller;
+  let newer = false, touchedAt = 0, lookedAt = Date.now();
+  const behind = () => { try { if (window.frameElement?.inert) return true; } catch { /* Opened alone. */ } return document.hidden; };
+  const inView = (e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  const canMove = () => {
+    let a = document.activeElement; while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement;
+    const field = !!a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)), chats = [...document.querySelectorAll('#ravel-agent,.ravel-bar')].map((x) => x.shadowRoot).filter(Boolean);
+    if (window.__mediaTimerRunning || field && (a.value || a.textContent) || chats.some((c) => c.querySelector('.draft,.wait'))) return false;
+    if (behind()) return true;
+    return !field && Date.now() - touchedAt > QUIET && !menu?.open && !chats.some((c) => c.querySelector('.box:not([hidden])')) && ![...document.querySelectorAll('dialog[open],[aria-modal=true]')].some(inView);
+  };
+  const move = () => { if (newer && (wantsNew || canMove())) { newer = false; location.reload(); } };
+  const look = () => { if (behind() || Date.now() - lookedAt < LOOK) return; lookedAt = Date.now(); navigator.serviceWorker?.getRegistration().then((r) => r?.update()).catch(() => {}); };
+  for (const type of ['pointerdown', 'keydown', 'touchstart']) addEventListener(type, () => { touchedAt = Date.now(); }, { capture: true, passive: true });
+  navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data?.type === 'sw-updated' && (hadWorker || wantsNew)) { newer = true; move(); setInterval(move, 1500); } });
+  // An iPhone keeps the app asleep for days, so coming back to it looks for a newer one.
+  document.addEventListener('visibilitychange', () => { move(); look(); }); setInterval(look, 60000);
   async function checkVersion() {
     const b = menu.querySelector('[data-do=version]'), say = (t) => { if (b.isConnected) b.textContent = t; };
     b.setAttribute('aria-live', 'polite'); say('Checking…');
@@ -292,7 +352,109 @@
     } catch { wantsNew = false; say(spoken(build()) + '. Could not check now'); }
   }
 
+  // Pull down from the top of a page to refresh it. This gets changes from the person's other devices and looks for a newer Ravel.
+
+  const FAR = 72;
+  let refreshing = false;
+  async function refresh() {
+    const sync = window.TrackersSync, was = sync?.status?.();
+    if (!navigator.onLine) return 'You are offline';
+    const [, fresh] = await Promise.all([
+      sync?.forceSync?.().catch(() => {}),
+      navigator.serviceWorker?.getRegistration().then(async (r) => { await r?.update(); return r?.installing || r?.waiting; }).catch(() => null),
+      new Promise((r) => setTimeout(r, 500)),
+    ]);
+    if (fresh) { wantsNew = true; return 'New version found, getting it'; }
+    if (!was?.userId) return 'Up to date';
+    return sync.status().lastPullAt === was.lastPullAt ? 'Could not reach your other devices' : 'Up to date';
+  }
+  function pulling() {
+    const ball = document.createElement('div'), arc = () => ball.querySelector('circle');
+    ball.className = 'pull'; ball.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" pathLength="100" stroke-dasharray="0 100"/></svg>';
+    root.append(ball);
+    let from = null, far = 0;
+    const draw = (d) => { ball.style.transform = `translateY(${Math.min(d, FAR) + 4}px)`; ball.style.opacity = String(Math.min(1, d / 30)); };
+    const rest = () => { from = null; far = 0; ball.classList.add('back'); draw(-4); };
+
+    // Only a page at its top can be pulled. A list or a map that moves by itself keeps its own drag.
+    const free = (t) => {
+      if (scrollY > 0 || [...document.querySelectorAll('dialog[open],[aria-modal=true]')].some((e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) || !(document.elementFromPoint(innerWidth / 2, 20) === root.host)) return false;
+      if (t.closest?.('input:focus,textarea:focus,select,input[type=range],canvas,[contenteditable=true],[draggable=true]')) return false;
+      for (let e = t; e instanceof Element; e = e.parentElement) if (e.scrollTop > 0 || /none|pan-x/.test(getComputedStyle(e).touchAction)) return false;
+      return true;
+    };
+    addEventListener('touchstart', (e) => { from = !refreshing && e.touches.length === 1 && free(e.target) ? { x: e.touches[0].clientX, y: e.touches[0].clientY, at: Date.now() } : null; far = 0; }, { passive: true });
+    addEventListener('touchmove', (e) => {
+      if (!from) return;
+      const x = Math.abs(e.touches[0].clientX - from.x), y = e.touches[0].clientY - from.y;
+      if (!far && (e.defaultPrevented || e.touches.length > 1 || y < 0 || x > y && x > 8 || Date.now() - from.at > 450 && y < 8)) { from = null; return; }
+      if (y < 8) return;
+      if (e.cancelable) e.preventDefault();
+      far = (y - 8) * 0.5; ball.classList.remove('back'); draw(far);
+      arc().setAttribute('stroke-dasharray', Math.min(85, far / FAR * 85) + ' 100');
+    }, { passive: false });
+    const done = async (e) => {
+      if (!from) return;
+      if (e.type === 'touchcancel' || far < FAR) return void rest();
+      from = null; refreshing = true; ball.classList.add('back', 'busy'); draw(FAR * 0.7);
+      let line; try { line = await refresh(); } catch { line = 'Could not refresh. Try again'; }
+      refreshing = false; ball.classList.remove('busy'); rest(); say(line);
+    };
+    addEventListener('touchend', done); addEventListener('touchcancel', done);
+  }
+
+  // Someone signed in without the AI can ask for it on WhatsApp or LinkedIn. ASK_AT holds a wa.me link and a profile link. A button without its link stays away, and with neither nothing here shows.
+  const ASK_AT = { whatsapp: '', linkedin: '' }, askAt = () => window.RavelAskAt || ASK_AT, ASK_SHUT = 'ravel_ask_ai_v1';
+  const HELLO = 'Hi! Can I get AI in Ravel? The email I use in Ravel is ';
+  const canAsk = () => {
+    const who = window.TrackersSync?._internal?.userId;
+    try { const x = JSON.parse(localStorage.getItem('__sync_agent_on')); return !!((askAt().whatsapp || askAt().linkedin) && who && x.who === who && x.on === false); } catch { return false; }
+  };
+  // Made-up results, drawn as Ravel draws them. A phone and an iPad play one at a time, and a laptop shows all four.
+  const lines = [0, 1, 2, 3].map((n) => `<path d="M10 ${28 + n * 11}h14M30 ${28 + n * 11}h22M58 ${28 + n * 11}h12"/>`).join('');
+  const TICK = icon('<path d="m5.5 12.5 4.5 4.5 9-10"/>');
+  const SCENES = [
+    ['All at once', '<q>studied CSE205 for 2 hours, finished my lab record, 60 on lunch and washed my face</q>',
+      [['Study', '#45d09e', '2 hours of CSE205'], ['Study', '#45d09e', 'Lab record done'], ['Money', '#fabb41', '₹60 on lunch'], ['Daily', '#fc947e', 'Face wash ticked']].map(([app, c, t], n) => `<li style="--n:${n};--k:${c}"><i>${TICK}</i><div><b>${t}</b><small>${app}</small></div></li>`).join(''), 'many', 'One message, four things, one yes from you'],
+    ['Photo', `<q class="pic"><svg viewBox="0 0 80 74" aria-hidden="true"><rect x="1" y="1" width="78" height="72" rx="6"/><path class="h" d="M10 14h36"/>${lines}</svg>Add my exams</q>`,
+      [['14', 'CSE205', '10:00, room 34-301'], ['17', 'MTH174', '14:00, room 26-105'], ['21', 'PHY110', '10:00, room 33-204']].map(([d, a, b], n) => `<li style="--n:${n}"><em><small>Jan</small>${d}</em><div><b>${a}</b><small>${b}</small></div></li>`).join(''), 'exams', 'All three exams, from one photo'],
+    ['Plan', '<q>I have 2 hours, plan my evening</q>',
+      [['7:00', 'Lab record', 'due tomorrow', 45, 's'], ['7:45', 'Break', '', 15, 'b'], ['8:00', 'MTH174 unit 3', 'exam in 3 days', 60, 's']].map(([t, a, b, m, k], n) => `<li class="${k}" style="--n:${n};--m:${m}"><time>${t}</time><div><b>${a}</b>${b ? `<small>${b}</small>` : ''}</div></li>`).join(''), 'plan', 'What’s due first, plus a break'],
+    ['Why', '<q>why am I falling behind?</q>',
+      [['M', 80], ['T', 14], ['W', 72], ['T', 10], ['F', 66], ['S', 90], ['S', 58]].map(([d, h], n) => `<li${h < 20 ? ' class="low"' : ''} style="--n:${n};--h:${h}%"><i></i><small>${d}</small></li>`).join(''), 'week', 'Tuesdays and Thursdays slip. Try 25 minutes right after your last class.'],
+  ];
+  const roomy = matchMedia('(min-width:1100px)');
+  let sceneAt = 0, sceneTimer = 0;
+  function scene(n, by) {
+    const box = menu.querySelector('.scenes'); clearInterval(sceneTimer);
+    if (!box) return;
+    sceneAt = n;
+    box.querySelectorAll('.scene').forEach((x, k) => x.classList.toggle('on', k === n));
+    box.querySelectorAll('.dots button').forEach((x, k) => x.setAttribute('aria-pressed', String(k === n)));
+    // It plays by itself until the person picks one.
+    if (by || roomy.matches || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    sceneTimer = setInterval(() => (menu.open && view === 'ask' ? scene((sceneAt + 1) % SCENES.length) : clearInterval(sceneTimer)), 4200);
+  }
+  function askNote() {
+    const at = document.getElementById('hub-install'); let note = document.getElementById('hub-ask');
+    const on = here === 'hub' && at && at.hidden && canAsk() && !localStorage.getItem(ASK_SHUT);
+    if (!on) return void note?.remove();
+    if (note) return;
+    note = document.createElement('div'); note.id = 'hub-ask';
+    note.innerHTML = '<p><b>Want AI in Ravel?</b>It’s free. Type one line and it does the rest.</p><button type="button" data-go>See how</button><button type="button" aria-label="Close">✕</button>';
+    const [see, shut] = note.querySelectorAll('button');
+    see.onclick = () => { openMenu(); show('ask'); scene(0); };
+    shut.onclick = () => { localStorage.setItem(ASK_SHUT, '1'); note.remove(); };
+    at.after(note);
+  }
+
   const VIEW = {
+    ask: () => `<header><button type="button" class="round" data-do="back" aria-label="Back">${icon(DRAW.back)}</button><h2 id="rt-title" tabindex="-1">AI in Ravel</h2></header>
+      <div class="scenes"><div class="dots" role="group" aria-label="Examples">${SCENES.map(([name], n) => `<button type="button" data-do="scene:${n}" aria-pressed="${!n}">${name}</button>`).join('')}</div>
+        ${SCENES.map(([name, you, it, kind, line], n) => `<section class="scene${n ? '' : ' on'}" aria-label="Example, ${name}">${you}<div class="got"><ul class="${kind}">${it}</ul><p>${line}</p></div></section>`).join('')}</div>
+      <p class="free"><b>It’s free.</b> No charges.</p>
+      <p>You check everything before it saves, and you can undo it.</p>
+      <h3 class="how">Ask for it on</h3><div class="ways">${askAt().whatsapp ? `<a class="wa" href="${askAt().whatsapp + (askAt().whatsapp.includes('?') ? '&' : '?')}text=${encodeURIComponent(HELLO)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${askAt().linkedin ? `<a class="wa in" href="${askAt().linkedin}" target="_blank" rel="noopener">LinkedIn</a>` : ''}</div>`,
     main() {
       const n = kit().shown ? kit().shown() : 0;
       const mine = [
@@ -303,7 +465,7 @@
       ].filter(Boolean).join('');
       if (wide.matches) return VIEW.wide();
       return `<header><h2 id="rt-title" tabindex="-1">Menu</h2><button type="button" class="round" data-do="shut" aria-label="Close">${icon(DRAW.close)}</button></header>
-        <div class="group">${row('notify', 'bell', 'Notifications')}${kit().choose ? row('choose', 'apps', 'Your apps', n + ' shown') : ''}${row('sync', 'sync', 'Account and sync', syncWord())}</div>
+        <div class="group">${row('notify', 'bell', 'Notifications')}${kit().choose ? row('choose', 'apps', 'Your apps', n + ' shown') : ''}${row('sync', 'sync', 'Account and sync', syncWord())}${canAsk() ? row('ask', 'chat', 'Get AI in Ravel') : ''}</div>
         ${mine ? `<div class="group">${mine}</div>` : ''}
         <footer>${demos() ? quiet('demo', 'How ' + APP[1] + ' works') : ''}${partDemo() ? quiet('partdemo', 'How ' + partDemo()[1] + ' works') : ''}${here === 'hub' && window.hubDemos && window.hubDemos.trial ? quiet('sample', 'Try sample data') : ''}${kit().canInstall && kit().canInstall() ? quiet('install', 'Install the app') : ''}${quiet('privacy', 'Privacy')}${build() ? quiet('version', spoken(build())) : ''}</footer>`;
     },
@@ -315,7 +477,7 @@
       const right = home
         ? (kit().apps ? kit().apps() : []).map((a) => `<button type="button" class="row" data-do="app:${a.id}" aria-pressed="${a.on}" style="--rv:${a.color}"><i>${icon(a.icon)}</i><b>${a.name}</b><u></u></button>`).join('')
         : partList().map(([id, name]) => flip('part:' + id, '', name, !off.includes(id))).join('');
-      const left = row('notify', 'bell', 'Notifications') + row('sync', 'sync', 'Account and sync', syncWord()) + (!home && kit().choose ? row('choose', 'apps', 'Your apps', kit().shown() + ' shown') : '');
+      const left = row('notify', 'bell', 'Notifications') + row('sync', 'sync', 'Account and sync', syncWord()) + (canAsk() ? row('ask', 'chat', 'Get AI in Ravel') : '') + (!home && kit().choose ? row('choose', 'apps', 'Your apps', kit().shown() + ' shown') : '');
       const mine = [
         home && window.hubCards && flip('cards', 'cards', 'Big cards on home', bigCards()),
         here === 'study' && window.chooseMode && row('look', 'light', 'Light or dark', LOOKS[window.preferredMode()]),
@@ -377,6 +539,8 @@
     if (id === 'shut') return closeMenu();
     if (id === 'version') return checkVersion();
     if (id === 'parts') return show('parts');
+    if (id === 'ask') { show('ask'); return scene(0); }
+    if (id.startsWith('scene:')) return scene(+id.slice(6), true);
     if (id === 'back') return show('main', view);
     if (id === 'links') { window.RavelLinks.off(!window.RavelLinks.off()); return show('main', id); }
     if (id === 'look') return show('look');
@@ -461,8 +625,11 @@
     clear();
     drawClock();
     addEventListener('storage', (e) => { if (/^ravel_live_/.test(e.key || '')) drawClock(); });
-    setInterval(() => { clear(); drawTabs(); drawClock(); if (!root.querySelector('.mark i').style.backgroundImage) drawMark(); }, 1000);
+    setInterval(() => { clear(); drawTabs(); if (!root.querySelector('.mark i').style.backgroundImage) drawMark(); }, 1000);
+    setInterval(drawClock, 500);
 
+    pulling();
+    askNote(); for (const type of ['trackers-sync', 'hub-install', 'ravel-agent-none']) addEventListener(type, () => setTimeout(askNote));
     root.addEventListener('click', clicked);
     menu.addEventListener('click', (e) => { if (e.target === menu) closeMenu(); });
     menu.addEventListener('close', () => { const b = root.querySelector('.end [data-do=menu]'); b.setAttribute('aria-expanded', 'false'); });
@@ -473,7 +640,7 @@
     return host;
   }
 
-  window.RavelTop = { mount, menu: openMenu, say: (text) => root && say(text) };
+  window.RavelTop = { mount, canMove, menu: openMenu, say: (text) => root && say(text) };
 })();
 
 // A page change that is interrupted skips its fade.

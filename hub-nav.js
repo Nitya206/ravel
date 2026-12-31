@@ -65,6 +65,17 @@
   ───────────────────────────────────────── */
   const inShell = window.parent !== window && /^hub-app/.test(window.name);
   const toShell = (message) => window.parent.postMessage(message, '*');
+  // The part of this page that a phone's keyboard leaves free. A page inside app.html is not told, so it asks app.html.
+  // The window gets 'ravel-view' whenever that part changes.
+  window.ravelView = () => {
+    let view = window.visualViewport, above = 0;
+    try { if (inShell) { view = window.parent.visualViewport; above = window.frameElement.getBoundingClientRect().top; } } catch { view = window.visualViewport; }
+    if (!view) return { top: 0, height: innerHeight, covered: 0 };
+    const top = Math.max(0, view.offsetTop - above), end = Math.min(innerHeight, view.offsetTop + view.height - above);
+    return { top, height: Math.max(0, end - top), covered: innerHeight - view.height * view.scale };
+  };
+  if (!inShell) for (const kind of ['resize', 'scroll']) window.visualViewport?.addEventListener(kind, () => dispatchEvent(new Event('ravel-view')));
+
   // An app that still shows its sample opens in the Hub's practice copy. hub-demos.js keeps the list.
   function sampled(href) {
     if (window.hubGo) return '';

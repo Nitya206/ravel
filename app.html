@@ -122,6 +122,13 @@
   }
   function tell(app, message) { try { app.frame.contentWindow.postMessage(message, '*'); } catch (_) {} }
 
+  // The keyboard covers this page only, so each app hears about it from here.
+  if (window.visualViewport) ['resize', 'scroll'].forEach(function (kind) {
+    visualViewport.addEventListener(kind, function () {
+      for (var id in apps) try { apps[id].frame.contentWindow.dispatchEvent(new Event('ravel-view')); } catch (_) {}
+    });
+  });
+
   function load(id, hash) {
     var frame = document.createElement('iframe');
     frame.name = 'hub-app' + (standalone ? '-standalone' : '');
@@ -283,6 +290,14 @@
   function openSample(hash) { history.replaceState({ app: 'hub' }, '', '#hub'); open('hub', hash, true); }
   // A tapped notification names the page it belongs to.
   if (navigator.serviceWorker) {
+    // Each app moves to a new version by itself. This page follows while the phone shows something else.
+    var held = !!navigator.serviceWorker.controller, newer = false;
+    navigator.serviceWorker.addEventListener('message', function (e) { if (held && e.data && e.data.type === 'sw-updated') newer = true; });
+    document.addEventListener('visibilitychange', function () {
+      if (!newer || !document.hidden) return;
+      for (var id in apps) try { var top = apps[id].frame.contentWindow.RavelTop; if (top && !top.canMove()) return; } catch (_) {}
+      newer = false; location.reload();
+    });
     navigator.serviceWorker.addEventListener('message', function (e) {
       var to = e.data && e.data.type === 'hub-open' && target(String(e.data.url).replace(/^.*\//, ''));
       if (to) open(to.id, to.hash);

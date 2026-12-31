@@ -94,7 +94,7 @@ if ('serviceWorker' in navigator) {
     addEventListener(t, function () { swLastInput = Date.now(); }, true);
   });
   navigator.serviceWorker.addEventListener('message', function (e) {
-    if (!e.data || e.data.type !== 'sw-updated' || !swHadController) return;
+    if (!e.data || e.data.type !== 'sw-updated' || !swHadController || window.RavelTop) return;
     var ae = document.activeElement;
     var typing = ae && (/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) || ae.isContentEditable);
     var busy = typing || (swLastInput && Date.now() - swLastInput < 30000) || document.querySelector('.scrim, .sched-modal-overlay, .auth-modal.active');
@@ -122,15 +122,15 @@ if ('serviceWorker' in navigator) {
      Must load before any app script so localStorage writes are captured
      from the very first one. Remove these two lines to disable sync
      entirely; the app then behaves exactly as it did before. -->
-<script src="hub-demos.js?v=20270101b"></script>
-<script src="sync-config.js?v=20270101b"></script>
-<script src="sync-engine.js?v=20270101b"></script>
-<script src="class-day.js?v=20270101b"></script>
-<script src="agent-core.js?v=20270101b" defer></script>
-<script src="agent.js?v=20270101b" defer></script>
-<script src="push-client.js?v=20270101b"></script>
-<script src="day-parts.js?v=20270101b"></script>
-<script src="zen-rules.js?v=20270101b"></script>
+<script src="hub-demos.js?v=20270101c"></script>
+<script src="sync-config.js?v=20270101c"></script>
+<script src="sync-engine.js?v=20270101c"></script>
+<script src="class-day.js?v=20270101c"></script>
+<script src="agent-core.js?v=20270101c" defer></script>
+<script src="agent.js?v=20270101c" defer></script>
+<script src="push-client.js?v=20270101c"></script>
+<script src="day-parts.js?v=20270101c"></script>
+<script src="zen-rules.js?v=20270101c"></script>
 <script>
 /* Reading-type helpers, shared by every script block below.
    All reading types count chapters. Light novels group them into volumes,
@@ -901,322 +901,6 @@ window.phubTypeLabel = function (t) {
     }
 
     /* ── SESSION FULLSCREEN OVERLAY ── */
-    #session-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 15000;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #03030a;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0ms;
-      padding: 32px;
-    }
-    #session-overlay.active {
-      opacity: 1;
-      pointer-events: all;
-    }
-    .session-overlay-bg {
-      position: absolute;
-      inset: 0;
-      background:
-        radial-gradient(ellipse 70% 60% at 50% 50%, rgba(0,229,255,0.08) 0%, transparent 65%),
-        radial-gradient(ellipse 50% 40% at 20% 80%, rgba(168,85,247,0.12) 0%, transparent 55%),
-        radial-gradient(ellipse 40% 35% at 80% 20%, rgba(255,45,149,0.08) 0%, transparent 50%);
-      animation: sessionBgPulse 4s ease-in-out infinite;
-    }
-    @keyframes sessionBgPulse {
-      0%,100% { opacity: 0.6; }
-      50%      { opacity: 1; }
-    }
-    .session-scanlines {
-      position: absolute;
-      inset: 0;
-      background: repeating-linear-gradient(
-        0deg, transparent 0px, transparent 3px,
-        rgba(0,229,255,0.012) 3px, rgba(0,229,255,0.012) 4px
-      );
-      pointer-events: none;
-      animation: sessionScanDrift 0.12s linear infinite;
-    }
-    @keyframes sessionScanDrift {
-      from { transform: translateY(0); }
-      to   { transform: translateY(4px); }
-    }
-    .session-overlay-corner {
-      position: absolute;
-      width: 60px; height: 60px;
-      pointer-events: none;
-    }
-    .session-overlay-corner.tl { top: 32px; left: 32px; border-top: 2px solid rgba(0,229,255,0.5); border-left: 2px solid rgba(0,229,255,0.5); }
-    .session-overlay-corner.tr { top: 32px; right: 32px; border-top: 2px solid rgba(0,229,255,0.5); border-right: 2px solid rgba(0,229,255,0.5); }
-    .session-overlay-corner.bl { bottom: 32px; left: 32px; border-bottom: 2px solid rgba(0,229,255,0.5); border-left: 2px solid rgba(0,229,255,0.5); }
-    .session-overlay-corner.br { bottom: 32px; right: 32px; border-bottom: 2px solid rgba(0,229,255,0.5); border-right: 2px solid rgba(0,229,255,0.5); }
-    .session-init-label {
-      font: 600 11px var(--font-mono);
-      color: var(--accent-warm);
-      letter-spacing: 0.35em;
-      text-transform: uppercase;
-      opacity: 0;
-      transform: translateY(10px);
-      text-shadow: 0 0 20px rgba(255,96,64,0.35);
-    }
-    #session-overlay.active .session-init-label {
-      animation: sessionFadeUp 400ms 200ms var(--ease-out) forwards;
-    }
-    .session-overlay-shell {
-      position: relative;
-      z-index: 1;
-      width: min(1040px, 100%);
-      min-height: min(720px, calc(100vh - 64px));
-      display: grid;
-      grid-template-rows: auto 1fr auto;
-      padding: 28px 36px 34px;
-      border: 1px solid rgba(100,160,255,0.18);
-      border-radius: 34px;
-      background:
-        linear-gradient(180deg, rgba(12,16,34,0.88) 0%, rgba(6,8,20,0.94) 100%),
-        radial-gradient(circle at top, rgba(0,229,255,0.08), transparent 52%);
-      box-shadow:
-        0 24px 90px rgba(0,0,0,0.65),
-        inset 0 1px 0 rgba(255,255,255,0.05),
-        inset 0 0 0 1px rgba(0,229,255,0.04);
-      backdrop-filter: blur(18px);
-      overflow: hidden;
-    }
-    .session-overlay-shell::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background:
-        linear-gradient(135deg, rgba(0,229,255,0.06), transparent 28%),
-        radial-gradient(circle at 20% 100%, rgba(168,85,247,0.14), transparent 34%),
-        radial-gradient(circle at 100% 0%, rgba(255,96,64,0.12), transparent 26%);
-      pointer-events: none;
-    }
-    .session-overlay-top {
-      position: relative;
-      z-index: 1;
-      display: flex;
-      justify-content: center;
-      margin-bottom: 10px;
-    }
-    .session-overlay-main {
-      position: relative;
-      z-index: 1;
-      display: grid;
-      grid-template-columns: minmax(280px, 1fr) minmax(320px, 380px);
-      align-items: center;
-      gap: 36px;
-    }
-    .session-overlay-copy {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      justify-content: center;
-      min-width: 0;
-      padding: 20px 0;
-    }
-    .session-overlay-title {
-      font: 800 clamp(54px, 9vw, 92px) var(--font-display);
-      color: var(--text-1);
-      letter-spacing: 0.1em;
-      text-align: left;
-      opacity: 0;
-      transform: scale(0.88) translateY(20px);
-      text-shadow: 0 0 24px rgba(0,229,255,0.2), 0 0 48px rgba(168,85,247,0.1);
-      line-height: 0.92;
-      max-width: 6ch;
-    }
-    #session-overlay.active .session-overlay-title {
-      animation: sessionZoomIn 600ms 400ms var(--ease-spring) forwards;
-    }
-    .session-overlay-sub {
-      font: 400 14px var(--font-mono);
-      color: var(--text-3);
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      margin-top: 24px;
-      opacity: 0;
-      transform: translateY(8px);
-    }
-    #session-overlay.active .session-overlay-sub {
-      animation: sessionFadeUp 400ms 700ms var(--ease-out) forwards;
-    }
-    .session-overlay-series {
-      display: inline-flex;
-      align-items: center;
-      max-width: min(100%, 28ch);
-      min-height: 48px;
-      padding: 10px 16px;
-      border: 1px solid rgba(255,96,64,0.2);
-      border-radius: 999px;
-      background: rgba(255,96,64,0.08);
-      font: 600 19px var(--font-display);
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      margin-top: 22px;
-      opacity: 0;
-      transform: translateY(8px);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.03);
-    }
-    #session-overlay.active .session-overlay-series {
-      animation: sessionFadeUp 400ms 900ms var(--ease-out) forwards;
-    }
-    .session-overlay-meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-      margin-top: 24px;
-      opacity: 0;
-      transform: translateY(8px);
-    }
-    #session-overlay.active .session-overlay-meta {
-      animation: sessionFadeUp 400ms 1020ms var(--ease-out) forwards;
-    }
-    .session-meta-chip {
-      display: inline-flex;
-      align-items: center;
-      padding: 10px 14px;
-      border-radius: 14px;
-      border: 1px solid rgba(100,160,255,0.14);
-      background: rgba(100,160,255,0.06);
-      font: 600 10px var(--font-mono);
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      color: var(--text-2);
-      white-space: nowrap;
-    }
-    .session-overlay-timer-ring {
-      justify-self: center;
-      width: min(360px, 62vw);
-      aspect-ratio: 1 / 1;
-      position: relative;
-      opacity: 0;
-    }
-    #session-overlay.active .session-overlay-timer-ring {
-      animation: sessionFadeUp 400ms 1100ms var(--ease-out) forwards;
-    }
-    .session-ring-svg {
-      transform: rotate(-90deg);
-      overflow: visible;
-    }
-    .session-ring-track {
-      stroke: rgba(0,229,255,0.1);
-      fill: none;
-    }
-    .session-ring-fill {
-      stroke: var(--accent-cool);
-      fill: none;
-      stroke-linecap: round;
-      filter: drop-shadow(0 0 8px rgba(0,229,255,0.8));
-      animation: sessionRingPulse 2s ease-in-out infinite;
-    }
-    @keyframes sessionRingPulse {
-      0%,100% { filter: drop-shadow(0 0 8px rgba(0,229,255,0.8)); }
-      50%      { filter: drop-shadow(0 0 20px rgba(0,229,255,1)) drop-shadow(0 0 40px rgba(168,85,247,0.5)); }
-    }
-    .session-ring-center {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-    }
-    .session-ring-time {
-      font: 700 clamp(38px, 6vw, 52px) var(--font-mono);
-      color: var(--text-1);
-      letter-spacing: 0.05em;
-      text-shadow: 0 0 20px rgba(0,229,255,0.6);
-    }
-    .session-ring-label {
-      font: 500 11px var(--font-mono);
-      color: var(--text-3);
-      letter-spacing: 0.25em;
-      text-transform: uppercase;
-      margin-top: 4px;
-    }
-    .session-ep-label {
-      font: 500 11px var(--font-mono);
-      color: var(--text-2);
-      letter-spacing: 0.15em;
-      margin-top: 10px;
-      max-width: 240px;
-      text-align: center;
-      padding: 0 10px;
-      word-break: break-word;
-      line-height: 1.5;
-    }
-    .session-overlay-actions {
-      position: relative;
-      z-index: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      margin-top: 18px;
-    }
-    .session-overlay-stop-btn {
-      opacity: 0;
-      transform: translateY(8px);
-      min-width: 190px;
-    }
-    .session-overlay-pause-btn {
-      opacity: 0;
-      transform: translateY(8px);
-      font-size: 11px;
-      letter-spacing: 0.12em;
-      min-width: 170px;
-    }
-    #session-overlay.active .session-overlay-stop-btn {
-      animation: sessionFadeUp 400ms 1300ms var(--ease-out) forwards;
-    }
-    #session-overlay.active .session-overlay-pause-btn {
-      animation: sessionFadeUp 400ms 1450ms var(--ease-out) forwards;
-    }
-    @media (max-width: 860px) {
-      #session-overlay {
-        padding: 18px;
-      }
-      .session-overlay-shell {
-        min-height: calc(100vh - 36px);
-        padding: 24px 20px 24px;
-        border-radius: 24px;
-      }
-      .session-overlay-main {
-        grid-template-columns: 1fr;
-        gap: 18px;
-        justify-items: center;
-        text-align: center;
-      }
-      .session-overlay-copy {
-        align-items: center;
-        padding: 0;
-      }
-      .session-overlay-title {
-        text-align: center;
-        max-width: none;
-      }
-      .session-overlay-series {
-        max-width: 100%;
-      }
-      .session-overlay-actions {
-        flex-direction: column;
-      }
-      .session-overlay-stop-btn,
-      .session-overlay-pause-btn {
-        width: min(100%, 280px);
-      }
-    }
-    @keyframes sessionFadeUp {
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
     @keyframes sessionZoomIn {
       to { opacity: 1; transform: scale(1) translateY(0); }
     }
@@ -6293,29 +5977,6 @@ window.phubTypeLabel = function (t) {
       font-size: clamp(22px, 9vw, 42px) !important;
     }
 
-    /* ── Session overlay: ring + title scale down ── */
-    .session-overlay-title {
-      font-size: clamp(36px, 10vw, 72px);
-    }
-    .session-overlay-series {
-      font-size: clamp(13px, 3.5vw, 18px);
-      white-space: normal;
-      text-align: center;
-      max-width: 90vw;
-    }
-    .session-overlay-timer-ring {
-      width: min(280px, 78vw);
-      height: min(280px, 78vw);
-      margin-top: 28px;
-    }
-    .session-ring-svg {
-      width: 100%;
-      height: 100%;
-    }
-    .session-ring-time {
-      font-size: clamp(24px, 7vw, 40px);
-    }
-
     /* ── Dashboard: next-mission card stack ── */
     .next-mission-card {
       flex-direction: column;
@@ -6667,49 +6328,29 @@ window.phubTypeLabel = function (t) {
   <div id="scanlines"></div>
 
   <!-- ═══ SESSION FULLSCREEN OVERLAY ═══ -->
-  <div id="session-overlay">
-    <div class="session-overlay-bg"></div>
-    <div class="session-scanlines"></div>
-    <div class="session-overlay-corner tl"></div>
-    <div class="session-overlay-corner tr"></div>
-    <div class="session-overlay-corner bl"></div>
-    <div class="session-overlay-corner br"></div>
-    <div class="session-overlay-shell">
-      <div class="session-overlay-top">
-        <div class="session-init-label">// RAVEL//BREAKS SESSION ACTIVE //</div>
-      </div>
-      <div class="session-overlay-main">
-        <div class="session-overlay-copy">
-          <div class="session-overlay-title">SESSION<br>STARTED</div>
-          <div class="session-overlay-sub">Initiating watch protocol</div>
-          <div class="session-overlay-series" id="session-overlay-series"></div>
-          <div class="session-overlay-meta">
-            <div class="session-meta-chip">Focus Session</div>
-            <div class="session-meta-chip">Space = Pause / Resume</div>
-          </div>
-        </div>
-        <div class="session-overlay-timer-ring">
-          <svg class="session-ring-svg" width="340" height="340" viewBox="0 0 340 340">
-            <circle class="session-ring-track" cx="170" cy="170" r="156" stroke-width="6"/>
-            <circle class="session-ring-fill" cx="170" cy="170" r="156" stroke-width="6"
-              stroke-dasharray="980.18" stroke-dashoffset="0" id="session-ring-arc"/>
-          </svg>
-          <div class="session-ring-center">
-            <div class="session-ring-time" id="session-overlay-time">00:00</div>
-            <div class="session-ring-label">elapsed</div>
-            <div class="session-ep-label" id="session-overlay-ep"></div>
-            <div id="session-overlay-budget" style="margin-top:10px;font:600 10px var(--font-mono);letter-spacing:0.1em;color:var(--text-3);"></div>
-          </div>
+  <div id="session-overlay" role="dialog" aria-label="Break timer">
+    <div class="ss-page">
+      <div class="ss-copy">
+        <p class="ss-kind"><span class="session-overlay-sub">Watching</span><span id="session-overlay-ep"></span></p>
+        <h1 id="session-overlay-series"></h1>
+        <div class="ss-acts">
+          <button type="button" id="session-overlay-pause-btn">Pause</button>
+          <button type="button" id="session-overlay-stop-btn">End</button>
+          <button type="button" id="session-overlay-hide-btn" title="The timer keeps running" onclick="document.getElementById('session-overlay').classList.remove('active');this.blur()">Hide</button>
         </div>
       </div>
-      <div class="session-overlay-actions">
-        <button class="btn-danger session-overlay-stop-btn" id="session-overlay-stop-btn">■ END SESSION</button>
-        <button class="btn-ghost session-overlay-pause-btn" id="session-overlay-pause-btn">⏸ PAUSE</button>
-        <button type="button" class="btn-ghost session-overlay-pause-btn" id="session-overlay-hide-btn" title="The timer keeps running" onclick="document.getElementById('session-overlay').classList.remove('active');this.blur()">HIDE</button>
+      <div class="ss-ring">
+        <svg viewBox="0 0 340 340" aria-hidden="true">
+          <circle cx="170" cy="170" r="156"/>
+          <circle cx="170" cy="170" r="156" stroke-dasharray="980.18" stroke-dashoffset="0" id="session-ring-arc"/>
+        </svg>
+        <div class="ss-mid">
+          <div id="session-overlay-time">00:00</div>
+          <div id="session-overlay-budget"></div>
+        </div>
       </div>
     </div>
   </div>
-
   <script>
     window.__sessionOverlayTogglePause = null;
     window.__sessionOverlayClearControls = function() {
@@ -6964,6 +6605,34 @@ window.phubTypeLabel = function (t) {
     saveData(KEYS.budget, budget)
     if (window.__refreshBudget) window.__refreshBudget()
     if (typeof window.__refreshDashboard === 'function') window.__refreshDashboard()
+  }
+
+  // The ring and the line under the clock show the open break running down.
+  // Breaks locks when this time is gone, and Home shows the same number.
+
+  let sessionFrom = 1
+  function sessionLeft() {
+    var st = window.__breakState && window.__breakState()
+    return st ? Math.max(0, st.activeMinsLeft) : 0
+  }
+  function drawSessionLeft() {
+    var left = sessionLeft(), line = document.getElementById('session-overlay-budget')
+    line.textContent = left > 0 ? fmtMins(Math.ceil(left)) + ' of break left' : 'Break time is used up'
+    document.getElementById('session-ring-arc').style.strokeDashoffset = 980.18 * (1 - Math.min(1, left / sessionFrom))
+    document.getElementById('session-overlay').classList.toggle('low', left < 10)
+  }
+  function openSession(item, kind, part) {
+    var overlay = document.getElementById('session-overlay')
+    overlay.style.setProperty('--show', (item.themeStyles && item.themeStyles['--accent-cool']) || '#35c6ef')
+    overlay.querySelector('.session-overlay-sub').textContent = kind
+    document.getElementById('session-overlay-ep').textContent = part || ''
+    document.getElementById('session-overlay-series').textContent = item.title
+    document.getElementById('session-overlay-time').textContent = '00:00'
+    document.getElementById('session-overlay-time').style.opacity = ''
+    document.getElementById('session-overlay-pause-btn').textContent = 'Pause'
+    sessionFrom = Math.max(1, sessionLeft())
+    drawSessionLeft()
+    overlay.classList.add('active')
   }
 
   function checkBudgetReset() {
@@ -10588,7 +10257,7 @@ window.phubTypeLabel = function (t) {
     var library = loadData(KEYS.library, [])
     var item    = library.find(function(i) { return i.id === id })
     if (!item) {
-      main.innerHTML = '<div class="detail-error"><div class="detail-error-title">FILE NOT FOUND</div><button class="btn-ghost" onclick="navigateTo(\'library\')">Back to Library</button></div>'
+      main.innerHTML = '<div class="detail-error"><div class="detail-error-title">This one is gone</div><button class="btn-ghost" onclick="navigateTo(\'library\')">Back to Library</button></div>'
       return
     }
 
@@ -10635,24 +10304,14 @@ window.phubTypeLabel = function (t) {
       var dispEl = document.getElementById('social-timer-display')
       var btn    = document.getElementById('social-timer-btn')
       if (dispEl) dispEl.style.display = 'block'
-      if (btn)   { btn.textContent = '\u25a0 END SESSION'; btn.className = 'btn-danger'; btn.style.cssText = 'font-size:11px;padding:7px 16px;letter-spacing:0.08em;width:100%;' }
-      var accentCol = (item.themeStyles && item.themeStyles['--accent-cool']) ? item.themeStyles['--accent-cool'] : 'var(--accent-cool)'
+      if (btn)   { btn.textContent = 'End'; btn.className = 'btn-danger'; btn.style.cssText = 'font-size:11px;padding:7px 16px;letter-spacing:0.08em;width:100%;' }
       var overlay = document.getElementById('session-overlay')
       if (overlay) {
-        var overlaySeries = document.getElementById('session-overlay-series')
-        if (overlaySeries) { overlaySeries.textContent = item.title; overlaySeries.style.color = accentCol; overlaySeries.style.textShadow = '0 0 30px ' + accentCol + ', 0 0 60px ' + accentCol }
-        var subEl = overlay.querySelector('.session-overlay-sub')
-        if (subEl) subEl.textContent = 'Initiating scroll protocol'
-        var ringArc = document.getElementById('session-ring-arc')
-        if (ringArc) { ringArc.style.stroke = accentCol; ringArc.style.filter = 'drop-shadow(0 0 10px ' + accentCol + ')' }
-        overlay.classList.add('active')
+        openSession(item, 'Watching')
         var stopBtn = document.getElementById('session-overlay-stop-btn')
         if (stopBtn) stopBtn.onclick = function() { stopSocialTimer(); overlay.classList.remove('active') }
         var pauseBtn = document.getElementById('session-overlay-pause-btn')
         if (pauseBtn) {
-          pauseBtn.textContent = '⏸ PAUSE'
-          pauseBtn.style.borderColor = ''
-          pauseBtn.style.color = ''
           pauseBtn.onclick = function() {
             if (timerPaused) resumeSocialTimer()
             else pauseSocialTimer()
@@ -10669,6 +10328,7 @@ window.phubTypeLabel = function (t) {
         if (dispEl2) dispEl2.textContent = el
         var ot = document.getElementById('session-overlay-time')
         if (ot) ot.textContent = el
+        drawSessionLeft()
       }, 1000)
       showInTab()
     }
@@ -10689,7 +10349,7 @@ window.phubTypeLabel = function (t) {
       var dispEl = document.getElementById('social-timer-display')
       var btn    = document.getElementById('social-timer-btn')
       if (dispEl) { dispEl.textContent = ''; dispEl.style.display = 'none' }
-      if (btn)   { btn.textContent = '\u25b6 START SESSION'; btn.className = 'btn-primary'; btn.style.cssText = 'font-size:11px;padding:7px 16px;letter-spacing:0.08em;width:100%;' }
+      if (btn)   { btn.textContent = 'Start timer'; btn.className = 'btn-primary'; btn.style.cssText = 'font-size:11px;padding:7px 16px;letter-spacing:0.08em;width:100%;' }
       var tl = document.getElementById('social-total-time')
       if (tl && it2) { tl.textContent = '\u23f1 ' + (fmtMins(it2.timerMinutes) || '0m') + ' total'; tl.style.display = '' }
       if (typeof window.__refreshDashboard === 'function') window.__refreshDashboard()
@@ -10705,9 +10365,9 @@ window.phubTypeLabel = function (t) {
       timerPaused = true
       window.__mediaTimerRunning = false;
       var pauseBtn = document.getElementById('session-overlay-pause-btn')
-      if (pauseBtn) { pauseBtn.textContent = '▶ RESUME'; pauseBtn.style.borderColor = 'var(--accent-yellow)'; pauseBtn.style.color = 'var(--accent-yellow)' }
+      if (pauseBtn) { pauseBtn.textContent = 'Resume' }
       var btn = document.getElementById('social-timer-btn')
-      if (btn) { btn.textContent = '▶ RESUME'; btn.className = 'btn-ghost'; btn.style.cssText = 'font-size:11px;padding:7px 16px;letter-spacing:0.08em;width:100%;border-color:var(--accent-yellow);color:var(--accent-yellow);' }
+      if (btn) { btn.textContent = 'Resume'; btn.className = 'btn-ghost'; btn.style.cssText = 'font-size:11px;padding:7px 16px;letter-spacing:0.08em;width:100%;border-color:var(--accent-yellow);color:var(--accent-yellow);' }
       var dispEl = document.getElementById('social-timer-display')
       if (dispEl) dispEl.style.opacity = '0.5'
       var overlayTime = document.getElementById('session-overlay-time')
@@ -10721,9 +10381,9 @@ window.phubTypeLabel = function (t) {
       timerStart = Date.now()
       window.__mediaTimerRunning = true;
       var pauseBtn = document.getElementById('session-overlay-pause-btn')
-      if (pauseBtn) { pauseBtn.textContent = '⏸ PAUSE'; pauseBtn.style.borderColor = ''; pauseBtn.style.color = '' }
+      if (pauseBtn) { pauseBtn.textContent = 'Pause' }
       var btn = document.getElementById('social-timer-btn')
-      if (btn) { btn.textContent = '■ END SESSION'; btn.className = 'btn-danger'; btn.style.cssText = 'font-size:11px;padding:7px 16px;letter-spacing:0.08em;width:100%;' }
+      if (btn) { btn.textContent = 'End'; btn.className = 'btn-danger'; btn.style.cssText = 'font-size:11px;padding:7px 16px;letter-spacing:0.08em;width:100%;' }
       var dispEl = document.getElementById('social-timer-display')
       if (dispEl) dispEl.style.opacity = ''
       var overlayTime = document.getElementById('session-overlay-time')
@@ -10734,6 +10394,7 @@ window.phubTypeLabel = function (t) {
         if (dispEl2) dispEl2.textContent = el
         var ot = document.getElementById('session-overlay-time')
         if (ot) ot.textContent = el
+        drawSessionLeft()
       }, 1000)
       showInTab()
     }
@@ -10756,7 +10417,7 @@ window.phubTypeLabel = function (t) {
     backRow.className = 'detail-back-row'
     var backBtn = document.createElement('button')
     backBtn.className = 'btn-ghost'
-    backBtn.innerHTML = '\u2190 LIBRARY'
+    backBtn.innerHTML = '\u2190 Library'
     backBtn.addEventListener('click', function() { if(timerInterval)stopSocialTimer(); window.__detailCleanup&&window.__detailCleanup(); window.__detailCleanup=null; navigateTo('library') })
     backRow.appendChild(backBtn)
     main.appendChild(backRow)
@@ -10795,7 +10456,7 @@ window.phubTypeLabel = function (t) {
       var fi = freshItem()
       var rating = fi.personalRating
       metaRow.innerHTML =
-        '<div class="detail-rating-chip chip-personal" id="social-rating-chip" style="cursor:pointer;' + (rating ? '' : 'opacity:0.5;') + '"><span class="chip-label">MY RATING</span><span class="chip-val">' + (rating ? rating + '<span style="font-size: 11px;opacity:0.6">/10</span>' : '\u2014') + '</span></div>' +
+        '<div class="detail-rating-chip chip-personal" id="social-rating-chip" style="cursor:pointer;' + (rating ? '' : 'opacity:0.5;') + '"><span class="chip-label">My rating</span><span class="chip-val">' + (rating ? rating + '<span style="font-size: 11px;opacity:0.6">/10</span>' : '\u2014') + '</span></div>' +
         (fi.moodTags || []).map(function(t) { return '<span class="detail-mood-pill">' + t + '</span>' }).join('') +
         '<button class="detail-tags-edit-btn" id="social-tags-edit-btn" title="Edit tags">\u270e</button>'
       metaRow.querySelector('#social-tags-edit-btn').addEventListener('click', openSocialTags)
@@ -10830,8 +10491,8 @@ window.phubTypeLabel = function (t) {
       box.className = 'modal-box'
       box.style.cssText = 'position:relative;width:min(480px,calc(100vw - 40px));padding:26px 24px 20px;border-radius:20px;'
       var current = (freshItem().moodTags || []).slice()
-      box.innerHTML = '<div class="modal-title-row">EDIT MOOD TAGS</div><div style="font:500 11px var(--font-mono);letter-spacing:0.1em;color:var(--text-3);margin:-10px 0 16px 0;text-transform:uppercase;">' + item.title + '</div><div class="modal-mood-grid"></div>' +
-        '<div style="display:flex;gap:12px;justify-content:flex-end;margin-top:20px;padding-top:14px;border-top:1px solid rgba(100,160,255,0.16);"><button class="btn-ghost" id="smt-cancel">CANCEL</button><button class="btn-primary" id="smt-save">SAVE TAGS</button></div>'
+      box.innerHTML = '<div class="modal-title-row">Edit moods</div><div style="font:500 11px var(--font-mono);letter-spacing:0.1em;color:var(--text-3);margin:-10px 0 16px 0;text-transform:uppercase;">' + item.title + '</div><div class="modal-mood-grid"></div>' +
+        '<div style="display:flex;gap:12px;justify-content:flex-end;margin-top:20px;padding-top:14px;border-top:1px solid rgba(100,160,255,0.16);"><button class="btn-ghost" id="smt-cancel">Cancel</button><button class="btn-primary" id="smt-save">Save</button></div>'
       var grid = box.querySelector('.modal-mood-grid')
       SOCIAL_MOODS.forEach(function(m) {
         var btn = document.createElement('button')
@@ -10891,17 +10552,17 @@ window.phubTypeLabel = function (t) {
     timerCard.className = 'social-timer-card'
     timerCard.style.borderColor = 'rgba(255,77,77,0.25)'
     timerCard.innerHTML =
-      '<div class="social-timer-label">Session Timer</div>' +
+      '<div class="social-timer-label">Break timer</div>' +
       (item.timerMinutes && item.timerMinutes >= 1 ? '<div id="social-total-time" style="font:600 11px var(--font-mono);color:'+accentCol+';letter-spacing:0.06em;">\u23f1 '+fmtMins(item.timerMinutes)+' total</div>' : '<div id="social-total-time" style="font:600 11px var(--font-mono);color:'+accentCol+';letter-spacing:0.06em;display:none;"></div>') +
       '<div class="social-timer-display" id="social-timer-display"></div>' +
-      '<button class="btn-primary" id="social-timer-btn" style="font-size:11px;padding:8px 16px;letter-spacing:0.08em;width:100%;">\u25b6 START SESSION</button>' +
+      '<button class="btn-primary" id="social-timer-btn" style="font-size:11px;padding:8px 16px;letter-spacing:0.08em;width:100%;">Start timer</button>' +
       '<div id="social-manual-log-wrap" style="margin-top:8px;">' +
-        '<button id="social-manual-log-toggle" style="width:100%;background:none;border:1px dashed rgba(100,160,255,0.2);border-radius:8px;padding:6px 10px;color:var(--text-3);font:500 10px var(--font-mono);letter-spacing:0.06em;cursor:pointer;transition:all 150ms;" onmouseover="this.style.borderColor=\'rgba(0,229,255,0.35)\';this.style.color=\'var(--text-2)\';" onmouseout="this.style.borderColor=\'rgba(100,160,255,0.2)\';this.style.color=\'var(--text-3)\';">+ LOG TIME MANUALLY</button>' +
+        '<button id="social-manual-log-toggle" style="width:100%;background:none;border:1px dashed rgba(100,160,255,0.2);border-radius:8px;padding:6px 10px;color:var(--text-3);font:500 10px var(--font-mono);letter-spacing:0.06em;cursor:pointer;transition:all 150ms;" onmouseover="this.style.borderColor=\'rgba(0,229,255,0.35)\';this.style.color=\'var(--text-2)\';" onmouseout="this.style.borderColor=\'rgba(100,160,255,0.2)\';this.style.color=\'var(--text-3)\';">Add time you forgot</button>' +
         '<div id="social-manual-log-form" style="display:none;margin-top:6px;">' +
           '<div style="display:flex;gap:5px;align-items:center;">' +
             '<input id="social-manual-hrs" type="number" min="0" max="23" placeholder="0h" style="width:52px;background:var(--surface-2);border:1px solid var(--border);border-radius:6px;color:var(--text-1);font:500 12px var(--font-mono);padding:5px 7px;text-align:center;"/>' +
             '<input id="social-manual-mins" type="number" min="0" max="59" placeholder="30m" style="width:52px;background:var(--surface-2);border:1px solid var(--border);border-radius:6px;color:var(--text-1);font:500 12px var(--font-mono);padding:5px 7px;text-align:center;"/>' +
-            '<button id="social-manual-log-save" style="flex:1;background:var(--surface-2);border:1px solid var(--border-bright);border-radius:6px;color:var(--text-1);font:600 10px var(--font-mono);letter-spacing:0.08em;padding:6px;cursor:pointer;transition:all 150ms;">LOG</button>' +
+            '<button id="social-manual-log-save" style="flex:1;background:var(--surface-2);border:1px solid var(--border-bright);border-radius:6px;color:var(--text-1);font:600 10px var(--font-mono);letter-spacing:0.08em;padding:6px;cursor:pointer;transition:all 150ms;">Add</button>' +
             '<button id="social-manual-log-cancel" style="background:none;border:1px solid var(--border);border-radius:6px;color:var(--text-3);font:600 10px var(--font-mono);letter-spacing:0.08em;padding:6px 8px;cursor:pointer;">X</button>' +
           '</div>' +
           '<div style="margin-top:4px;font:400 9px var(--font-mono);color:var(--text-3);letter-spacing:0.04em;">Hours &amp; minutes you already watched</div>' +
@@ -10973,8 +10634,8 @@ window.phubTypeLabel = function (t) {
       if (url) {
         dlCardS.innerHTML =
           '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">' +
-            '<div class="detail-notes-label" style="margin:0;">Download Site</div>' +
-            '<button id="dl-s-edit-btn" style="background:none;border:none;color:var(--text-3);font:500 10px var(--font-mono);letter-spacing:0.06em;cursor:pointer;padding:2px 6px;border-radius:4px;transition:color 150ms;" title="Edit URL">EDIT</button>' +
+            '<div class="detail-notes-label" style="margin:0;">Where you watch it</div>' +
+            '<button id="dl-s-edit-btn" style="background:none;border:none;color:var(--text-3);font:500 10px var(--font-mono);letter-spacing:0.06em;cursor:pointer;padding:2px 6px;border-radius:4px;transition:color 150ms;" title="Edit URL">Edit</button>' +
           '</div>' +
           '<a href="' + url + '" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;gap:7px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:8px 11px;text-decoration:none;color:var(--text-1);font:500 11px var(--font-mono);letter-spacing:0.04em;transition:all 150ms;overflow:hidden;" onmouseover="this.style.borderColor=\'var(--accent-cool)\';this.style.color=\'var(--accent-cool)\';" onmouseout="this.style.borderColor=\'var(--border)\';this.style.color=\'var(--text-1)\';">' +
             '<span style="font-size:14px;">⬇</span>' +
@@ -10983,17 +10644,17 @@ window.phubTypeLabel = function (t) {
           '</a>'
       } else {
         dlCardS.innerHTML =
-          '<div class="detail-notes-label" style="margin-bottom:6px;">Download Site</div>' +
-          '<button id="dl-s-add-btn" style="width:100%;background:none;border:1px dashed rgba(100,160,255,0.2);border-radius:8px;padding:8px;color:var(--text-3);font:500 10px var(--font-mono);letter-spacing:0.06em;cursor:pointer;transition:all 150ms;" onmouseover="this.style.borderColor=\'rgba(0,229,255,0.35)\';this.style.color=\'var(--text-2)\';" onmouseout="this.style.borderColor=\'rgba(100,160,255,0.2)\';this.style.color=\'var(--text-3)\';">+ ADD DOWNLOAD LINK</button>'
+          '<div class="detail-notes-label" style="margin-bottom:6px;">Where you watch it</div>' +
+          '<button id="dl-s-add-btn" style="width:100%;background:none;border:1px dashed rgba(100,160,255,0.2);border-radius:8px;padding:8px;color:var(--text-3);font:500 10px var(--font-mono);letter-spacing:0.06em;cursor:pointer;transition:all 150ms;" onmouseover="this.style.borderColor=\'rgba(0,229,255,0.35)\';this.style.color=\'var(--text-2)\';" onmouseout="this.style.borderColor=\'rgba(100,160,255,0.2)\';this.style.color=\'var(--text-3)\';">Add a link</button>'
       }
       var editBtn = dlCardS.querySelector('#dl-s-edit-btn')
       var addBtn  = dlCardS.querySelector('#dl-s-add-btn')
       function openDlEditS() {
         dlCardS.innerHTML =
-          '<div class="detail-notes-label" style="margin-bottom:6px;">Download Site</div>' +
+          '<div class="detail-notes-label" style="margin-bottom:6px;">Where you watch it</div>' +
           '<input id="dl-s-url-input" type="url" class="detail-notes-textarea" placeholder="https://..." style="resize:none;height:auto;padding:7px 10px;font:400 12px var(--font-mono);" value="' + (url || '') + '"/>' +
           '<div style="display:flex;gap:6px;margin-top:6px;">' +
-            '<button id="dl-s-save-btn" style="flex:1;background:var(--surface-2);border:1px solid var(--border-bright);border-radius:6px;color:var(--text-1);font:600 10px var(--font-mono);letter-spacing:0.08em;padding:6px;cursor:pointer;transition:all 150ms;">SAVE</button>' +
+            '<button id="dl-s-save-btn" style="flex:1;background:var(--surface-2);border:1px solid var(--border-bright);border-radius:6px;color:var(--text-1);font:600 10px var(--font-mono);letter-spacing:0.08em;padding:6px;cursor:pointer;transition:all 150ms;">Save</button>' +
             '<button id="dl-s-cancel-btn" style="background:none;border:1px solid var(--border);border-radius:6px;color:var(--text-3);font:600 10px var(--font-mono);letter-spacing:0.08em;padding:6px 10px;cursor:pointer;">✕</button>' +
           '</div>'
         var inp = dlCardS.querySelector('#dl-s-url-input')
@@ -11017,7 +10678,7 @@ window.phubTypeLabel = function (t) {
     // Graveyard / delete — grouped in sidebar-actions
     var gravWrap = document.createElement('div')
     gravWrap.className = 'social-sidebar-actions'
-    var gravBtn = document.createElement('button'); gravBtn.className = 'btn-danger'; gravBtn.style.width = '100%'; gravBtn.textContent = '\u26b0 Move to Dropped'
+    var gravBtn = document.createElement('button'); gravBtn.className = 'btn-danger'; gravBtn.style.width = '100%'; gravBtn.textContent = 'Move to Dropped'
     gravBtn.addEventListener('click', function() {
       var lib = loadData(KEYS.library,[]); var it = lib.find(function(i){return i.id===id})
       if(it){
@@ -11028,7 +10689,7 @@ window.phubTypeLabel = function (t) {
       }
     })
     gravWrap.appendChild(gravBtn)
-    var delBtn2 = document.createElement('button'); delBtn2.className = 'btn-danger'; delBtn2.style.width = '100%'; delBtn2.textContent = '\u2715 DELETE (permanent)'
+    var delBtn2 = document.createElement('button'); delBtn2.className = 'btn-danger'; delBtn2.style.width = '100%'; delBtn2.textContent = 'Delete'
     delBtn2.addEventListener('click', function() {
       if (!getAppSettings().detailConfirmActions || confirm('Delete "'+item.title+'"?')) {
         var lib = loadData(KEYS.library,[]); saveData(KEYS.library, lib.filter(function(i){return i.id!==id})); logEvent('Deleted '+item.title); navigateTo('library')
@@ -11066,7 +10727,7 @@ window.phubTypeLabel = function (t) {
       videoHdr.style.gap = ''
       videoHdr.style.flexWrap = ''
       var hdrLeft = document.createElement('span')
-      hdrLeft.textContent = 'VIDEOS · ' + videos.length + ' total · ' + watchedCount + ' watched'
+      hdrLeft.textContent = 'Videos · ' + videos.length + ' total · ' + watchedCount + ' watched'
       var hdrRight = document.createElement('div')
       hdrRight.style.cssText = 'display:flex;align-items:center;gap:8px;'
       var selCountBadge = document.createElement('span')
@@ -11074,12 +10735,12 @@ window.phubTypeLabel = function (t) {
       var selBtn = document.createElement('button')
       selBtn.className = 'btn-ghost'
       selBtn.style.cssText = 'font-size:11px;padding:6px 14px;letter-spacing:0.1em;min-width:82px;display:inline-flex;align-items:center;justify-content:center;line-height:1;'
-      selBtn.textContent = selectMode ? 'CANCEL' : 'SELECT'
+      selBtn.textContent = selectMode ? 'Cancel' : 'Select'
       if (selectMode) selBtn.style.color = 'var(--accent-warm)'
       selBtn.addEventListener('click', function() {
         selectMode = !selectMode
         selectedVideos = []
-        selBtn.textContent = selectMode ? 'CANCEL' : 'SELECT'
+        selBtn.textContent = selectMode ? 'Cancel' : 'Select'
         selBtn.style.color = selectMode ? 'var(--accent-warm)' : ''
         selCountBadge.style.display = 'none'
         videoGrid.querySelectorAll('.social-video-row').forEach(function(r){r.style.outline=''})
@@ -11111,7 +10772,7 @@ window.phubTypeLabel = function (t) {
       if (videos.length === 0) {
         var empty = document.createElement('div')
         empty.style.cssText = 'font:500 12px var(--font-mono);color:var(--text-3);padding:var(--space-4) 0;text-align:center;'
-        empty.textContent = 'No videos added yet. Add one below.'
+        empty.textContent = 'No videos yet. Type a title above to add one.'
         videoGrid.appendChild(empty)
       }
 
@@ -11176,7 +10837,7 @@ window.phubTypeLabel = function (t) {
     var addBtn2 = document.createElement('button')
     addBtn2.className = 'btn-primary'
     addBtn2.style.cssText = 'font-size:11px;padding:7px 14px;white-space:nowrap;'
-    addBtn2.textContent = '+ ADD'
+    addBtn2.textContent = 'Add'
     function addVideo() {
       var title = addInput.value.trim()
       if (!title) { addInput.style.borderColor = 'var(--danger)'; setTimeout(function(){addInput.style.borderColor=''},800); return }
@@ -11201,10 +10862,10 @@ window.phubTypeLabel = function (t) {
     recBar.id = 'social-rec-bar'
     recBar.style.cssText = 'display:none;align-items:center;gap:10px;padding:12px 14px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-md);margin-top:var(--space-2);flex-wrap:wrap;'
     recBar.innerHTML =
-      '<span style="font:600 11px var(--font-mono);color:var(--type-social);">\u26a1 WEEKLY SCHEDULE</span>' +
+      '<span style="font:600 11px var(--font-mono);color:var(--type-social);">Every week</span>' +
       '<select class="modal-select" id="srec-day" style="flex:1;min-width:100px;"><option value="">— Day —</option><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select>' +
       '<input class="modal-input" id="srec-start" type="date" style="flex:1;min-width:120px;" placeholder="Start date"/>' +
-      '<button class="btn-primary" id="srec-apply" style="font-size:11px;padding:6px 14px;white-space:nowrap;">\u26a1 APPLY</button>' +
+      '<button class="btn-primary" id="srec-apply" style="font-size:11px;padding:6px 14px;white-space:nowrap;">Apply</button>' +
       '<div id="srec-preview" style="width:100%;font:400 10px var(--font-mono);color:var(--text-3);"></div>'
     videoSection.appendChild(recBar)
 
@@ -11214,7 +10875,7 @@ window.phubTypeLabel = function (t) {
     schedSection.id = 'social-schedule-card'
     var schedHdr = document.createElement('div')
     schedHdr.className = 'social-section-header'
-    schedHdr.innerHTML = '<span>SCHEDULE</span>'
+    schedHdr.innerHTML = '<span>Schedule</span>'
     schedSection.appendChild(schedHdr)
     var schedScroll = document.createElement('div')
     schedScroll.className = 'social-schedule-scroll'
@@ -11268,7 +10929,7 @@ window.phubTypeLabel = function (t) {
       var target = btns || wrap
       var recBtn = document.createElement('button'); recBtn.className = 'sched-add-btn'
       recBtn.style.cssText = 'color:var(--accent-cool);'
-      recBtn.textContent = '\u26a1 AUTO-SCHEDULE WEEKLY SESSIONS'
+      recBtn.textContent = 'Plan it every week'
       recBtn.addEventListener('click', function() { openRecurringSchedForItem(id, item, function(){renderSchedEntries()}) })
       target.appendChild(recBtn)
     }
@@ -11356,7 +11017,7 @@ window.phubTypeLabel = function (t) {
     if (!item) {
       main.innerHTML =
         '<div class="detail-error">' +
-          '<div class="detail-error-title">FILE NOT FOUND</div>' +
+          '<div class="detail-error-title">This one is gone</div>' +
           '<button class="btn-ghost" onclick="navigateTo(\'library\')">Back to Library</button>' +
         '</div>'
       return
@@ -11479,39 +11140,13 @@ window.phubTypeLabel = function (t) {
       var btn      = document.getElementById('detail-timer-btn')
       if (epEl) { epEl.textContent = timerEpLabel ? ('\u25b6 ' + timerEpLabel) : ''; epEl.style.display = timerEpLabel ? 'block' : 'none' }
       if (dispEl) dispEl.style.display = 'block'
-      if (btn)  { btn.textContent = '\u25a0 STOP'; btn.className = 'btn-danger' }
+      if (btn)  { btn.textContent = 'End'; btn.className = 'btn-danger' }
 
       // Show fullscreen session overlay
       var overlay = document.getElementById('session-overlay')
       var overlayTime = document.getElementById('session-overlay-time')
-      var overlayEp = document.getElementById('session-overlay-ep')
-      var overlaySeries = document.getElementById('session-overlay-series')
-      var accentCol = (item.themeStyles && item.themeStyles['--accent-cool']) ? item.themeStyles['--accent-cool'] : 'var(--accent-cool)'
       if (overlay) {
-        if (overlaySeries) {
-          overlaySeries.textContent = item.title
-          overlaySeries.style.color = accentCol
-          overlaySeries.style.textShadow = '0 0 30px ' + accentCol + ', 0 0 60px ' + accentCol
-        }
-        if (overlayEp && timerEpLabel) overlayEp.textContent = timerEpLabel
-        // Adjust overlay subtext depending on content type
-        var subEl = overlay.querySelector('.session-overlay-sub')
-        if (subEl) {
-          if (phubIsRead(item.type)) subEl.textContent = 'Initiating read protocol'
-          else subEl.textContent = 'Initiating watch protocol'
-        }
-        // Apply theme accent to ring
-        var ringArc = document.getElementById('session-ring-arc')
-        if (ringArc) { ringArc.style.stroke = accentCol; ringArc.style.filter = 'drop-shadow(0 0 10px ' + accentCol + ')'; }
-        overlay.classList.add('active')
-        // Show budget remaining immediately
-        var _budgetEl = document.getElementById('session-overlay-budget')
-        if (_budgetEl) {
-          var _b = checkBudgetReset()
-          var _rem = Math.max(0, _b.dailyHours * 60 - _b.usedMinutes)
-          _budgetEl.textContent = _rem === 0 ? 'BUDGET EXCEEDED' : (fmtMins(_rem) + ' budget left')
-          _budgetEl.style.color = _rem === 0 ? 'var(--danger)' : _rem < 30 ? 'var(--accent-warm)' : 'var(--text-3)'
-        }
+        openSession(item, phubIsRead(item.type) ? 'Reading' : 'Watching', timerEpLabel)
         // Wire stop btn in overlay
         var stopBtn = document.getElementById('session-overlay-stop-btn')
         if (stopBtn) {
@@ -11535,19 +11170,7 @@ window.phubTypeLabel = function (t) {
         var elapsed = getElapsedStr(timerStart)
         if (dispEl) dispEl.textContent = elapsed
         if (overlayTime) overlayTime.textContent = elapsed
-        // Update budget remaining in overlay
-        var budgetEl = document.getElementById('session-overlay-budget')
-        if (budgetEl) {
-          var b = checkBudgetReset()
-          var remainMins = Math.max(0, b.dailyHours * 60 - b.usedMinutes)
-          if (remainMins === 0) {
-            budgetEl.textContent = 'BUDGET EXCEEDED'
-            budgetEl.style.color = 'var(--danger)'
-          } else {
-            budgetEl.textContent = fmtMins(remainMins) + ' budget left'
-            budgetEl.style.color = remainMins < 30 ? 'var(--accent-warm)' : 'var(--text-3)'
-          }
-        }
+        drawSessionLeft()
       }, 1000)
       showInTab()
     }
@@ -11577,7 +11200,7 @@ window.phubTypeLabel = function (t) {
       var btn    = document.getElementById('detail-timer-btn')
       if (dispEl) { dispEl.textContent = ''; dispEl.style.display = 'none' }
       if (epEl)   { epEl.textContent = ''; epEl.style.display = 'none' }
-      if (btn)    { btn.textContent = '\u25b6 START SESSION'; btn.className = 'btn-primary'; btn.style.cssText = 'font-size:11px;padding:7px 16px;letter-spacing:0.08em;' }
+      if (btn)    { btn.textContent = 'Start timer'; btn.className = 'btn-primary'; btn.style.cssText = 'font-size:11px;padding:7px 16px;letter-spacing:0.08em;' }
       // Update total time label live
       var totalLabel = document.getElementById('detail-total-time')
       if (totalLabel && item2) totalLabel.textContent = '⏱ ' + (fmtMins(item2.timerMinutes) || '0m') + ' total'
@@ -11608,9 +11231,9 @@ window.phubTypeLabel = function (t) {
       timerElapsedBeforePause += (Date.now() - timerStart)
       timerPausedAt = Date.now()
       var pauseBtn = document.getElementById('session-overlay-pause-btn')
-      if (pauseBtn) { pauseBtn.textContent = '▶ RESUME'; pauseBtn.style.borderColor = 'var(--accent-yellow)'; pauseBtn.style.color = 'var(--accent-yellow)' }
+      if (pauseBtn) { pauseBtn.textContent = 'Resume' }
       var detailBtn = document.getElementById('detail-timer-btn')
-      if (detailBtn) { detailBtn.textContent = '▶ RESUME'; detailBtn.className = 'btn-ghost'; detailBtn.style.cssText = 'font-size:11px;padding:7px 16px;letter-spacing:0.08em;border-color:var(--accent-yellow);color:var(--accent-yellow);' }
+      if (detailBtn) { detailBtn.textContent = 'Resume'; detailBtn.className = 'btn-ghost'; detailBtn.style.cssText = 'font-size:11px;padding:7px 16px;letter-spacing:0.08em;border-color:var(--accent-yellow);color:var(--accent-yellow);' }
       var dispEl = document.getElementById('detail-timer-display')
       if (dispEl) dispEl.style.opacity = '0.5'
       var overlayTime = document.getElementById('session-overlay-time')
@@ -11629,13 +11252,14 @@ window.phubTypeLabel = function (t) {
       if (dispEl) dispEl.style.opacity = ''
       if (overlayTime) overlayTime.style.opacity = ''
       var pauseBtn = document.getElementById('session-overlay-pause-btn')
-      if (pauseBtn) { pauseBtn.textContent = '⏸ PAUSE'; pauseBtn.style.borderColor = ''; pauseBtn.style.color = '' }
+      if (pauseBtn) { pauseBtn.textContent = 'Pause' }
       var detailBtn = document.getElementById('detail-timer-btn')
-      if (detailBtn) { detailBtn.textContent = '■ STOP'; detailBtn.className = 'btn-danger'; detailBtn.style.cssText = '' }
+      if (detailBtn) { detailBtn.textContent = 'End'; detailBtn.className = 'btn-danger'; detailBtn.style.cssText = '' }
       timerInterval = setInterval(function() {
         var elapsed = getElapsedStr(timerStart)
         if (dispEl) dispEl.textContent = elapsed
         if (overlayTime) overlayTime.textContent = elapsed
+        drawSessionLeft()
       }, 1000)
       showInTab()
     }
@@ -11653,7 +11277,7 @@ window.phubTypeLabel = function (t) {
     backRow.className = 'detail-back-row'
     var backBtn = document.createElement('button')
     backBtn.className = 'btn-ghost'
-    backBtn.innerHTML = '\u2190 LIBRARY'
+    backBtn.innerHTML = '\u2190 Library'
     backBtn.addEventListener('click', function() {
       if (timerInterval) stopTimer()
       window.__detailCleanup && window.__detailCleanup()
@@ -11743,9 +11367,9 @@ window.phubTypeLabel = function (t) {
       if (seriesRatingMDL) {
         dualRatingHTML += '<div class="detail-rating-chip chip-mdl" id="detail-series-mdl-chip" style="cursor:pointer;transition:all 0.2s;"><span class="chip-label">MDL</span><span class="chip-val">' + Number(seriesRatingMDL).toFixed(2) + '<span style="font-size: 11px;opacity:0.6">/10</span></span></div>'
       }
-      if (seriesPersonalRating) dualRatingHTML += '<div class="detail-rating-chip chip-personal" id="detail-personal-rating-display"><span class="chip-label">MY RATING</span><span class="chip-val">' + seriesPersonalRating + '<span style="font-size: 11px;opacity:0.6">/10</span></span></div>'
-      else if (item.seasons && item.seasons.length > 1) dualRatingHTML += '<div class="detail-rating-chip chip-personal" id="detail-personal-rating-display" style="opacity:0.4;cursor:default;"><span class="chip-label">MY RATING</span><span class="chip-val" style="font-size: 11px;">Rate seasons<span style="font-size: 11px;opacity:0.6"></span></span></div>'
-      else dualRatingHTML += '<div class="detail-rating-chip chip-personal" id="detail-personal-rating-display" style="opacity:0.5;"><span class="chip-label">MY RATING</span><span class="chip-val">\u2605<span style="font-size: 11px;opacity:0.6"> Rate</span></span></div>'
+      if (seriesPersonalRating) dualRatingHTML += '<div class="detail-rating-chip chip-personal" id="detail-personal-rating-display"><span class="chip-label">My rating</span><span class="chip-val">' + seriesPersonalRating + '<span style="font-size: 11px;opacity:0.6">/10</span></span></div>'
+      else if (item.seasons && item.seasons.length > 1) dualRatingHTML += '<div class="detail-rating-chip chip-personal" id="detail-personal-rating-display" style="opacity:0.4;cursor:default;"><span class="chip-label">My rating</span><span class="chip-val" style="font-size: 11px;">Rate seasons<span style="font-size: 11px;opacity:0.6"></span></span></div>'
+      else dualRatingHTML += '<div class="detail-rating-chip chip-personal" id="detail-personal-rating-display" style="opacity:0.5;"><span class="chip-label">My rating</span><span class="chip-val">\u2605<span style="font-size: 11px;opacity:0.6"> Rate</span></span></div>'
       dualRatingHTML += '</div>'
     }
 
@@ -11765,11 +11389,17 @@ window.phubTypeLabel = function (t) {
       return '<span class="detail-mood-pill" style="color:' + color + ';">' + tag + '</span>'
     }).join('')
 
+    // With no moods yet, the button says what it adds.
+    function moodButton(tags) {
+      var some = tags && tags.length
+      return '<button class="detail-tags-edit-btn' + (some ? '' : ' none') + '" id="detail-tags-edit-btn"' + (some ? ' aria-label="Edit moods" title="Edit moods">✎' : '>+ Add a mood') + '</button>'
+    }
+
     heroLeft.innerHTML =
       '<span class="badge" data-type="' + item.type + '">' + phubTypeLabel(item.type) + '</span>' +
       '<div class="detail-title">' + item.title + '</div>' +
       (dualRatingHTML || (item.rating ? '<div class="detail-rating">' + ratingStr + '</div>' : '')) +
-      '<div class="detail-mood-row" id="detail-mood-row">' + moodChipsHTML + '<button class="detail-tags-edit-btn" id="detail-tags-edit-btn" title="Edit tags">✎</button></div>' +
+      '<div class="detail-mood-row" id="detail-mood-row">' + moodChipsHTML + moodButton(item.moodTags) + '</div>' +
       '<div class="detail-progress-label">' + watched + ' of ' + total + ' ' + unit + ' ' + ((phubIsRead(item.type)) ? 'read' : 'watched') + '</div>' +
       '<div class="detail-progress-bar-wrap">' +
         '<div class="progress-bar">' +
@@ -11794,7 +11424,7 @@ window.phubTypeLabel = function (t) {
         var color = DETAIL_MOOD_COLORS[tag] || 'var(--text-3)'
         return '<span class="detail-mood-pill" style="color:' + color + ';">' + tag + '</span>'
       }).join('')
-      moodRow.innerHTML = pills + '<button class="detail-tags-edit-btn" id="detail-tags-edit-btn" title="Edit tags">✎</button>'
+      moodRow.innerHTML = pills + moodButton(tags)
       bindTagsEditBtn()
     }
 
@@ -11820,7 +11450,7 @@ window.phubTypeLabel = function (t) {
 
       var titleEl = document.createElement('div')
       titleEl.className = 'modal-title-row'
-      titleEl.textContent = 'EDIT MOOD TAGS'
+      titleEl.textContent = 'Edit moods'
       box.appendChild(titleEl)
 
       var subtitleEl = document.createElement('div')
@@ -11849,10 +11479,10 @@ window.phubTypeLabel = function (t) {
       footer.style.cssText = 'display:flex;gap:12px;justify-content:flex-end;margin-top:20px;padding-top:14px;border-top:1px solid rgba(100,160,255,0.16);'
       var cancelBtn = document.createElement('button')
       cancelBtn.className = 'btn-ghost'
-      cancelBtn.textContent = 'CANCEL'
+      cancelBtn.textContent = 'Cancel'
       var saveBtn = document.createElement('button')
       saveBtn.className = 'btn-primary'
-      saveBtn.textContent = 'SAVE TAGS'
+      saveBtn.textContent = 'Save'
       footer.appendChild(cancelBtn)
       footer.appendChild(saveBtn)
       box.appendChild(footer)
@@ -11964,7 +11594,7 @@ window.phubTypeLabel = function (t) {
         recurBtn.className = 'sched-add-btn'
         recurBtn.style.cssText = 'border-color:rgba(0,229,255,0.3);color:var(--accent-cool);'
         var isReading = item.arcs && item.arcs.length > 0
-        recurBtn.textContent = isReading ? '⚡ AUTO-SCHEDULE WEEKLY CHAPTERS' : '⚡ AUTO-SCHEDULE WEEKLY EPISODES'
+        recurBtn.textContent = phubIsRead(item.type) ? 'Plan chapters every week' : 'Plan episodes every week'
         recurBtn.addEventListener('click', function() {
           openRecurringSchedForItem(id, item, function() { renderEntries() })
         })
@@ -11976,12 +11606,13 @@ window.phubTypeLabel = function (t) {
 
     // Select mode toggle
     var selectWrap = document.createElement('div')
+    selectWrap.className = 'detail-select-row'
     selectWrap.style.marginTop = 'var(--space-4)'
     selectWrap.style.marginBottom = 'var(--space-3)'
     var selectBtn = document.createElement('button')
     selectBtn.className = 'btn-ghost'
     selectBtn.style.fontSize = 'var(--text-xs)'
-    selectBtn.textContent = 'SELECT'
+    selectBtn.textContent = 'Select'
     var selectCountBadge = document.createElement('span')
     selectCountBadge.style.cssText = 'font:var(--text-xs) var(--font-mono);color:var(--accent-warm);margin-left:var(--space-3);display:none;'
     selectWrap.appendChild(selectBtn)
@@ -11998,18 +11629,18 @@ window.phubTypeLabel = function (t) {
     var timerCard = document.createElement('div')
     timerCard.className = 'detail-timer-card'
     timerCard.innerHTML =
-      '<div class="detail-timer-label">Session Timer</div>' +
+      '<div class="detail-timer-label">Break timer</div>' +
       (item.timerMinutes && item.timerMinutes >= 1 ? '<div id="detail-total-time" style="font:600 11px var(--font-mono);color:var(--accent-cool);letter-spacing:0.06em;margin-bottom:var(--space-2);">⏱ ' + fmtMins(item.timerMinutes) + ' total</div>' : '') +
       '<div class="detail-timer-ep" id="detail-timer-ep" style="font:var(--text-xs) var(--font-mono);color:var(--text-3);margin-bottom:var(--space-1);display:none;"></div>' +
       '<div class="detail-timer-display" id="detail-timer-display" style="display:none;"></div>' +
-      '<button class="btn-primary" id="detail-timer-btn" style="font-size:11px;padding:7px 16px;letter-spacing:0.08em;">\u25b6 START SESSION</button>' +
+      '<button class="btn-primary" id="detail-timer-btn" style="font-size:11px;padding:7px 16px;letter-spacing:0.08em;">Start timer</button>' +
       '<div id="detail-manual-log-wrap" style="margin-top:8px;">' +
-        '<button id="detail-manual-log-toggle" style="width:100%;background:none;border:1px dashed rgba(100,160,255,0.2);border-radius:8px;padding:6px 10px;color:var(--text-3);font:500 10px var(--font-mono);letter-spacing:0.06em;cursor:pointer;transition:all 150ms;" onmouseover="this.style.borderColor=\'rgba(0,229,255,0.35)\';this.style.color=\'var(--text-2)\';" onmouseout="this.style.borderColor=\'rgba(100,160,255,0.2)\';this.style.color=\'var(--text-3)\';">+ LOG TIME MANUALLY</button>' +
+        '<button id="detail-manual-log-toggle" style="width:100%;background:none;border:1px dashed rgba(100,160,255,0.2);border-radius:8px;padding:6px 10px;color:var(--text-3);font:500 10px var(--font-mono);letter-spacing:0.06em;cursor:pointer;transition:all 150ms;" onmouseover="this.style.borderColor=\'rgba(0,229,255,0.35)\';this.style.color=\'var(--text-2)\';" onmouseout="this.style.borderColor=\'rgba(100,160,255,0.2)\';this.style.color=\'var(--text-3)\';">Add time you forgot</button>' +
         '<div id="detail-manual-log-form" style="display:none;margin-top:6px;">' +
           '<div style="display:flex;gap:5px;align-items:center;">' +
             '<input id="detail-manual-hrs" type="number" min="0" max="23" placeholder="0h" style="width:52px;background:var(--surface-2);border:1px solid var(--border);border-radius:6px;color:var(--text-1);font:500 12px var(--font-mono);padding:5px 7px;text-align:center;"/>' +
             '<input id="detail-manual-mins" type="number" min="0" max="59" placeholder="30m" style="width:52px;background:var(--surface-2);border:1px solid var(--border);border-radius:6px;color:var(--text-1);font:500 12px var(--font-mono);padding:5px 7px;text-align:center;"/>' +
-            '<button id="detail-manual-log-save" style="flex:1;background:var(--surface-2);border:1px solid var(--border-bright);border-radius:6px;color:var(--text-1);font:600 10px var(--font-mono);letter-spacing:0.08em;padding:6px;cursor:pointer;transition:all 150ms;">LOG</button>' +
+            '<button id="detail-manual-log-save" style="flex:1;background:var(--surface-2);border:1px solid var(--border-bright);border-radius:6px;color:var(--text-1);font:600 10px var(--font-mono);letter-spacing:0.08em;padding:6px;cursor:pointer;transition:all 150ms;">Add</button>' +
             '<button id="detail-manual-log-cancel" style="background:none;border:1px solid var(--border);border-radius:6px;color:var(--text-3);font:600 10px var(--font-mono);letter-spacing:0.08em;padding:6px 8px;cursor:pointer;">✕</button>' +
           '</div>' +
           '<div style="margin-top:4px;font:400 9px var(--font-mono);color:var(--text-3);letter-spacing:0.04em;">Hours &amp; minutes you already watched</div>' +
@@ -12095,8 +11726,8 @@ window.phubTypeLabel = function (t) {
       if (url) {
         dlCard.innerHTML =
           '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">' +
-            '<div class="detail-notes-label" style="margin:0;">Download Site</div>' +
-            '<button id="dl-edit-btn" style="background:none;border:none;color:var(--text-3);font:500 10px var(--font-mono);letter-spacing:0.06em;cursor:pointer;padding:2px 6px;border-radius:4px;transition:color 150ms;" title="Edit URL">EDIT</button>' +
+            '<div class="detail-notes-label" style="margin:0;">Where you watch it</div>' +
+            '<button id="dl-edit-btn" style="background:none;border:none;color:var(--text-3);font:500 10px var(--font-mono);letter-spacing:0.06em;cursor:pointer;padding:2px 6px;border-radius:4px;transition:color 150ms;" title="Edit URL">Edit</button>' +
           '</div>' +
           '<a href="' + url + '" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;gap:7px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:8px 11px;text-decoration:none;color:var(--text-1);font:500 11px var(--font-mono);letter-spacing:0.04em;transition:all 150ms;overflow:hidden;" onmouseover="this.style.borderColor=\'var(--accent-cool)\';this.style.color=\'var(--accent-cool)\';" onmouseout="this.style.borderColor=\'var(--border)\';this.style.color=\'var(--text-1)\';">' +
             '<span style="font-size:14px;">⬇</span>' +
@@ -12105,17 +11736,17 @@ window.phubTypeLabel = function (t) {
           '</a>'
       } else {
         dlCard.innerHTML =
-          '<div class="detail-notes-label" style="margin-bottom:6px;">Download Site</div>' +
-          '<button id="dl-add-btn" style="width:100%;background:none;border:1px dashed rgba(100,160,255,0.2);border-radius:8px;padding:8px;color:var(--text-3);font:500 10px var(--font-mono);letter-spacing:0.06em;cursor:pointer;transition:all 150ms;" onmouseover="this.style.borderColor=\'rgba(0,229,255,0.35)\';this.style.color=\'var(--text-2)\';" onmouseout="this.style.borderColor=\'rgba(100,160,255,0.2)\';this.style.color=\'var(--text-3)\';">+ ADD DOWNLOAD LINK</button>'
+          '<div class="detail-notes-label" style="margin-bottom:6px;">Where you watch it</div>' +
+          '<button id="dl-add-btn" style="width:100%;background:none;border:1px dashed rgba(100,160,255,0.2);border-radius:8px;padding:8px;color:var(--text-3);font:500 10px var(--font-mono);letter-spacing:0.06em;cursor:pointer;transition:all 150ms;" onmouseover="this.style.borderColor=\'rgba(0,229,255,0.35)\';this.style.color=\'var(--text-2)\';" onmouseout="this.style.borderColor=\'rgba(100,160,255,0.2)\';this.style.color=\'var(--text-3)\';">Add a link</button>'
       }
       var editBtn = dlCard.querySelector('#dl-edit-btn')
       var addBtn  = dlCard.querySelector('#dl-add-btn')
       function openDlEdit() {
         dlCard.innerHTML =
-          '<div class="detail-notes-label" style="margin-bottom:6px;">Download Site</div>' +
+          '<div class="detail-notes-label" style="margin-bottom:6px;">Where you watch it</div>' +
           '<input id="dl-url-input" type="url" class="detail-notes-textarea" placeholder="https://..." style="resize:none;height:auto;padding:7px 10px;font:400 12px var(--font-mono);" value="' + (url || '') + '"/>' +
           '<div style="display:flex;gap:6px;margin-top:6px;">' +
-            '<button id="dl-save-btn" style="flex:1;background:var(--surface-2);border:1px solid var(--border-bright);border-radius:6px;color:var(--text-1);font:600 10px var(--font-mono);letter-spacing:0.08em;padding:6px;cursor:pointer;transition:all 150ms;">SAVE</button>' +
+            '<button id="dl-save-btn" style="flex:1;background:var(--surface-2);border:1px solid var(--border-bright);border-radius:6px;color:var(--text-1);font:600 10px var(--font-mono);letter-spacing:0.08em;padding:6px;cursor:pointer;transition:all 150ms;">Save</button>' +
             '<button id="dl-cancel-btn" style="background:none;border:1px solid var(--border);border-radius:6px;color:var(--text-3);font:600 10px var(--font-mono);letter-spacing:0.08em;padding:6px 10px;cursor:pointer;">✕</button>' +
           '</div>'
         var inp = dlCard.querySelector('#dl-url-input')
@@ -12145,7 +11776,7 @@ window.phubTypeLabel = function (t) {
     holdBtn.className = 'btn-ghost'
     holdBtn.style.cssText = 'width:100%;margin-bottom:8px;border-color:rgba(249,115,22,0.3);color:#f97316;'
     var isOnHold = item.status === 'on-hold'
-    holdBtn.textContent = isOnHold ? '▶ Resume Series' : '⏸ Put on Hold'
+    holdBtn.textContent = isOnHold ? 'Take off hold' : 'Put on hold'
     holdBtn.addEventListener('click', function() {
       var lib6 = loadData(KEYS.library, [])
       var it6  = lib6.find(function(i) { return i.id === id })
@@ -12154,12 +11785,12 @@ window.phubTypeLabel = function (t) {
           it6.status = 'watching'
           delete it6.queuePos                          // watching it now, so it leaves the queue
           delete it6.queuedFrom
-          holdBtn.textContent = '⏸ Put on Hold'
+          holdBtn.textContent = 'Put on hold'
           holdBtn.style.borderColor = 'rgba(249,115,22,0.3)'
           logEvent('Resumed ' + item.title)
         } else {
           it6.status = 'on-hold'
-          holdBtn.textContent = '▶ Resume Series'
+          holdBtn.textContent = 'Take off hold'
           holdBtn.style.borderColor = 'rgba(255,225,77,0.6)'
           logEvent('Put ' + item.title + ' on hold')
         }
@@ -12181,8 +11812,8 @@ window.phubTypeLabel = function (t) {
       var b = document.createElement('button')
       b.className = 'btn-ghost'
       b.style.cssText = 'width:100%;margin-bottom:8px;border-color:rgba(168,85,247,0.4);color:#c084fc;'
-      b.textContent = inQ ? '\u2715 Remove from Next Up (#' + cur.queuePos + ')'
-                    : (cur.status === 'watching' ? '\u23ed Move to Next Up (stop watching for now)' : '\u23ed Add to Next Up')
+      b.textContent = inQ ? 'Remove from Next up (#' + cur.queuePos + ')'
+                    : (cur.status === 'watching' ? 'Move to Next up (stop watching for now)' : 'Add to Next up')
       b.addEventListener('click', function() {
         if (inQ) queueRemove(id)
         else if (!queueAdd(id)) return
@@ -12190,7 +11821,7 @@ window.phubTypeLabel = function (t) {
         item.queuePos = after.queuePos
         item.status = after.status || item.status
         // keep the Put on Hold / Resume button in step with the new status
-        holdBtn.textContent = item.status === 'on-hold' ? '\u25b6 Resume Series' : '\u23f8 Put on Hold'
+        holdBtn.textContent = item.status === 'on-hold' ? 'Take off hold' : 'Put on hold'
         showQuickConfirm((inQ ? (item.status === 'watching' ? 'BACK TO WATCHING: ' : 'REMOVED FROM NEXT UP: ') : 'NEXT UP: ') + item.title.toUpperCase())
         drawNextUpBtn()
       })
@@ -12202,7 +11833,7 @@ window.phubTypeLabel = function (t) {
     var gravBtn = document.createElement('button')
     gravBtn.className = 'btn-danger'
     gravBtn.style.width = '100%'
-    gravBtn.textContent = '\u26b0 Move to Dropped'
+    gravBtn.textContent = 'Move to Dropped'
     gravWrap.appendChild(gravBtn)
 
     // Delete series button
@@ -12211,7 +11842,7 @@ window.phubTypeLabel = function (t) {
     var deleteBtn = document.createElement('button')
     deleteBtn.className = 'btn-danger'
     deleteBtn.style.cssText = 'width:100%;'
-    deleteBtn.textContent = '✕ DELETE SERIES (permanent)'
+    deleteBtn.textContent = 'Delete'
     deleteBtn.addEventListener('click', function() {
       var canDelete = !getAppSettings().detailConfirmActions || confirm('⚠️  Permanently delete "' + item.title + '" from library? This cannot be undone.')
       if (canDelete) {
@@ -12612,26 +12243,25 @@ window.phubTypeLabel = function (t) {
 
     // -- Graveyard button --
     gravBtn.addEventListener('click', function() {
-      var DROP_REASONS = ['Lost interest','Got busy','Too slow','Hit a wall','Not the right time','Something better came along']
+      var DROP_REASONS = [['lost-interest', 'Lost interest'], ['got-busy', 'Got busy'], ['too-slow', 'Too slow'], ['hit-a-wall', 'Hit a wall'], ['wrong-time', 'Not the right time'], ['something-better', 'Something better came along']]
       var reasonBtns = DROP_REASONS.map(function(r) {
-        return '<button class="btn-ghost" data-reason="' + r + '" style="font-size: 11px;padding:5px 10px;letter-spacing:0.06em;">' + r + '</button>'
+        return '<button type="button" class="btn-ghost" data-reason="' + r[0] + '" aria-pressed="false" style="font-size: 11px;padding:5px 10px;letter-spacing:0.06em;">' + r[1] + '</button>'
       }).join('')
       gravWrap.innerHTML =
         '<div class="detail-graveyard-confirm">' +
-          '<div class="detail-graveyard-confirm-text" style="margin-bottom:10px;">Drop this? Your honesty is noted.</div>' +
-          '<div style="font:600 9px var(--font-mono);color:var(--text-3);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:8px;">Cause of death:</div>' +
-          '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;" id="grav-reason-wrap">' + reasonBtns + '</div>' +
+          '<div class="detail-graveyard-confirm-text" id="grav-ask" style="margin-bottom:12px;">Dropping it? Say why, if you like.</div>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;" id="grav-reason-wrap" role="group" aria-labelledby="grav-ask">' + reasonBtns + '</div>' +
           '<div class="detail-graveyard-confirm-btns">' +
-            '<button class="btn-danger" id="grav-confirm">Confirm</button>' +
-            '<button class="btn-ghost" id="grav-cancel">Never mind</button>' +
+            '<button class="btn-danger" id="grav-confirm" style="flex:1 1 0!important;width:auto!important;min-width:0!important;white-space:nowrap;text-align:center!important;justify-content:center!important">Drop it</button>' +
+            '<button class="btn-ghost" id="grav-cancel" style="flex:1 1 0!important;width:auto!important;min-width:0!important;white-space:nowrap;text-align:center!important;justify-content:center!important">Never mind</button>' +
           '</div>' +
         '</div>'
       var selectedReason = ''
       gravWrap.querySelectorAll('[data-reason]').forEach(function(rb) {
         rb.addEventListener('click', function() {
-          gravWrap.querySelectorAll('[data-reason]').forEach(function(x) { x.style.borderColor = ''; x.style.color = '' })
-          selectedReason = rb.dataset.reason
-          rb.style.borderColor = 'var(--accent-cool)'; rb.style.color = 'var(--accent-cool)'
+          gravWrap.querySelectorAll('[data-reason]').forEach(function(x) { x.style.borderColor = ''; x.style.color = ''; x.setAttribute('aria-pressed', 'false') })
+          selectedReason = selectedReason === rb.dataset.reason ? '' : rb.dataset.reason
+          if (selectedReason) { rb.style.borderColor = 'var(--accent-cool)'; rb.style.color = 'var(--accent-cool)'; rb.setAttribute('aria-pressed', 'true') }
         })
       })
       document.getElementById('grav-confirm').addEventListener('click', function() {
@@ -12712,7 +12342,7 @@ window.phubTypeLabel = function (t) {
       selectMode    = !selectMode
       selectedEps   = []
       if (selectMode) {
-        selectBtn.textContent = '✕ CANCEL'
+        selectBtn.textContent = 'Cancel'
         selectBtn.style.borderColor = 'var(--accent-warm)'
         selectBtn.style.color       = 'var(--accent-warm)'
         
@@ -12754,7 +12384,7 @@ window.phubTypeLabel = function (t) {
           window.__selectModeType = null
         }
       } else {
-        selectBtn.textContent = 'SELECT'
+        selectBtn.textContent = 'Select'
         selectBtn.style.borderColor = ''
         selectBtn.style.color       = ''
         window.__bulkSelectCurrent = null
@@ -12903,13 +12533,13 @@ window.phubTypeLabel = function (t) {
 
     if (useDropdown) {
       var navRow = document.createElement('div')
-      navRow.style.cssText = 'display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap;margin-bottom:var(--space-5);border-bottom:1px solid var(--border);padding-bottom:var(--space-4);'
+      navRow.className = 'arc-nav'
 
       var prevBtn = null
       if (!hideArrows) {
         prevBtn = document.createElement('button')
         prevBtn.className = 'btn-ghost'
-        prevBtn.style.cssText = 'padding:4px 10px;font-size:16px;line-height:1;flex-shrink:0;'
+        prevBtn.setAttribute('aria-label', 'Previous part')
         prevBtn.textContent = '\u2190'
         prevBtn.disabled = activeIdx === 0
         prevBtn.style.opacity = activeIdx === 0 ? '0.3' : '1'
@@ -12917,7 +12547,6 @@ window.phubTypeLabel = function (t) {
 
       var sel = document.createElement('select')
       sel.className = 'arc-nav-select'
-      sel.style.flex = '1 1 360px'
       sel.tabIndex = -1; // Prevent select from stealing focus
       item.arcs.forEach(function(arc, i) {
         var opt = document.createElement('option')
@@ -12931,7 +12560,7 @@ window.phubTypeLabel = function (t) {
       if (!hideArrows) {
         nextBtn = document.createElement('button')
         nextBtn.className = 'btn-ghost'
-        nextBtn.style.cssText = 'padding:4px 10px;font-size:16px;line-height:1;flex-shrink:0;'
+        nextBtn.setAttribute('aria-label', 'Next part')
         nextBtn.textContent = '\u2192'
         nextBtn.disabled = activeIdx === item.arcs.length - 1
         nextBtn.style.opacity = activeIdx === item.arcs.length - 1 ? '0.3' : '1'
@@ -12984,7 +12613,7 @@ window.phubTypeLabel = function (t) {
       if (!hideArrows) {
         var prevBtn = document.createElement('button')
         prevBtn.className = 'btn-ghost'
-        prevBtn.style.cssText = 'padding:4px 10px;font-size:16px;line-height:1;flex-shrink:0;'
+        prevBtn.setAttribute('aria-label', 'Previous part')
         prevBtn.textContent = '\u2190'
         prevBtn.disabled = activeIdx === 0
         prevBtn.style.opacity = activeIdx === 0 ? '0.3' : '1'
@@ -13036,7 +12665,7 @@ window.phubTypeLabel = function (t) {
       if (!hideArrows) {
         var nextBtn = document.createElement('button')
         nextBtn.className = 'btn-ghost'
-        nextBtn.style.cssText = 'padding:4px 10px;font-size:16px;line-height:1;flex-shrink:0;'
+        nextBtn.setAttribute('aria-label', 'Next part')
         nextBtn.textContent = '\u2192'
         nextBtn.disabled = activeIdx === item.arcs.length - 1
         nextBtn.style.opacity = activeIdx === item.arcs.length - 1 ? '0.3' : '1'
@@ -13128,7 +12757,7 @@ window.phubTypeLabel = function (t) {
       var emptyDiv = document.createElement('div')
       emptyDiv.className = 'detail-ep-empty'
       emptyDiv.innerHTML =
-        '<div class="detail-ep-empty-title">NO EPISODE DATA ON FILE</div>' +
+        '<div class="detail-ep-empty-title">No episodes yet</div>' +
         '<div class="detail-ep-empty-sub">Set total count to track progress:</div>' +
         '<div class="detail-ep-empty-row">' +
           '<input class="detail-ep-set-input" id="ep-total-input" type="number" min="1" placeholder="0"/>' +
@@ -13793,7 +13422,7 @@ window.phubTypeLabel = function (t) {
     var markAllBtn = document.createElement('button')
     markAllBtn.className = 'btn-ghost'
     markAllBtn.style.cssText = 'flex:1;'
-    markAllBtn.textContent = isReadingType ? 'MARK ALL READ' : 'MARK ALL WATCHED'
+    markAllBtn.textContent = isReadingType ? 'Mark all read' : 'Mark all watched'
     markAllBtn.dataset.markAll = 'on'          // W shortcut presses this
     markAllBtn.title = 'Shortcut: W'
     markAllBtn.addEventListener('click', function() {
@@ -13836,7 +13465,7 @@ window.phubTypeLabel = function (t) {
     var unmarkAllBtn = document.createElement('button')
     unmarkAllBtn.className = 'btn-danger'
     unmarkAllBtn.style.cssText = 'flex:1;'
-    unmarkAllBtn.textContent = isReadingType ? 'MARK ALL UNREAD' : 'MARK ALL UNWATCHED'
+    unmarkAllBtn.textContent = isReadingType ? 'Clear all' : 'Clear all'
     unmarkAllBtn.dataset.markAll = 'off'       // U shortcut presses this
     unmarkAllBtn.title = 'Shortcut: U'
     unmarkAllBtn.addEventListener('click', function() {
@@ -13915,11 +13544,11 @@ window.phubTypeLabel = function (t) {
                 '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + srcLabel + ': ' + url.replace(/^https?:\/\//, '').split('/')[0] + '</span>' +
                 '<span style="margin-left:auto;font-size: 11px;opacity:0.4;flex-shrink:0;">↗︎</span>' +
               '</a>' +
-              '<button id="dl-season-edit-' + seasonIdx + '" style="background:none;border:1px solid var(--border);border-radius:7px;color:var(--text-3);font:500 9px var(--font-mono);letter-spacing:0.06em;cursor:pointer;padding:6px 9px;white-space:nowrap;flex-shrink:0;transition:all 150ms;" onmouseover="this.style.borderColor=\'rgba(0,229,255,0.3)\';this.style.color=\'var(--text-1)\';" onmouseout="this.style.borderColor=\'var(--border)\';this.style.color=\'var(--text-3)\';">EDIT</button>' +
+              '<button id="dl-season-edit-' + seasonIdx + '" style="background:none;border:1px solid var(--border);border-radius:7px;color:var(--text-3);font:500 9px var(--font-mono);letter-spacing:0.06em;cursor:pointer;padding:6px 9px;white-space:nowrap;flex-shrink:0;transition:all 150ms;" onmouseover="this.style.borderColor=\'rgba(0,229,255,0.3)\';this.style.color=\'var(--text-1)\';" onmouseout="this.style.borderColor=\'var(--border)\';this.style.color=\'var(--text-3)\';">Edit</button>' +
             '</div>'
         } else {
           dlStrip.innerHTML =
-            '<button id="dl-season-add-' + seasonIdx + '" style="width:100%;background:none;border:1px dashed rgba(100,160,255,0.18);border-radius:8px;padding:7px;color:var(--text-3);font:500 10px var(--font-mono);letter-spacing:0.06em;cursor:pointer;transition:all 150ms;text-align:center;" onmouseover="this.style.borderColor=\'rgba(0,229,255,0.3)\';this.style.color=\'var(--text-2)\';" onmouseout="this.style.borderColor=\'rgba(100,160,255,0.18)\';this.style.color=\'var(--text-3)\';">+ ADD ' + srcLabel.toUpperCase() + ' DOWNLOAD LINK</button>'
+            '<button id="dl-season-add-' + seasonIdx + '" style="width:100%;background:none;border:1px dashed rgba(100,160,255,0.18);border-radius:8px;padding:7px;color:var(--text-3);font:500 10px var(--font-mono);letter-spacing:0.06em;cursor:pointer;transition:all 150ms;text-align:center;" onmouseover="this.style.borderColor=\'rgba(0,229,255,0.3)\';this.style.color=\'var(--text-2)\';" onmouseout="this.style.borderColor=\'rgba(100,160,255,0.18)\';this.style.color=\'var(--text-3)\';">Add a link for this one</button>'
         }
         var editBtn = dlStrip.querySelector('#dl-season-edit-' + seasonIdx)
         var addBtn  = dlStrip.querySelector('#dl-season-add-' + seasonIdx)
@@ -13928,7 +13557,7 @@ window.phubTypeLabel = function (t) {
           dlStrip.innerHTML =
             '<div style="display:flex;gap:6px;align-items:center;">' +
               '<input id="dl-season-inp-' + seasonIdx + '" type="url" class="detail-notes-textarea" placeholder="https://..." style="resize:none;height:auto;padding:6px 9px;font:400 11px var(--font-mono);flex:1;" value="' + (cur || '') + '"/>' +
-              '<button id="dl-season-save-' + seasonIdx + '" style="background:var(--surface-2);border:1px solid var(--border-bright);border-radius:7px;color:var(--text-1);font:600 9px var(--font-mono);letter-spacing:0.08em;padding:7px 11px;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all 150ms;">SAVE</button>' +
+              '<button id="dl-season-save-' + seasonIdx + '" style="background:var(--surface-2);border:1px solid var(--border-bright);border-radius:7px;color:var(--text-1);font:600 9px var(--font-mono);letter-spacing:0.08em;padding:7px 11px;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all 150ms;">Save</button>' +
               '<button id="dl-season-cancel-' + seasonIdx + '" style="background:none;border:1px solid var(--border);border-radius:7px;color:var(--text-3);font:600 9px var(--font-mono);letter-spacing:0.06em;padding:7px 9px;cursor:pointer;flex-shrink:0;">✕</button>' +
             '</div>'
           var inp = dlStrip.querySelector('#dl-season-inp-' + seasonIdx)
@@ -14065,7 +13694,7 @@ window.phubTypeLabel = function (t) {
           ratingsCardInner +=
             (ratingsRowCount > 0 ? divider : '') +
             '<div class="season-personal-rating-btn" style="display:flex;align-items:center;justify-content:space-between;width:100%;cursor:pointer;" onmouseover="this.style.opacity=\'0.75\'" onmouseout="this.style.opacity=\'1\'">' +
-              '<span style="font:600 11px var(--font-mono);color:rgba(255,138,76,0.55);letter-spacing:0.12em;">MY</span>' +
+              '<span style="font:600 11px var(--font-mono);color:rgba(255,138,76,0.55);letter-spacing:0.12em;">Mine</span>' +
               '<span style="font:700 22px var(--font-display);color:#ff8a4c;letter-spacing:0.04em;">' + seasonPersonalRating + '</span>' +
             '</div>'
           ratingsRowCount++
@@ -14074,7 +13703,7 @@ window.phubTypeLabel = function (t) {
           ratingsCardInner +=
             (ratingsRowCount >= 2 ? divider : '') +
             '<div class="season-personal-rating-btn" style="display:flex;align-items:center;justify-content:space-between;width:100%;cursor:pointer;opacity:0.45;" onmouseover="this.style.opacity=\'0.75\'" onmouseout="this.style.opacity=\'0.45\'">' +
-              '<span style="font:600 11px var(--font-mono);color:rgba(255,138,76,0.55);letter-spacing:0.12em;">MY</span>' +
+              '<span style="font:600 11px var(--font-mono);color:rgba(255,138,76,0.55);letter-spacing:0.12em;">Mine</span>' +
               '<span style="font:600 13px var(--font-mono);color:#ff8a4c;">\u2605 Rate</span>' +
             '</div>'
         }
@@ -14589,7 +14218,8 @@ window.phubTypeLabel = function (t) {
     // Banner
     var banner = document.createElement('div')
     banner.className = 'completion-banner'
-    banner.textContent = 'YOU FINISHED ' + title.toUpperCase() + '. RESPECT.'
+    banner.textContent = 'You finished ' + title + '. Respect.'
+    banner.setAttribute('role', 'status')
     document.body.appendChild(banner)
     setTimeout(function() { banner.classList.add('visible') }, 50)
     setTimeout(function() {
@@ -14794,7 +14424,7 @@ window.phubTypeLabel = function (t) {
         openWeeklyForSelectedEps(itemId, title, sorted, function() {
           bar.innerHTML = '<div style="font:600 13px var(--font-mono);color:var(--success);flex:1;text-align:center;">✓ WEEKLY SCHEDULE SET</div>'
           setTimeout(function() { bar.classList.remove('visible'); setTimeout(function() { bar.remove() }, 350) }, 1500)
-          if (selectBtn) { selectBtn.textContent = 'SELECT'; selectBtn.className = 'btn-ghost' }
+          if (selectBtn) { selectBtn.textContent = 'Select'; selectBtn.className = 'btn-ghost' }
           if (selectCountBadge) selectCountBadge.style.display = 'none'
           document.querySelectorAll('.ep-tile.tile-selected').forEach(function(t) { t.classList.remove('tile-selected') })
         })
@@ -14964,7 +14594,7 @@ window.phubTypeLabel = function (t) {
         }
         bar.innerHTML = '<div style="font:600 13px var(--font-mono);color:var(--success);flex:1;text-align:center;">✓ SESSION STARTED</div>'
         setTimeout(function() { bar.classList.remove('visible'); setTimeout(function() { bar.remove() }, 350) }, 1500)
-        if (selectBtn) { selectBtn.textContent = 'SELECT'; selectBtn.className = 'btn-ghost' }
+        if (selectBtn) { selectBtn.textContent = 'Select'; selectBtn.className = 'btn-ghost' }
         if (selectCountBadge) selectCountBadge.style.display = 'none'
         document.querySelectorAll('.ep-tile.tile-selected').forEach(function(t) { t.classList.remove('tile-selected') })
       })
@@ -14978,7 +14608,7 @@ window.phubTypeLabel = function (t) {
     clearBtn.addEventListener('click', function() {
       bar.classList.remove('visible')
       setTimeout(function() { bar.remove() }, 350)
-      if (selectBtn) { selectBtn.textContent = 'SELECT'; selectBtn.className = 'btn-ghost' }
+      if (selectBtn) { selectBtn.textContent = 'Select'; selectBtn.className = 'btn-ghost' }
       if (selectCountBadge) selectCountBadge.style.display = 'none'
       document.querySelectorAll('.ep-tile.tile-selected').forEach(function(t) { t.classList.remove('tile-selected') })
     })
@@ -15015,7 +14645,7 @@ window.phubTypeLabel = function (t) {
       '<div class="sched-modal-subtitle">' + item.title + '</div>' +
       '<div style="font:500 10px var(--font-mono);color:var(--text-3);margin-bottom:8px;">Edit name and episode count for each season.</div>' +
       rowsHtml +
-      '<div class="sched-modal-btns"><button class="sched-modal-cancel" id="ms-cancel">CANCEL</button><button class="sched-modal-save" id="ms-save">SAVE CHANGES</button></div>'
+      '<div class="sched-modal-btns"><button class="sched-modal-cancel" id="ms-cancel">Cancel</button><button class="sched-modal-save" id="ms-save">SAVE CHANGES</button></div>'
 
     overlay.appendChild(box)
     document.body.appendChild(overlay)
@@ -15374,7 +15004,7 @@ window.phubTypeLabel = function (t) {
       '<div style="max-height:400px;overflow-y:auto;overflow-x:hidden;margin-bottom:16px;padding-right:4px;">' +
         rowsHtml +
       '</div>' +
-      '<div class="sched-modal-btns"><button class="sched-modal-cancel" id="ma-cancel">CANCEL</button><button class="sched-modal-save" id="ma-save">SAVE CHANGES</button></div>'
+      '<div class="sched-modal-btns"><button class="sched-modal-cancel" id="ma-cancel">Cancel</button><button class="sched-modal-save" id="ma-save">SAVE CHANGES</button></div>'
 
     overlay.appendChild(box)
     document.body.appendChild(overlay)
@@ -15533,7 +15163,7 @@ window.phubTypeLabel = function (t) {
       </div>
 
       <div class="sched-modal-btns">
-        <button class="sched-modal-cancel" id="aa-cancel">CANCEL</button>
+        <button class="sched-modal-cancel" id="aa-cancel">Cancel</button>
         <button class="sched-modal-save" id="aa-save">${A('ADD ARC')}</button>
       </div>
     `
@@ -16012,7 +15642,7 @@ window.phubTypeLabel = function (t) {
         '<div class="wn-show-name" style="font-size:14px;margin-bottom:16px;">How much time do you have?</div>' +
         '<div class="what-now-time-row" id="wn-time-row"></div>' +
         '<div class="wn-divider"></div>' +
-        '<button class="wn-cancel" id="wn-cancel">CANCEL</button>'
+        '<button class="wn-cancel" id="wn-cancel">Cancel</button>'
 
       // The break that is open now comes first. The set times stay for everyone else.
       var gate = null
@@ -16206,7 +15836,7 @@ window.phubTypeLabel = function (t) {
       '<div class="wn-question">Queue how many ' + unitWord + '?</div>' +
       '<div class="wn-count-row" id="wn-count-row"></div>' +
       '<div class="wn-divider"></div>' +
-      '<button class="wn-cancel" id="wn-cancel">CANCEL</button>'
+      '<button class="wn-cancel" id="wn-cancel">Cancel</button>'
 
     var countRow = box.querySelector('#wn-count-row')
     options.forEach(function(n) {
@@ -18716,51 +18346,25 @@ window.phubTypeLabel = function (t) {
         'opacity:0;transition:opacity 400ms;pointer-events:all;'
       ].join('')
 
-      // Animated bg
-      var bg = document.createElement('div')
-      bg.style.cssText = 'position:absolute;inset:0;background:radial-gradient(ellipse 70% 60% at 50% 50%,' + accentColor.replace('var(--accent-cool)','rgba(0,229,255,0.12)') + ',transparent 70%);animation:sessionBgPulse 3s ease-in-out infinite;'
-      overlay.appendChild(bg)
+      overlay.style.setProperty('--show', accentColor.replace('var(--accent-cool)', '#35c6ef'))
 
-      // Scanlines
-      var sl = document.createElement('div')
-      sl.className = 'session-scanlines'
-      overlay.appendChild(sl)
-
-      // Corner brackets
-      ;['tl','tr','bl','br'].forEach(function(pos) {
-        var c = document.createElement('div')
-        c.className = 'session-overlay-corner ' + pos
-        c.style.borderColor = accentColor.replace('var(--accent-cool)','rgba(0,229,255,0.5)')
-        overlay.appendChild(c)
-      })
-
-      var label = document.createElement('div')
-      label.className = 'session-init-label'
-      label.style.cssText = 'font:600 11px var(--font-mono);color:' + accentColor.replace('var(--accent-cool)','var(--accent-cool)') + ';letter-spacing:0.35em;text-transform:uppercase;margin-bottom:20px;text-shadow:0 0 20px currentColor;opacity:0;transform:translateY(10px);animation:sessionFadeUp 400ms 200ms var(--ease-out) forwards;'
-      label.textContent = '// RAVEL//BREAKS MISSION COMPLETE //'
+      var label = document.createElement('p')
+      label.className = 'ss-kind'
+      label.textContent = isReading ? 'You read all of it' : 'You watched all of it'
       overlay.appendChild(label)
 
-      var title = document.createElement('div')
-      title.style.cssText = 'font:800 56px var(--font-display);color:var(--text-1);letter-spacing:0.14em;text-align:center;line-height:1.1;opacity:0;transform:scale(0.85) translateY(20px);animation:sessionZoomIn 700ms 400ms var(--ease-spring) forwards;text-shadow:0 0 30px rgba(0,229,255,0.2);'
-      title.textContent = isReading ? 'SERIES\nFINISHED' : 'SERIES\nCOMPLETE'
-      title.style.whiteSpace = 'pre-line'
-      overlay.appendChild(title)
-
-      var seriesName = document.createElement('div')
-      seriesName.style.cssText = 'font:600 16px var(--font-display);letter-spacing:0.15em;color:' + accentColor.replace('var(--accent-cool)','var(--accent-cool)') + ';margin-top:24px;opacity:0;transform:translateY(8px);animation:sessionFadeUp 400ms 900ms var(--ease-out) forwards;max-width:80%;text-align:center;overflow:hidden;text-overflow:ellipsis;'
-      seriesName.textContent = item.title.toUpperCase()
+      var seriesName = document.createElement('h1')
+      seriesName.textContent = item.title
       overlay.appendChild(seriesName)
 
-      var statsLine = document.createElement('div')
-      statsLine.style.cssText = 'font:400 12px var(--font-mono);color:var(--text-3);margin-top:10px;letter-spacing:0.12em;opacity:0;transform:translateY(6px);animation:sessionFadeUp 400ms 1100ms var(--ease-out) forwards;'
-      var timerStr = item.timerMinutes && item.timerMinutes >= 1 ? ' · ' + fmtMins(item.timerMinutes) + ' LOGGED' : ''
-      statsLine.textContent = total + ' ' + (isReading ? 'CHAPTERS' : 'EPISODES') + ' · STATUS: COMPLETED' + timerStr
+      var statsLine = document.createElement('p')
+      statsLine.className = 'ss-kind'
+      statsLine.textContent = total + ' ' + (isReading ? 'chapters' : total === 1 ? 'episode' : 'episodes') + (item.timerMinutes && item.timerMinutes >= 1 ? ', ' + fmtMins(item.timerMinutes) + ' of break time' : '')
       overlay.appendChild(statsLine)
 
       var closeBtn = document.createElement('button')
-      closeBtn.style.cssText = 'margin-top:48px;opacity:0;transform:translateY(8px);animation:sessionFadeUp 400ms 1400ms var(--ease-out) forwards;'
-      closeBtn.className = 'btn-ghost'
-      closeBtn.textContent = '◈ CLOSE'
+      closeBtn.type = 'button'
+      closeBtn.textContent = 'Done'
       closeBtn.addEventListener('click', function() {
         overlay.style.opacity = '0'
         overlay.style.transition = 'opacity 300ms'
@@ -18841,24 +18445,20 @@ window.phubTypeLabel = function (t) {
   }
 
   function renderVelocityWidget(item, container) {
-    var v = computeVelocity(item)
+    paceLine(item, computeVelocity(item), container)
+  }
+
+  // Says how the title is going, in one plain line above its progress bar.
+  function paceLine(item, v, container) {
     if (!v) return
 
     var el = document.createElement('div')
-    el.style.cssText = 'margin-top:10px;padding:8px 12px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);font:400 11px var(--font-mono);color:var(--text-3);'
-
-    if (v.stalled) {
-      el.innerHTML = '<span style="color:var(--accent-warm);">⚠ STALLED</span> — no activity in <strong style="color:var(--text-2);">' + v.days + ' days</strong>'
-    } else if (v.never) {
-      var rateStr = v.epsPerWeek.toFixed(1)
-      var isReading = (phubIsRead(item.type))
-      el.innerHTML = '<span style="color:var(--danger);">⚠ AT YOUR PACE</span> (' + rateStr + ' ' + (isReading ? 'ch' : 'ep') + '/wk): <strong style="color:var(--danger);">estimated never — be honest</strong>'
-    } else {
-      var isReading2 = (phubIsRead(item.type))
-      var rateStr2 = v.epsPerWeek.toFixed(1)
-      var dateStr = v.finishDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-      el.innerHTML = '◉ At your pace <span style="color:var(--text-2);">(' + rateStr2 + ' ' + (isReading2 ? 'ch' : 'ep') + '/wk)</span>: done by <strong style="color:var(--accent-cool);">' + dateStr + '</strong>'
-    }
+    el.className = 'detail-pace'
+    var isRead = phubIsRead(item.type), rate = Math.max(1, Math.round(v.epsPerWeek || 0)), unit = isRead ? 'chapter' : 'episode'
+    var pace = 'about ' + rate + ' ' + unit + (rate === 1 ? '' : 's') + ' a week'
+    if (v.stalled) el.textContent = 'You last ' + (isRead ? 'read' : 'watched') + ' this ' + v.days + ' days ago'
+    else if (v.never) el.textContent = 'At your pace, this one will take years'
+    else el.textContent = 'At ' + pace + ', you finish by ' + v.finishDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 
     container.appendChild(el)
   }
@@ -18893,89 +18493,9 @@ window.phubTypeLabel = function (t) {
   ───────────────────────────────────────────────────────────────── */
   /* ─────────────────────────────────────────────────────────────────
      FEATURE 6: GRAVEYARD ENHANCEMENT
-     A) Cause of death tag (preset reasons) on drop flow
-     B) Time invested displayed on graveyard cards
+     Time invested and the reason on dropped cards
   ───────────────────────────────────────────────────────────────── */
-  // Patch the graveyard confirm button in renderDetail to add drop reason
-  var _origGraveyardSection = null
-  document.addEventListener('DOMContentLoaded', function() {
-    // Watch for grav-confirm clicks and inject reason selector before them
-    document.addEventListener('click', function(e) {
-      var confirmBtn = e.target.closest && e.target.closest('.detail-graveyard-confirm')
-      if (!confirmBtn) return
-
-      var gravConfirmBtn = confirmBtn.querySelector && confirmBtn.querySelector('#grav-confirm')
-      if (!gravConfirmBtn) return
-
-      // Check if reason selector already injected
-      if (confirmBtn.querySelector('.drop-reason-select')) return
-
-      var REASONS = [
-        { key: 'lost-interest', label: '◦ Lost interest' },
-        { key: 'got-busy',      label: '◦ Got busy' },
-        { key: 'too-slow',      label: '◦ Too slow' },
-        { key: 'hit-a-wall',   label: '◦ Hit a wall' },
-        { key: 'wrong-time',   label: '◦ Wrong time' },
-        { key: 'something-better', label: '◦ Something better came along' },
-      ]
-
-      var reasonWrap = document.createElement('div')
-      reasonWrap.style.cssText = 'margin-bottom:10px;'
-
-      var reasonLabel = document.createElement('div')
-      reasonLabel.style.cssText = 'font:600 9px var(--font-mono);color:var(--text-3);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:6px;'
-      reasonLabel.textContent = 'Why you stopped'
-      reasonWrap.appendChild(reasonLabel)
-
-      var reasonBtns = document.createElement('div')
-      reasonBtns.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;'
-      var selectedReason = null
-
-      REASONS.forEach(function(r) {
-        var btn = document.createElement('button')
-        btn.className = 'btn-ghost drop-reason-select'
-        btn.style.cssText = 'font-size: 11px;padding:4px 10px;transition:all 150ms;'
-        btn.textContent = r.label
-        btn.dataset.reason = r.key
-        btn.addEventListener('click', function(ev) {
-          ev.stopPropagation()
-          selectedReason = r.key
-          reasonBtns.querySelectorAll('.drop-reason-select').forEach(function(b) {
-            b.style.borderColor = b.dataset.reason === r.key ? 'var(--danger)' : ''
-            b.style.color = b.dataset.reason === r.key ? 'var(--danger)' : ''
-          })
-        })
-        reasonBtns.appendChild(btn)
-      })
-
-      reasonWrap.appendChild(reasonBtns)
-      confirmBtn.insertBefore(reasonWrap, confirmBtn.querySelector('.detail-graveyard-confirm-btns'))
-
-      // Patch grav-confirm to also save reason
-      var originalClick = gravConfirmBtn.onclick
-      gravConfirmBtn.addEventListener('click', function() {
-        if (selectedReason) {
-          // Will be saved by the main grav-confirm handler via lib update
-          // We inject into the item just before save fires
-          window.__pendingDropReason = selectedReason
-        }
-      }, true)
-    }, true)
-  })
-
-  // Patch saveData to intercept graveyard saves with pending drop reason
-  var _origSaveData = saveData
-  window.saveData = saveData = function(key, data) {
-    if (key === KEYS.library && window.__pendingDropReason) {
-      var reason = window.__pendingDropReason
-      window.__pendingDropReason = null
-      if (Array.isArray(data)) {
-        var gravItem = data.find(function(i) { return i.status === 'graveyard' && !i.dropReason })
-        if (gravItem) gravItem.dropReason = reason
-      }
-    }
-    _origSaveData(key, data)
-  }
+  window.saveData = saveData
 
   // Patch renderGraveyard to show time invested and drop reason badge
   var _origRenderGraveyard = renderGraveyard
@@ -19394,23 +18914,7 @@ window.phubTypeLabel = function (t) {
     if (!container || !(container instanceof Node)) return
     var v = p7ComputeVelocity(item)
     if (!v) return
-    var badge = document.createElement('div')
-    badge.style.cssText = 'margin-top:var(--space-2);display:flex;align-items:center;gap:8px;flex-wrap:wrap;'
-    if (v.stalled) {
-      badge.innerHTML =
-        '<span style="font:600 10px var(--font-mono);color:var(--accent-warm);letter-spacing:0.1em;padding:3px 10px;border:1px solid rgba(255,96,64,0.35);border-radius:var(--radius-pill);background:rgba(255,96,64,0.08);">' +
-        '⚠ STALLED — no activity in ' + v.stalledDays + ' days</span>'
-    } else {
-      var rateStr = v.perWeek >= 1 ? v.perWeek.toFixed(1) : (v.perWeek * 7).toFixed(1)
-      var rateLabel = v.perWeek >= 1 ? (rateStr + ' ' + v.unit + '/wk') : (rateStr + ' ' + v.unit + '/day')
-      var opts = { month: 'short', day: 'numeric' }
-      var weeksLeft = v.remaining / v.perWeek
-      var finStr = weeksLeft > 365 ? 'never, be honest' : v.finishDate.toLocaleDateString('en-US', opts)
-      badge.innerHTML =
-        '<span style="font:600 10px var(--font-mono);color:var(--accent-cool);letter-spacing:0.08em;padding:3px 10px;border:1px solid rgba(0,229,255,0.25);border-radius:var(--radius-pill);background:rgba(0,229,255,0.07);">' +
-        '▸ ' + rateLabel + ' · done by ' + finStr + '</span>'
-    }
-    container.appendChild(badge)
+    paceLine(item, { stalled: v.stalled, days: v.stalledDays, epsPerWeek: v.perWeek, never: v.remaining / v.perWeek > 156, finishDate: v.finishDate }, container)
   }
 
   // Hook into detail render: patch progress section
@@ -19888,8 +19392,9 @@ window.phubTypeLabel = function (t) {
         var item = lib.find(function(i) { return i.id === currentDetailId })
         if (!item) return
         // Find progress wrap - insert velocity after progress bar
-        var progWrap = progFill.closest('.detail-hero-right') || progFill.parentElement
-        if (progWrap) p7RenderVelocityBadge(item, progWrap)
+        var line = document.createElement('div')
+        progFill.closest('.detail-progress-bar-wrap').before(line)
+        p7RenderVelocityBadge(item, line)
       })
       _p7DetailObserver.observe(mainEl, { childList: true, subtree: true })
     }, 200)
@@ -20961,7 +20466,6 @@ window.phubTypeLabel = function (t) {
       reconcileLoggedTime();
       var st = computeState();
       writeGateWords();
-      window.__breakState = computeState;
       if (window.paintBreaksHero) window.paintBreaksHero(st);
 
       if (st.s1Pending) {
@@ -21001,6 +20505,7 @@ window.phubTypeLabel = function (t) {
 
     /* ── boot ── */
     function boot() {
+      window.__breakState = computeState;
       var st = computeState();
       writeGateWords();
       if (st.isUnlocked) {
@@ -21028,8 +20533,8 @@ window.phubTypeLabel = function (t) {
 
   })();
   </script>
-  <script src="hub-nav.js?v=20270101b"></script>
-  <script src="ravel-bar.js?v=20270101b"></script>
+  <script src="hub-nav.js?v=20270101c"></script>
+  <script src="ravel-bar.js?v=20270101c"></script>
   <script>window.RavelTop && RavelTop.mount()</script>
 
 <!-- ══ MOBILE-FIX · phone nav affordance ═══════════════════════════════════
@@ -21690,6 +21195,144 @@ html body .hd-try { margin: 14px 0; padding: 18px 20px; border: 0 !important; bo
 html body .hd-try p { font: 400 16px/1.45 var(--rv-sans) !important; color: var(--rv-ink) !important; }
 html body .hd-try button { min-height: 44px; padding: 0 20px; border: 1px solid var(--rv-line) !important; border-radius: 99px !important; background: none !important; color: var(--rv-ink) !important; font: 600 14px var(--rv-sans) !important; box-shadow: none !important; }
 
+</style>
+<style id="show-look">
+
+/* Timer page. A dark room, light from the top, the title and the clock. */
+
+#session-overlay, #series-complete-overlay { --show: #35c6ef; position: fixed; inset: 0; z-index: 15000; box-sizing: border-box; overflow-y: auto; padding: calc(24px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px)); background: radial-gradient(90% 60% at 50% -12%, color-mix(in srgb, var(--show) 24%, transparent), transparent 72%), #07090c !important; color: var(--rv-ink); font-family: var(--rv-sans); }
+#session-overlay { display: grid; opacity: 0; pointer-events: none; }
+#session-overlay.active { opacity: 1; pointer-events: auto; animation: ssIn 320ms ease-out; }
+@keyframes ssIn { from { opacity: 0; } }
+.ss-page { display: flex; flex-direction: column-reverse; align-items: center; justify-content: center; gap: 32px; width: 100%; max-width: 1120px; margin: auto; text-align: center; }
+.ss-copy { min-width: 0; max-width: 100%; }
+.ss-kind { margin: 0 0 8px; font: 400 16px/1.4 var(--rv-sans); color: var(--rv-ink-2); }
+#session-overlay-ep:not(:empty)::before { content: ' · '; }
+:is(#session-overlay, #series-complete-overlay) h1 { margin: 0; font: 500 38px/1.08 var(--rv-serif); letter-spacing: -.02em; color: var(--rv-ink); overflow-wrap: anywhere; text-wrap: balance; }
+.ss-ring { position: relative; flex: none; width: min(76vw, 44vh, 340px); aspect-ratio: 1; }
+.ss-ring svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); fill: none; stroke: rgba(255,255,255,.09); stroke-width: 8; }
+#session-ring-arc { stroke: var(--show); stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+.low #session-ring-arc { stroke: #fabb41; }
+.ss-mid { position: absolute; inset: 0; display: grid; place-content: center; gap: 6px; }
+#session-overlay-time { font: 500 clamp(44px, 14vw, 64px)/1 var(--rv-serif); font-variant-numeric: tabular-nums; color: var(--rv-ink); }
+#session-overlay-budget { max-width: 190px; font: 400 14px/1.4 var(--rv-sans); color: var(--rv-ink-2); }
+.ss-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 28px; }
+:is(#session-overlay, #series-complete-overlay) button { min-height: 52px; padding: 0 22px; border: 0; border-radius: 99px; background: rgba(255,255,255,.08); color: var(--rv-ink); font: 600 16px var(--rv-sans); cursor: pointer; }
+#session-overlay #session-overlay-pause-btn, #series-complete-overlay button { min-width: 128px; background: var(--show); color: #04141b; }
+#session-overlay #session-overlay-hide-btn { background: none; color: var(--rv-ink-2); }
+:is(#session-overlay, #series-complete-overlay) button:focus-visible { outline: 2px solid var(--rv-ink); outline-offset: 3px; }
+html body .completion-banner { inset: calc(64px + env(safe-area-inset-top, 0px)) 0 auto !important; z-index: 14000; width: fit-content; max-width: min(calc(100vw - 32px), 720px); height: auto; margin-inline: auto; padding: 16px 28px !important; box-sizing: border-box; border: 0 !important; border-radius: 24px !important; background: #1b2229 !important; box-shadow: 0 12px 40px rgba(0,0,0,.5) !important; color: var(--rv-ink) !important; font: 500 24px/1.25 var(--rv-serif) !important; letter-spacing: normal !important; text-align: center; text-shadow: none !important; text-transform: none !important; white-space: normal; overflow-wrap: anywhere; }
+html body .completion-banner:not(.visible) { transform: translateY(-160px); }
+#series-complete-overlay { z-index: 20000; gap: 10px; text-align: center; }
+#series-complete-overlay button { margin-top: 24px; }
+
+@media (min-width: 600px) {
+  :is(#session-overlay, #series-complete-overlay) h1 { font-size: 56px; }
+  .ss-page { gap: 44px; }
+  .ss-ring { width: min(56vw, 46vh, 460px); }
+  #session-overlay-time { font-size: 84px; }
+  #session-overlay-budget { justify-self: center; font-size: 16px; }
+}
+@media (min-width: 1000px), (min-width: 640px) and (max-height: 520px) {
+  .ss-page { flex-direction: row; justify-content: space-between; gap: clamp(32px, 6vw, 96px); text-align: left; }
+  .ss-ring { width: min(40vw, 68vh, 480px); }
+  .ss-acts { justify-content: flex-start; }
+}
+@media (min-width: 1000px) { #session-overlay h1 { font-size: clamp(52px, 5.2vw, 76px); } }
+@media (max-height: 520px) { #session-overlay-time { font-size: 44px; } #session-overlay h1 { font-size: 34px; } }
+@media (prefers-reduced-motion: reduce) { #session-overlay.active { animation: none; } #session-ring-arc { transition: none; } }
+
+/* Show page. The title leads, the timer is the one bright button, the rest is quiet. */
+
+#app-main .detail-back-row { width: 100%; max-width: 1320px; margin: 0 auto 12px; }
+#app-main .detail-back-row .btn-ghost { min-height: 44px; margin-left: -14px; padding: 0 14px !important; border: 0 !important; background: none !important; color: var(--rv-ink-2) !important; font: 500 14px var(--rv-sans) !important; }
+#app-main .detail-hero, #app-main .social-layout { max-width: 1320px; margin-inline: auto; }
+#app-main .detail-hero-left > .badge { padding: 0 !important; border: 0 !important; background: none !important; color: var(--rv-ink-2) !important; font: 400 16px var(--rv-sans) !important; }
+#app-main .detail-hero-left > .badge { display: block; width: fit-content; }
+#app-main .detail-hero-left > .badge::first-letter { text-transform: uppercase; }
+#app-main .detail-hero-left > .badge::before { display: none !important; }
+#app-main :is(.detail-title, .social-title) { margin: 12px 0 14px; font: 500 clamp(36px, 5vw, 68px)/1.06 var(--rv-serif) !important; letter-spacing: -.02em !important; color: var(--rv-ink) !important; overflow-wrap: anywhere; text-wrap: balance; }
+#app-main .detail-ratings-row { gap: 8px 20px; margin-bottom: 12px; }
+#app-main .detail-rating-chip { display: flex; flex-direction: row; align-items: baseline; gap: 6px; min-height: 28px; }
+#app-main .detail-rating-chip .chip-label { font: 400 14px var(--rv-sans) !important; color: var(--rv-ink-2) !important; opacity: 1 !important; }
+#app-main .detail-rating-chip .chip-val { font: 600 16px var(--rv-sans) !important; color: var(--rv-ink) !important; }
+#app-main .detail-mood-pill { padding: 5px 12px; border: 0; background: rgba(255,255,255,.06); font: 500 13px var(--rv-sans); }
+#app-main .detail-tags-edit-btn { min-width: 44px; min-height: 44px; font-size: 15px; }
+#app-main .detail-mood-row:has(.none) { margin-block: -8px 0; }
+#app-main .detail-tags-edit-btn.none { width: auto; height: auto; padding: 0; white-space: nowrap; font: 500 15px var(--rv-sans); color: #35c6ef; opacity: 1; }
+#app-main .detail-pace { margin: 0 0 12px; font: 400 15px/1.4 var(--rv-sans); color: var(--rv-ink-2); }
+#app-main .arc-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 8px; margin-bottom: 20px; }
+#app-main .arc-nav > .btn-ghost { flex: none; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; font-size: 17px; }
+#app-main #detail-content-area .btn-ghost { border: 0; background: rgba(255,255,255,.08); color: var(--rv-ink); }
+@media (max-width: 699px) { #app-main .arc-nav > div { margin-left: 0 !important; padding-left: 0 !important; } }
+#app-main .arc-nav-select { flex: 1 1 200px; min-width: 0; max-width: 520px; height: 44px; text-overflow: ellipsis; }
+#app-main .detail-progress-label { margin: 14px 0 8px; font: 500 15px var(--rv-sans) !important; color: var(--rv-ink-2); }
+#app-main :is(.detail-progress-bar-wrap .progress-bar, .social-progress-bar) { height: 10px; border: 0; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; }
+#app-main #detail-prog-fill { height: 100%; border-radius: 99px; background: var(--accent-cool) !important; box-shadow: none !important; }
+#app-main #detail-prog-fill::after { display: none; }
+#app-main :is(.detail-day-label, .detail-notes-label, .detail-timer-label, .social-timer-label) { margin-bottom: 8px; font: 500 18px/1.3 var(--rv-serif) !important; color: var(--rv-ink) !important; }
+
+/* Cards on the side */
+
+#app-main :is(.detail-timer-card, .detail-notes-card, .social-timer-card, .social-schedule-card) { padding: 20px 22px; border: 0 !important; border-radius: 24px; background: rgba(255,255,255,.045) !important; box-shadow: none !important; }
+#app-main :is(.detail-timer-card, .detail-notes-card, .social-timer-card, .social-schedule-card)::before { display: none !important; }
+#app-main .detail-timer-card { align-items: stretch; text-align: left; }
+#app-main #detail-total-time, #app-main #social-total-time { margin-bottom: 14px !important; font: 400 14px var(--rv-sans) !important; color: var(--rv-ink-2) !important; }
+#app-main :is(#detail-timer-display, #social-timer-display) { font: 500 40px/1.1 var(--rv-serif) !important; font-variant-numeric: tabular-nums; color: var(--rv-ink) !important; margin-bottom: 12px; }
+#app-main :is(#detail-timer-btn, #social-timer-btn) { width: 100%; min-height: 52px; justify-content: center; text-align: center; border: 0 !important; border-radius: 99px !important; background: #35c6ef !important; color: #04141b !important; font: 650 16px var(--rv-sans) !important; }
+#app-main .detail-notes-textarea { border: 0 !important; border-radius: 14px; background: rgba(255,255,255,.05) !important; font: 400 15px/1.5 var(--rv-sans) !important; color: var(--rv-ink); }
+
+#app-main .social-hero, #app-main .social-hero > :first-child { padding: 0; border: 0 !important; background: none !important; box-shadow: none !important; }
+#app-main .social-hero::before { display: none !important; }
+#app-main .social-schedule-card { width: 100%; max-width: none; margin-inline: 0; box-sizing: border-box; }
+#app-main .social-detail-wrap { width: 100%; max-width: 1320px; margin-inline: auto; padding-inline: 0; }
+#app-main .social-section-header { border: 0 !important; font: 500 18px/1.3 var(--rv-serif) !important; color: var(--rv-ink) !important; }
+#app-main .social-sched-empty { padding: 0; border: 0; background: none; font: 400 15px var(--rv-sans) !important; color: var(--rv-ink-3); text-align: left; }
+#app-main .social-schedule-scroll, #app-main #social-sched-entries { justify-content: flex-start !important; align-items: flex-start !important; min-height: 0; }
+#app-main #social-sched-btns button { min-height: 44px; padding: 0 !important; border: 0 !important; background: none !important; color: #35c6ef !important; font: 600 14px var(--rv-sans) !important; text-align: left; }
+#app-main .detail-select-row .btn-ghost, #app-main .social-section-header .btn-ghost { min-height: 44px !important; padding: 0 18px !important; border: 0 !important; background: rgba(255,255,255,.06) !important; color: var(--rv-ink) !important; font: 600 14px var(--rv-sans) !important; }
+#app-main .detail-rating-chip { opacity: 1 !important; }
+
+/* Small jobs are plain text buttons */
+
+#app-main :is(.detail-hero, .social-layout) button[style*="dashed"], #app-main :is(.detail-hero, .social-layout) a[style*="dashed"], #app-main #detail-sched-btns button { min-height: 44px; border: 0 !important; background: none !important; color: #35c6ef !important; font: 600 14px var(--rv-sans) !important; text-align: left; justify-content: flex-start; padding-inline: 0 !important; }
+#app-main .detail-hero-right > :not(.detail-timer-card, .detail-notes-card) .btn-ghost, #app-main :is(.detail-graveyard-wrap, .social-sidebar-actions) :is(.btn-ghost, .btn-danger) { width: 100%; min-height: 48px; margin: 0 !important; padding: 0 4px !important; justify-content: flex-start; text-align: left; border: 0 !important; border-bottom: 1px solid var(--rv-line) !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: var(--rv-ink) !important; font: 500 15px var(--rv-sans) !important; }
+#app-main .detail-graveyard-wrap > div:last-child .btn-danger, #app-main .social-sidebar-actions .btn-danger:last-child { color: #ff8f86 !important; border-bottom: 0 !important; }
+
+/* Episodes are cinema seats. A watched one is lit. */
+
+#app-main .detail-filmstrip { margin: 8px 0; padding: 8px 0; }
+#app-main .detail-filmstrip::before, #app-main .detail-filmstrip::after { display: none; }
+#app-main .detail-ep-grid { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 10px; }
+#app-main .ep-tile { height: 68px; border: 0 !important; border-radius: 20px 20px 8px 8px; background: rgba(255,255,255,.07) !important; box-shadow: inset 0 -7px 0 rgba(0,0,0,.24) !important; }
+#app-main .ep-tile .ep-num { font: 600 17px var(--rv-sans) !important; color: var(--rv-ink-2) !important; }
+#app-main .ep-tile.watched { background: color-mix(in srgb, var(--accent-cool) 78%, #0c0f13) !important; }
+#app-main .ep-tile.watched .ep-num { color: #04141b !important; }
+#app-main .ep-tile.queued { outline: 2px solid var(--accent-cool); outline-offset: -2px; }
+#app-main .ep-tile.tile-selected { outline: 3px solid var(--rv-ink); outline-offset: -3px; }
+#app-main .ep-tile:hover { transform: translateY(-2px); }
+#app-main .detail-season-tabs .btn-ghost { min-height: 44px; border: 0 !important; background: none !important; color: var(--rv-ink-2) !important; }
+#app-main .detail-season-tab { min-height: 44px; font: 500 15px var(--rv-sans) !important; }
+#app-main .detail-season-panel :is(.btn-ghost, .btn-danger) { min-height: 44px; justify-content: center; border: 0 !important; background: rgba(255,255,255,.06) !important; color: var(--rv-ink) !important; font: 600 14px var(--rv-sans) !important; }
+#app-main .detail-season-stats .stat-card { padding: 16px; border-bottom: 0 !important; background: rgba(255,255,255,.045) !important; }
+#app-main .detail-season-stats .stat-card:has([class^="season-"]) span { font-family: var(--rv-sans) !important; color: var(--rv-ink-2) !important; opacity: 1 !important; }
+#app-main .detail-notes-card { padding: 20px 22px !important; }
+#app-main .detail-season-panel button[style*="dashed"], #app-main .detail-season-panel a[style*="dashed"] { background: none !important; color: #35c6ef !important; }
+#app-main .detail-season-stats .stat-card-number { font: 500 28px/1.2 var(--rv-serif) !important; color: var(--rv-ink) !important; text-shadow: none !important; }
+#app-main .detail-season-stats .stat-card-label { font: 400 14px var(--rv-sans) !important; color: var(--rv-ink-3) !important; }
+#app-main :is(.social-stat-val) { font: 500 26px/1.2 var(--rv-serif) !important; color: var(--rv-ink) !important; }
+#app-main :is(.social-stat-lbl) { font: 400 13px var(--rv-sans) !important; color: var(--rv-ink-3) !important; }
+
+/* One column: the timer follows the title, then the episodes, then the rest. */
+
+@media (max-width: 999px) {
+  #app-main .detail-hero { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+  #app-main .detail-hero-left, #app-main .detail-hero-right { display: contents; }
+  #app-main .detail-timer-card { order: 1; margin: 6px 0 24px; }
+  #app-main .detail-hero-left > :is(.detail-day-label, #detail-sched-entries, #detail-sched-btns, .detail-select-row, #detail-content-area) { order: 2; }
+  #app-main .detail-hero-right > :not(.detail-timer-card) { order: 3; margin-top: 16px; }
+  #app-main .detail-season-stats { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
 </style>
 
 

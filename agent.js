@@ -9,6 +9,9 @@
   const prefs = () => { try { return JSON.parse(localStorage.getItem(PREFS) || '{}') || {}; } catch { return {}; } };
   const setPrefs = (p) => { localStorage.setItem(PREFS, JSON.stringify({ ...prefs(), ...p })); for (const f of watchers) f(); };
   const watchers = new Set();
+
+  // Every Undo offered on this page, newest last, and the words that press the last one.
+  const saves = [], TAKE_BACK = /^(?:(?:no|nah|nope|wait|oops|ok|okay|please|pls|plz|bro|can you|could you|just)[ ,]+)*(?:undo|revert|take (?:it|that|this) back|put (?:it|that|this) back)(?: (?:it|that|this|them|these|all|all of it|everything|the last one|the last thing|what you did|what you just did|your last change))?(?: (?:please|pls|plz|now|man|bro|yaar|again))*[ .!]*$/i;
   const el = (tag, cls, txt) => { const x = document.createElement(tag); if (cls) x.className = cls; if (txt !== undefined) x.textContent = txt; return x; };
   const button = (label, run, cls = '') => { const b = el('button', cls, label); b.type = 'button'; b.onclick = run; return b; };
 
@@ -99,7 +102,7 @@ textarea{flex:1;min-width:0;resize:none;height:44px;min-height:44px;max-height:1
 .set input,.set select,.rows input,.rows select{font-size:16px;color:var(--ink);width:100%;min-width:0;min-height:40px;padding:6px 9px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
 .set .wide{grid-column:1/-1}.rows{display:grid;gap:8px;grid-column:1/-1}.line{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr)) 36px;gap:6px;align-items:end;border-top:1px dashed var(--line);padding-top:8px}.line .icon{width:36px;min-height:40px}
 .shots{display:flex;gap:8px;padding:0 12px 8px}.shots:empty{display:none}.shots button{padding:0;width:56px;min-height:56px;overflow:hidden;position:relative}.shots img{width:100%;height:56px;object-fit:cover;display:block}
-.bar{border-radius:24px;display:grid;gap:10px}.bar .log:empty,.bar:not(:focus-within) .tips.only,.bar:has(.log:not(:empty)) :is(.tips.only,.eg){display:none}.bar .log{max-height:min(46dvh,380px)}.bar .shots{padding:0}.bar .tips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.bar .tips button{white-space:nowrap;flex:none;min-height:40px}.bar form{background:var(--card)}.bar form:focus-within{background:var(--card);border-color:var(--go)}
+.bar{border-radius:24px;display:grid;gap:10px}.bar .log:empty,.bar:not(:focus-within) .tips.only,.bar:has(.log:not(:empty)) :is(.tips.only,.eg){display:none}.bar .log{max-height:min(46dvh,380px)}.earlier{align-self:center;min-height:40px;border:0;background:none;color:var(--soft);font-size:14px}@media (pointer:coarse){.bar .log{max-height:none;overflow:visible}.bar .log:not(.all) .old{display:none}}@media (pointer:fine){.earlier{display:none}}.bar .shots{padding:0}.bar .tips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.bar .tips button{white-space:nowrap;flex:none;min-height:40px}.bar form{background:var(--card)}.bar form:focus-within{background:var(--card);border-color:var(--go)}
 /* A conversation stays a narrow column on a wide page. */
 .bar:has(.log:not(:empty))>*{width:100%;max-width:500px;justify-self:center}
 /* Send stays quiet until there is something to send. */
@@ -247,21 +250,30 @@ textarea{flex:1;min-width:0;resize:none;height:44px;min-height:44px;max-height:1
     let talk = [], draft = null, photos = [], busy = false;
     input.placeholder = placeholder;
     const down = () => { log.scrollTop = log.scrollHeight; };
-    const say = (who, text, node) => { const x = el('div', who, text || ''); if (node) x.append(node); log.querySelectorAll('.tips,.hello').forEach((n) => n.remove()); log.append(x); down(); return x; };
+    // On a touch screen the chat in a page has no scroll of its own, so a finger on it moves the page. Older messages fold away.
+    const fold = (who) => {
+      if (who !== 'me' || !root.querySelector('.bar')) return;
+      const old = [...log.children].slice(0, -1).filter((n) => !n.classList.contains('earlier')); old.forEach((n) => n.classList.add('old')); log.classList.remove('all');
+      let b = log.querySelector('.earlier');
+      if (!old.length) return b?.remove();
+      if (!b) { b = button('', () => { const all = log.classList.toggle('all'); b.textContent = all ? 'Hide earlier' : 'Show earlier'; b.setAttribute('aria-expanded', all); }); b.classList.add('earlier'); log.prepend(b); }
+      b.textContent = 'Show earlier'; b.setAttribute('aria-expanded', 'false');
+    };
+    const say = (who, text, node) => { const x = el('div', who, text || ''); if (node) x.append(node); log.querySelectorAll('.tips,.hello').forEach((n) => n.remove()); log.append(x); fold(who); down(); return x; };
     const drawShots = () => shots.replaceChildren(...photos.map((p, i) => { const b = button('', () => { photos.splice(i, 1); drawShots(); }), im = el('img'); b.setAttribute('aria-label', 'Remove photo ' + (i + 1)); im.alt = ''; im.src = 'data:' + p.type + ';base64,' + p.data; b.append(im); return b; }));
     const addPhotos = async (files) => { for (const f of [...files].slice(0, 3 - photos.length)) try { photos.push(await shrink(f)); } catch (e) { say('ai', '').append(el('div', 'bad', e.message)); } drawShots(); input.focus(); };
     const drop = () => { draft?.node.remove(); draft = null; };
 
-    let back = null;
     const undoRow = (take) => {
       const row = el('div', 'row'), at = Date.now(), b = button('Undo', async () => {
         b.disabled = true;
         // Sync notes a save a moment later, and an undo before that would be lost.
         await new Promise((r) => setTimeout(r, Math.max(0, 600 - (Date.now() - at))));
-        const kept = await take(); window.dispatchEvent(new Event('ravel-agent-saved'));
-        b.replaceWith(el('span', 'note', kept ? 'Undone, except what changed since then' : 'Undone')); talk.push({ role: 'ai', text: 'The person undid that.', calls: [] });
+        const { did, left } = await take(); window.dispatchEvent(new Event('ravel-agent-saved'));
+        const said = !did ? 'Not undone, because it was changed again since' : left ? 'Undone, except what you changed since' : 'Undone';
+        b.replaceWith(el('span', 'note', said)); talk.push({ role: 'ai', text: did ? 'The person undid that.' : 'The person tried to undo that, but it had changed since.', calls: [] });
       });
-      row.append(b); back = b;
+      row.append(b); saves.push(b);
       return row;
     };
     const show = (calls, reply, then) => {
@@ -295,14 +307,19 @@ textarea{flex:1;min-width:0;resize:none;height:44px;min-height:44px;max-height:1
       text = String(text || '').trim() || (images.length ? 'Read this photo and prepare what it holds.' : '');
       if (busy || !text) return;
       // The last save can be taken back in words, without asking the AI.
-      if (!images.length && /^(please )?undo( (that|it|this|the last one))?[.!]?$/i.test(text) && back?.isConnected && !back.disabled) { input.value = ''; say('me', text); return void back.click(); }
+      if (!images.length && TAKE_BACK.test(text)) {
+        const back = saves.filter((b) => b.isConnected && !b.disabled).at(-1);
+        input.value = ''; say('me', text);
+        if (back) { if (!log.contains(back)) say('ai', 'Taking back your last save.'); back.click(); } else say('ai', 'There is nothing to undo. I can take back what I saved here since this page opened.');
+        return;
+      }
       busy = true; input.value = ''; input.style.height = ''; photos = []; drawShots();
       const go = root.querySelector('.go'); go.disabled = true; say('me', text + (images.length ? '\n' + images.length + (images.length > 1 ? ' photos' : ' photo') : ''));
       const wait = say('ai wait', ''); wait.innerHTML = thread(true); wait.append(el('span', '', images.length ? 'Reading the photo…' : 'On it…'));
       const slow = setTimeout(() => { wait.lastChild.textContent = 'The free AI is slow right now. Still trying…'; }, 8000);
       let calls = [], reply = '', problem = '', then = null;
       try {
-        const fast = !local && !images.length && C.readFast(app || PAGE, text, draft?.calls);
+        const fast = !local && !images.length && (C.readFast(app || PAGE, text, draft?.calls) || !draft && C.openFast?.(PAGE, text));
         if (fast) ({ reply = '', calls = [] } = fast);
         else if (local) ({ reply = '', calls = [] } = await local(text) || {});
         else {
@@ -328,13 +345,13 @@ textarea{flex:1;min-width:0;resize:none;height:44px;min-height:44px;max-height:1
             messages.push({ role: 'ai', text: out.text || '', calls: out.calls, raw: out.raw }, { role: 'tools', results: calls.map((c, i) => ({ id: c.id, name: c.name, ok: tried[i].ok, line: tried[i].line })) });
           }
           calls = calls.filter((c) => !C.tools[c.name]?.answer);
-          // Opening a page changes nothing, so it needs no confirmation.
-          // Next to other changes it waits on their card, or the page would leave before the yes.
-          const goes = calls.filter((x) => C.tools[x.name]?.go && C.run(x.name, x.args, true).ok).slice(-1);
-          calls = calls.filter((c) => !C.tools[c.name]?.go);
-          if (calls.length) then = goes[0] || draft?.then;
-          else for (const c of goes) { const r = C.run(c.name, c.args); reply ||= r.line; }
         }
+        // Opening a page changes nothing, so it needs no confirmation.
+        // Next to other changes it waits on their card, or the page would leave before the yes.
+        const goes = calls.filter((x) => C.tools[x.name]?.go && C.run(x.name, x.args, true).ok).slice(-1);
+        calls = calls.filter((c) => !C.tools[c.name]?.go);
+        if (calls.length) then = goes[0] || draft?.then;
+        else for (const c of goes) { const r = C.run(c.name, c.args); reply ||= r.line; }
       } catch (e) { problem = e.message; }
       clearTimeout(slow); wait.remove(); busy = false; go.disabled = false;
       if (problem) { say('ai', '').append(el('div', 'bad', problem)); input.value = input.value || text; }
@@ -454,11 +471,14 @@ textarea{flex:1;min-width:0;resize:none;height:44px;min-height:44px;max-height:1
     new MutationObserver(settle).observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode', 'data-theme', 'data-accent', 'class'] });
 
     // After a card opened this page, its Undo is offered here.
-    const kept = C.keptUndo();
-    if (kept) {
+    const offer = () => {
+      const kept = C.keptUndo();
+      if (!kept) return;
       const x = el('div', 'kept', kept.count > 1 ? '✓ Saved all ' + kept.count : '✓ Saved'), off = button('✕', () => x.remove(), 'icon');
       off.setAttribute('aria-label', 'Close'); x.setAttribute('role', 'status'); x.append(box.undoRow(kept.undo), off); root.append(x); setTimeout(() => x.remove(), 20000);
-    }
+    };
+    offer();
+    addEventListener('ravel-agent-went', () => { if (open) show(false); offer(); });
     root.querySelector('.open').onclick = () => show(true);
     root.querySelector('.close').onclick = () => show(false);
     root.addEventListener('keydown', (e) => { if (e.key === 'Escape') show(false); });
@@ -478,7 +498,7 @@ textarea{flex:1;min-width:0;resize:none;height:44px;min-height:44px;max-height:1
   const tryMount = async () => {
     if (root || asking) return;
     asking = true;
-    try { if (await allowed() && !root) { await C.load(); mount(); on(); } } finally { asking = false; }
+    try { if (await allowed() && !root) { await C.load(); mount(); on(); } else if (!root) dispatchEvent(new Event('ravel-agent-none')); } finally { asking = false; }
   };
   addEventListener('trackers-sync', tryMount);
   if (document.readyState !== 'loading') tryMount(); else addEventListener('DOMContentLoaded', tryMount);
