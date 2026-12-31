@@ -52,6 +52,18 @@
     a:focus-visible,button:focus-visible{outline:2px solid var(--fg);outline-offset:-2px}
     svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
     .mark i{width:26px;height:26px;border-radius:9px;background:#0c0f13 center/contain no-repeat;flex:none}
+    /* The running timer, in the colour of the app it belongs to. */
+
+    .start{display:flex;align-items:center;gap:6px;flex:none}
+    @media (min-width:768px){.start{width:44px}}
+    .mark+.clock{flex:none;gap:5px;min-width:0;height:30px;padding:0 11px;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent);font:600 14px/1 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;position:relative}
+    .clock::after{content:'';position:absolute;inset:-7px -2px}
+    .clock:hover{color:var(--c);background:color-mix(in srgb,var(--c) 26%,transparent)}
+    .clock svg{width:12px;height:12px;stroke-width:3}
+    .clock:not(.paused) svg{display:none}
+    .clock.paused{background:none;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 40%,transparent)}
+    .rt.light .clock{color:color-mix(in srgb,var(--c) 45%,#000)}
+    .say{position:absolute;left:50%;top:100%;transform:translate(-50%,10px);padding:12px 18px;border-radius:16px;background:#20252e;color:#eef1f5;box-shadow:0 12px 34px rgba(0,0,0,.45);font:500 14px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;white-space:nowrap}
     nav{display:flex;align-items:center}
     nav svg{display:none}
     nav a{position:relative;padding:0 8px}
@@ -125,10 +137,13 @@
     /* On a phone the mark is the Home tab. */
 
     @media (max-width:599px){[data-tab=hub]{display:none}nav{flex:1;justify-content:space-evenly}}
+    @media (max-width:599px){.timed{gap:0}.timed .mark{min-width:36px;width:36px}.timed .start{gap:0}.timed .mark+.clock{padding:0 6px;font-size:13px}.timed nav a{padding:0 3px}.timed .end button{min-width:0;width:40px}.timed .clock.paused svg{display:none}}
+    @media (max-width:379px){.timed .mark{min-width:30px;width:30px}.timed .mark+.clock{padding:0 4px;font-size:12px}.timed nav a{min-width:40px;font-size:13px;padding:0}.timed .end button{width:34px}}
     @media (max-width:379px){.rt{gap:0;padding-left:2px;padding-right:2px}nav a{padding:0 5px}}
     @media (max-width:349px){nav a{padding:0 3px;font-size:13px}.end button{width:38px;min-width:0}}
     @media (min-width:600px){.rt{padding-left:max(28px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
       nav{gap:10px}nav a{padding:0 14px}}
+    @media (min-width:600px) and (max-width:679px){.timed nav{gap:2px}}
     @media (min-width:1100px){.rt{padding-left:max(56px,calc((100vw - 1320px) / 2 + 56px));padding-right:max(48px,calc((100vw - 1320px) / 2 + 48px))}}
     @media (prefers-reduced-motion:no-preference){a,button{transition:background-color .15s,color .15s}}
   `;
@@ -154,6 +169,33 @@
       const to = t.files[Math.max(0, open)];
       return `<a data-tab="${t.id}" href="${to}" style="--c:${t.color}" aria-label="${t.label}"${on ? ' aria-current="page"' : ''}>${icon(t.id === 'hub' ? HOME : glyphs[t.glyph || t.id] || '<circle cx="12" cy="12" r="7"/>')}<span class="name">${t.label}</span></a>`;
     }).join('');
+  }
+
+  /* The running timer of any app. Its own app gives the exact clock, the others count along. */
+
+  function drawClock() {
+    const chip = root.querySelector('.clock'), x = window.hubTimers && window.hubTimers()[0], tab = x && TABS.find((t) => t.id === (x.id === 'proc' ? 'proc' : 'study'));
+    bar.classList.toggle('timed', !!x);
+    chip.hidden = !x;
+    if (!x) return;
+    const s = x.sec, two = (n) => String(n).padStart(2, '0'), time = x.state === 'ended' ? 'Done' : (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + two(Math.floor(s / 60) % 60) + ':' + two(s % 60);
+    const look = x.id + x.state;
+    if (chip.dataset.look !== look) {
+      chip.dataset.look = look;
+      chip.className = 'clock ' + x.state;
+      chip.style.setProperty('--c', tab.color);
+      chip.innerHTML = icon('<path d="M8 5v14M16 5v14"/>') + '<span></span>';
+      chip.setAttribute('href', tab.files[0]);
+    }
+    chip.querySelector('span').textContent = time;
+    chip.setAttribute('aria-label', tab.label + ' timer, ' + (x.state === 'ended' ? 'done' : (x.state === 'paused' ? 'paused at ' : '') + time));
+  }
+  let quietAt = 0;
+  function say(text) {
+    let el = root.querySelector('.say');
+    if (!el) { el = document.createElement('div'); el.className = 'say'; el.setAttribute('role', 'status'); bar.append(el); }
+    el.textContent = text;
+    clearTimeout(quietAt); quietAt = setTimeout(() => el.remove(), 4000);
   }
 
   /* hub-nav.js holds the mark as a page style, so the bar reads it from a probe. */
@@ -227,6 +269,29 @@
   const flip = (id, draw, name, on) => `<button type="button" class="row" data-do="${id}" aria-pressed="${on}">${draw ? `<i>${icon(DRAW[draw])}</i>` : ''}<b>${name}</b><u></u></button>`;
   const quiet = (id, name) => `<button type="button" class="quiet" data-do="${id}">${name}</button>`;
 
+  // The version of the page that is really running, read from its own script addresses.
+  const build = () => [...document.scripts].map((s) => (s.src.match(/[?&]v=(20\d{6}[a-z])$/) || [])[1]).filter(Boolean).sort().pop() || '';
+  const spoken = (v) => 'Version ' + +v.slice(6, 8) + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][v.slice(4, 6) - 1] + ' ' + v.slice(0, 4) + ' · ' + (v.charCodeAt(8) - 96);
+
+  // Asks the site for its newest version, and loads it when this page is behind.
+  let wantsNew = false;
+  navigator.serviceWorker?.addEventListener('message', (e) => { if (wantsNew && e.data?.type === 'sw-updated') location.reload(); });
+  async function checkVersion() {
+    const b = menu.querySelector('[data-do=version]'), say = (t) => { if (b.isConnected) b.textContent = t; };
+    b.setAttribute('aria-live', 'polite'); say('Checking…');
+    try {
+      const res = await fetch('sw.js', { cache: 'no-store', signal: AbortSignal.timeout(12000) }), v = res.ok && (await res.text()).match(/VERSION = 'hub-(\d{4})-(\d\d)-(\d\d)([a-z])'/);
+      if (!v) throw 0;
+      if (v.slice(1).join('') <= build()) return say(spoken(build()) + ', the newest');
+      say('New version found, getting it…');
+      const reg = await navigator.serviceWorker?.getRegistration();
+      wantsNew = true; await reg?.update();
+      const w = reg?.installing || reg?.waiting;
+      if (!w) return location.reload();
+      w.addEventListener('statechange', () => { if (w.state === 'redundant') { wantsNew = false; say('Could not get all of it. Try again later'); } });
+    } catch { wantsNew = false; say(spoken(build()) + '. Could not check now'); }
+  }
+
   const VIEW = {
     main() {
       const n = kit().shown ? kit().shown() : 0;
@@ -240,7 +305,7 @@
       return `<header><h2 id="rt-title" tabindex="-1">Menu</h2><button type="button" class="round" data-do="shut" aria-label="Close">${icon(DRAW.close)}</button></header>
         <div class="group">${row('notify', 'bell', 'Notifications')}${kit().choose ? row('choose', 'apps', 'Your apps', n + ' shown') : ''}${row('sync', 'sync', 'Account and sync', syncWord())}</div>
         ${mine ? `<div class="group">${mine}</div>` : ''}
-        <footer>${demos() ? quiet('demo', 'How ' + APP[1] + ' works') : ''}${partDemo() ? quiet('partdemo', 'How ' + partDemo()[1] + ' works') : ''}${here === 'hub' && window.hubDemos && window.hubDemos.trial ? quiet('sample', 'Try sample data') : ''}${kit().canInstall && kit().canInstall() ? quiet('install', 'Install the app') : ''}${quiet('privacy', 'Privacy')}</footer>`;
+        <footer>${demos() ? quiet('demo', 'How ' + APP[1] + ' works') : ''}${partDemo() ? quiet('partdemo', 'How ' + partDemo()[1] + ' works') : ''}${here === 'hub' && window.hubDemos && window.hubDemos.trial ? quiet('sample', 'Try sample data') : ''}${kit().canInstall && kit().canInstall() ? quiet('install', 'Install the app') : ''}${quiet('privacy', 'Privacy')}${build() ? quiet('version', spoken(build())) : ''}</footer>`;
     },
 
     /* An iPad and a laptop have room for the switches beside the settings, so nothing is a second screen. */
@@ -259,7 +324,7 @@
       return `<header><h2 id="rt-title" tabindex="-1">Menu</h2><button type="button" class="round" data-do="shut" aria-label="Close">${icon(DRAW.close)}</button></header>
         <div class="two${!home && partList().length > 8 ? ' long' : ''}"><section><h3>Settings</h3><div class="group">${left}${mine}</div></section>
         ${right ? `<section><h3>${home ? 'Your apps' : 'What ' + APP[1] + ' shows'}</h3><div class="group">${right}</div></section>` : ''}</div>
-        <footer>${demos() ? quiet('demo', 'How ' + APP[1] + ' works') : ''}${partDemo() ? quiet('partdemo', 'How ' + partDemo()[1] + ' works') : ''}${home && window.hubDemos && window.hubDemos.trial ? quiet('sample', 'Try sample data') : ''}${kit().canInstall && kit().canInstall() ? quiet('install', 'Install the app') : ''}${quiet('privacy', 'Privacy')}<span>Hidden things keep everything in them.</span></footer>`;
+        <footer>${demos() ? quiet('demo', 'How ' + APP[1] + ' works') : ''}${partDemo() ? quiet('partdemo', 'How ' + partDemo()[1] + ' works') : ''}${home && window.hubDemos && window.hubDemos.trial ? quiet('sample', 'Try sample data') : ''}${kit().canInstall && kit().canInstall() ? quiet('install', 'Install the app') : ''}${quiet('privacy', 'Privacy')}${build() ? quiet('version', spoken(build())) : ''}<span>Hidden things keep everything in them.</span></footer>`;
     },
 
     parts() {
@@ -310,6 +375,7 @@
 
   function picked(id, b) {
     if (id === 'shut') return closeMenu();
+    if (id === 'version') return checkVersion();
     if (id === 'parts') return show('parts');
     if (id === 'back') return show('main', view);
     if (id === 'links') { window.RavelLinks.off(!window.RavelLinks.off()); return show('main', id); }
@@ -334,6 +400,8 @@
       if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
       const href = a.getAttribute('href');
+      if (a.classList.contains('clock') && here === 'study' && href === file && window.jump) return void window.jump('timer');
+      if (a.classList.contains('clock') && here === 'proc' && href === file) return void document.getElementById('session-overlay')?.classList.add('active');
       if (href.toLowerCase() === file.toLowerCase()) return window.scrollTo({ top: 0, behavior: still.matches ? 'auto' : 'smooth' });
       return window.hubOpen ? window.hubOpen(href) : void (location.href = href);
     }
@@ -376,7 +444,7 @@
     host = document.createElement('rt-bar');
     host.style.cssText = 'all:initial!important;display:block!important;position:sticky!important;top:0!important;z-index:9000!important;width:100%!important;flex:none!important;align-self:stretch!important;grid-column:1/-1!important';
     root = host.attachShadow({ mode: 'open' });
-    root.innerHTML = `<style>${CSS}</style><div class="rt"><a class="mark" href="index.html" aria-label="Ravel home"${here === 'hub' ? ' aria-current="page" style="--c:#e2e8f0"' : ''}><i></i><span class="name">Home</span></a><nav aria-label="Apps"></nav>
+    root.innerHTML = `<style>${CSS}</style><div class="rt"><div class="start"><a class="mark" href="index.html" aria-label="Ravel home"${here === 'hub' ? ' aria-current="page" style="--c:#e2e8f0"' : ''}><i></i><span class="name">Home</span></a><a class="clock" hidden></a></div><nav aria-label="Apps"></nav>
       <div class="end"><button type="button" data-do="search" aria-label="Search">${icon(SEARCH)}</button><button type="button" data-do="menu" aria-label="Menu" aria-haspopup="dialog" aria-expanded="false">${icon(MENU)}<span class="name">Menu</span></button></div></div><dialog class="menu" aria-labelledby="rt-title"></dialog>`;
     bar = root.querySelector('.rt');
     menu = root.querySelector('.menu');
@@ -391,7 +459,9 @@
     new MutationObserver(theme).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     window.addEventListener('resize', clear);
     clear();
-    setInterval(() => { clear(); drawTabs(); if (!root.querySelector('.mark i').style.backgroundImage) drawMark(); }, 1000);
+    drawClock();
+    addEventListener('storage', (e) => { if (/^ravel_live_/.test(e.key || '')) drawClock(); });
+    setInterval(() => { clear(); drawTabs(); drawClock(); if (!root.querySelector('.mark i').style.backgroundImage) drawMark(); }, 1000);
 
     root.addEventListener('click', clicked);
     menu.addEventListener('click', (e) => { if (e.target === menu) closeMenu(); });
@@ -403,7 +473,7 @@
     return host;
   }
 
-  window.RavelTop = { mount, menu: openMenu };
+  window.RavelTop = { mount, menu: openMenu, say: (text) => root && say(text) };
 })();
 
 // A page change that is interrupted skips its fade.

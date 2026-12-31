@@ -487,14 +487,14 @@ if ('serviceWorker' in navigator) {
 })();
 
 </script>
-<script src="sync-config.js?v=20270101a"></script>
-<script src="sync-engine.js?v=20270101a"></script>
-<script src="class-day.js?v=20270101a"></script>
-<script src="agent-core.js?v=20270101a" defer></script>
-<script src="agent.js?v=20270101a" defer></script>
-<script src="push-client.js?v=20270101a"></script>
+<script src="sync-config.js?v=20270101b"></script>
+<script src="sync-engine.js?v=20270101b"></script>
+<script src="class-day.js?v=20270101b"></script>
+<script src="agent-core.js?v=20270101b" defer></script>
+<script src="agent.js?v=20270101b" defer></script>
+<script src="push-client.js?v=20270101b"></script>
 <script src="budget-core.js?v=20261231b"></script>
-<script src="day-parts.js?v=20270101a"></script>
+<script src="day-parts.js?v=20270101b"></script>
 
     
     <!-- Chart.js now lives in chart.umd.min.js and is loaded the first time the Logs charts come on screen (see loadChartLib) -->
@@ -20967,11 +20967,12 @@ html[data-mode=light] #main-content .rv-pick [aria-pressed=true]{background:rgba
  html body #mast,html body #mast .mast-inner{height:0!important;min-height:0!important;padding:0!important;margin:0!important}
 }
 @media all{
- html body #mast #liveFocus,html body #mast #f04Sound{position:fixed!important;left:12px!important;bottom:calc(84px + env(safe-area-inset-bottom))!important;z-index:1100!important;min-width:44px!important;min-height:44px!important}
- html body #mast #liveFocus:not([hidden])~#f04Sound{bottom:calc(136px + env(safe-area-inset-bottom))!important}
- @media (min-width:1100px){html body #mast #liveFocus,html body #mast #f04Sound{bottom:28px!important}html body #mast #liveFocus:not([hidden])~#f04Sound{bottom:80px!important}}
+ html body #mast #f04Sound{position:fixed!important;left:12px!important;bottom:calc(84px + env(safe-area-inset-bottom))!important;z-index:1100!important;min-width:44px!important;min-height:44px!important}
+ @media (min-width:1100px){html body #mast #f04Sound{bottom:28px!important}}
  html body #mast #f04Sound[hidden]{display:none!important}
- html body[data-active-sub=timer] #mast #liveFocus{display:none!important}
+ /* The top bar shows the running timer in every app. */
+
+ html body #mast #liveFocus{display:none!important}
 }
 }
 
@@ -21024,9 +21025,9 @@ body.v8-active:has(#pgMore:not([hidden])) #toastContainer#toastContainer{top:cal
 
 @layer reset{@media print{body[data-active-sub=schedule] #main-content#main-content [data-page] [data-feature],body[data-active-sub=schedule] #pgJumps,body rt-bar{display:none!important}}}
 
-/* The timer chip floats, so the page ends with room below its last button. */
+/* The sound button floats, so the page ends with room below its last button. */
 
-@layer reset{@media (max-width:1099px){html body:has(#liveFocus:not([hidden])) #main-content#main-content{padding-bottom:calc(200px + env(safe-area-inset-bottom,0px))!important}}}
+@layer reset{@media (max-width:1099px){html body:has(#f04Sound:not([hidden])) #main-content#main-content{padding-bottom:calc(200px + env(safe-area-inset-bottom,0px))!important}}}
 
 
 /* A screen with no opening sentence leads with its name, in the same type. */
@@ -34356,8 +34357,8 @@ function v8RenderProgress() { window.Study?.home?.refresh(); }
         // END v8.0
         // ============================================================
     </script>
-    <script src="hub-nav.js?v=20270101a"></script>
-<script src="ravel-bar.js?v=20261231a"></script><script>window.RavelTop&&RavelTop.mount()</script>
+    <script src="hub-nav.js?v=20270101b"></script>
+<script src="ravel-bar.js?v=20270101b"></script><script>window.RavelTop&&RavelTop.mount()</script>
 
 <!-- ══ MOBILE-FIX · phone layout corrections ══════════════════════════════
      Appended last on purpose. The "v8.FINAL" nav rules above use !important
@@ -41886,6 +41887,17 @@ const pause=()=>change('Session paused',(l,now)=>{
  const s=tail(l)
  s.end=now;push(l,'pause',now,s.p);l.state='paused'
 })
+// Another app's timer started at this moment, maybe while Study was closed. Time after it does not count.
+function pauseAt(at){
+ const l=live(),when=Math.min(Date.now(),+at||0)
+ if(!l||!mine(l)||l.state!=='running'||when<=tail(l).start)return false
+ advance(l,when)
+ if(l.state!=='running')return false
+ const s=tail(l)
+ s.end=when;push(l,'pause',when,s.p);l.state='paused'
+ save(l)
+ return true
+}
 const resume=()=>change('Session resumed',(l,now)=>{
  if(l.state!=='paused')return false
  const s=tail(l)
@@ -42247,7 +42259,13 @@ function convert(){
 
 // The page loads its tasks after this script runs. Nothing is converted or written before that.
 let booted=false,syncing=false
-function boot(){booted=true;convert();sync();render()}
+function boot(){
+ booted=true;convert()
+ // Breaks asked for a pause while Study was closed.
+ const asked=localStorage.getItem('ravel_pause_study')
+ if(asked){localStorage.removeItem('ravel_pause_study');pauseAt(+asked)}
+ sync();render()
+}
 function sync(){
  window.TrackersPush?.timerChanged?.()
  if(!booted||syncing)return
@@ -43111,7 +43129,7 @@ function pickMethod(id){
  if(!live())openMore('methods','[aria-pressed="true"]');else toMain(host)
  return ok
 }
-S.session={start,play,prepare,pause,resume,toggle,skip,finish,cancel:()=>cancel(),switchTo,running,methods,pickMethod,cycles,takeBreak,setLength,distract,undistract,mark,takeOver,current,
+S.session={start,play,prepare,pause,pauseAt,resume,toggle,skip,finish,cancel:()=>cancel(),switchTo,running,methods,pickMethod,cycles,takeBreak,setLength,distract,undistract,mark,takeOver,current,
  on:fn=>{watchers.add(fn);return()=>watchers.delete(fn)},
  strip:(el,o={})=>{if(o.origin)origin=o.origin;mounts.add(el);render();return()=>{mounts.delete(el);el.replaceChildren()}},
  openFocus:()=>{if(!focusMode)openFocus(true)}}

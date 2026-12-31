@@ -45,11 +45,12 @@ type Call = { id?: string; name: string; args: Record<string, unknown> };
 type Message = { role: 'user' | 'ai' | 'tools'; text?: string; images?: { type: string; data: string }[]; calls?: Call[]; raw?: unknown; results?: { id?: string; name: string; ok: boolean; line: string }[] };
 
 // The light model has the larger free allowance and handles most requests. The stronger one goes first for
-// photos, long jumbled messages, planning, and a draft the light one got wrong. Each is the other's backup.
+// photos, long jumbled messages, planning, sentences with a "not" or a range, and a draft the light one got wrong. Each is the other's backup.
 export function heavy(messages: Message[]) {
   const asked = (messages.filter((m) => m.role === 'user').at(-1)?.text || '').split('\n\nThe draft on the card now:')[0], last = messages.at(-1);
   return messages.some((m) => m.images?.length) || asked.length > 350 || asked.split('\n').length > 5
     || /\b(plan|organi[sz]e|re-?arrange|re-?plan|rebuild|spread|why|analy[sz]e|analysis|compare|improve|problem|issue|stuck|struggling|worried|behind|advice|kyu|kyun|kaise)\b/i.test(asked)
+    || /\b(did ?n[o'’]?t|did not|have ?n['’]?t|not done|missed|except|until|till)\b/i.test(asked)
     || /\b(no|nope|wrong|told you|i said|not what|instead|why (did|you))\b/i.test(asked) || (last?.role === 'tools' && !!last.results?.some((r) => !r.ok));
 }
 async function gemini(model: string, messages: Message[], state: unknown, tools: unknown[], stop: AbortSignal) {

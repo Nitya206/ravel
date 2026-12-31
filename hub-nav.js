@@ -1876,8 +1876,10 @@ return btn;
     setTimeout(() => saveIndex(), 1200);
   }
 
+  // A button inside a card does its own job, so only a press on the rest of the card is a press on its link.
+  const linkAt = (e) => { const x = e.target instanceof Element && e.target.closest('a[href], button'); return x && x.matches('a') ? x : null; };
   document.addEventListener('click', (e) => {
-    const a = e.target instanceof Element && e.target.closest('a[href]');
+    const a = linkAt(e);
     if (!a || a.target || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const href = a.getAttribute('href');
     if (!inShell && !sampled(href)) return;
@@ -1892,7 +1894,7 @@ return btn;
     let rest = 0;
     const warm = (e) => {
       clearTimeout(rest);
-      const a = e.target instanceof Element && e.target.closest('a[href]'), href = a && a.getAttribute('href');
+      const a = linkAt(e), href = a && a.getAttribute('href');
       if (!href || a.target || sampled(href) || !APPS.some((app) => app.file === fileOf(href) && app.id !== currentId)) return;
       rest = setTimeout(() => toShell({ hub: 'warm', href }), e.type === 'pointerdown' ? 0 : 120);
     };
@@ -1919,6 +1921,43 @@ return btn;
     if (!link) { link = document.createElement('link'); link.rel = 'icon'; document.head.append(link); }
     link.type = 'image/svg+xml'; link.href = icon;
   };
+  // ONE TIMER AT A TIME. Study and Breaks each leave their clock in ravel_live_<app>, so the top bar of every app can show it.
+  // A timer that starts asks the other one to pause, through ravel_pause_<app>. A closed Study does it when it opens, back to that moment.
+  const OTHER = { study: 'proc', proc: 'study' }[currentId];
+  let pauseMine = null, ran = false, lastSec = null, way = 0, left = null;
+  const alive = (id, x) => !!x && (id === 'study' ? !!localStorage.getItem('study_live_session_v1') : Date.now() - x.at < 20000);
+  const liveOf = (id) => { try { const x = JSON.parse(localStorage.getItem('ravel_live_' + id)); return alive(id, x) ? x : null; } catch (_) { return null; } };
+  const secNow = (x) => Math.max(0, x.sec + (x.state === 'running' ? x.way * Math.floor((Date.now() - x.at) / 1000) : 0));
+  const leave = (now) => {
+    if (!OTHER) return;
+    try {
+      if (!now) { if (left) localStorage.removeItem('ravel_live_' + currentId); left = null; lastSec = null; way = 0; return; }
+      const sec = String(now.clock).split(':').reduce((n, x) => n * 60 + (+x || 0), 0);
+      if (lastSec !== null && Math.abs(sec - lastSec) === 1) way = sec - lastSec;
+      lastSec = sec;
+      const next = { state: now.state, sec, way: way || (now.plannedSec ? -1 : 1), at: Date.now() };
+      if (left && left.state === next.state && left.way === next.way && Math.abs(secNow(left) - sec) < 2 && next.at - left.at < 5000) return;
+      left = next;
+      localStorage.setItem('ravel_live_' + currentId, JSON.stringify(next));
+    } catch (_) {}
+  };
+  const takeTurn = () => {
+    const x = OTHER && liveOf(OTHER);
+    if (!x || x.state !== 'running') return;
+    try {
+      localStorage.setItem('ravel_live_' + OTHER, JSON.stringify({ ...x, state: 'paused', sec: secNow(x), at: Date.now() }));
+      localStorage.setItem('ravel_pause_' + OTHER, String(Date.now()));
+    } catch (_) {}
+    window.RavelTop?.say?.((OTHER === 'study' ? 'Study' : 'Breaks') + ' timer paused');
+  };
+  addEventListener('storage', (e) => {
+    if (!OTHER || e.key !== 'ravel_pause_' + currentId || !e.newValue) return;
+    localStorage.removeItem(e.key);
+    if (pauseMine) pauseMine(+e.newValue);
+  });
+  window.hubTimers = () => ['study', 'proc'].map((id) => { const x = liveOf(id); return x && { id, state: x.state, at: x.at, sec: secNow(x) }; }).filter(Boolean)
+    .sort((a, b) => (b.state === 'running') - (a.state === 'running') || b.at - a.at);
+
   const paintTab = () => {
     let now = null;
     try { now = clockRead && clockRead(); } catch (_) {}
@@ -1928,6 +1967,9 @@ return btn;
     const title = shown || plain;
     if (document.title !== title) document.title = title;
     const run = !!now && now.state === 'running';
+    if (clockRead || left) leave(now);
+    if (run && !ran) takeTurn();
+    ran = run;
     if (run && !clockWork) {
       try {
         const url = URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),1000)'], { type: 'text/javascript' }));
@@ -1936,7 +1978,8 @@ return btn;
     }
     if (!run && clockWork) { clockWork(); clockWork = null; }
   };
-  window.hubClock = (read) => { clockRead = read; paintTab(); };
+  // `pause` stops this app's timer for the other one. `going` says the timer was already on, so this is no start.
+  window.hubClock = (read, pause, going) => { clockRead = read; pauseMine = pause || null; if (going) ran = true; paintTab(); };
   // An app that renames its page while a timer runs changes the title that comes back afterwards.
   if (document.querySelector('title')) new MutationObserver(() => {
     if (document.title === (shown || plain)) return;
@@ -1949,8 +1992,8 @@ return btn;
     const session = window.Study && window.Study.session;
     if (!session) return;
     const read = () => { const now = session.current(); return now && now.mine === false ? null : now; };
-    session.on(() => window.hubClock(read));
-    window.hubClock(read);
+    session.on(() => window.hubClock(read, session.pauseAt));
+    window.hubClock(read, session.pauseAt, true);
   };
   if (currentId === 'study') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(follow));

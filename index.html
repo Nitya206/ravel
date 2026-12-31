@@ -131,14 +131,14 @@ if ('serviceWorker' in navigator) {
      Must load before any app script so localStorage writes are captured
      from the very first one. Remove these two lines to disable sync
      entirely; the app then behaves exactly as it did before. -->
-<script src="hub-demos.js?v=20270101a"></script>
-<script src="sync-config.js?v=20270101a"></script>
-<script src="sync-engine.js?v=20270101a"></script>
-<script src="class-day.js?v=20270101a"></script>
-<script src="agent-core.js?v=20270101a" defer></script>
-<script src="agent.js?v=20270101a" defer></script>
-<script src="push-client.js?v=20270101a"></script>
-<script src="zen-rules.js?v=20270101a"></script>
+<script src="hub-demos.js?v=20270101b"></script>
+<script src="sync-config.js?v=20270101b"></script>
+<script src="sync-engine.js?v=20270101b"></script>
+<script src="class-day.js?v=20270101b"></script>
+<script src="agent-core.js?v=20270101b" defer></script>
+<script src="agent.js?v=20270101b" defer></script>
+<script src="push-client.js?v=20270101b"></script>
+<script src="zen-rules.js?v=20270101b"></script>
 <script src="budget-core.js?v=20261231b"></script>
 <script src="night-cards.js?v=20261231a"></script>
 
@@ -259,22 +259,21 @@ button,[role=button],.card { cursor:pointer; }
   font-size:17px;line-height:1;display:grid;place-items:center;
 }
 .g-add:hover { background:var(--cc);color:#000; }
-#hub-log { position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;padding:14vh 16px 0; }
-#hub-log .hl-card {
-  width:100%;max-width:420px;border-radius:20px;padding:18px;background:#0d111c;border:1px solid rgba(250,187,65,.35);
-  box-shadow:0 30px 80px rgba(0,0,0,.6);font-family:'Space Grotesk',sans-serif;animation:up .25s var(--snap) both;
+/* The add box sits just above the plus. */
+#hub-log {
+  position:fixed;z-index:2147483000;box-sizing:border-box;width:min(300px,calc(100vw - 24px));padding:12px;border-radius:20px;background:#1a1e26;color:var(--text);
+  border:1px solid rgba(255,255,255,.1);box-shadow:0 18px 50px rgba(0,0,0,.55);transform-origin:var(--at,50%) 100%;animation:hl-in .16s ease-out both;
 }
-#hub-log h3 { font-family:'Orbitron',sans-serif;font-size:13px;letter-spacing:.14em;color:var(--shop);margin-bottom:12px; }
-#hub-log input {
-  width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);border-radius:12px;
-  padding:13px 14px;color:#fff;font:500 16px 'Space Grotesk',sans-serif;outline:none;
-}
-#hub-log input:focus { border-color:rgba(250,187,65,.6); }
-#hub-log .hl-prev { min-height:20px;margin:10px 2px 14px;font-size:13px;color:var(--muted2); }
-#hub-log .hl-prev b { color:#fff; }
-#hub-log .hl-btns { display:flex;gap:8px; }
-#hub-log button.hl-go { flex:1;padding:11px;border-radius:12px;border:0;background:var(--shop);color:#1c1300;font:700 14px 'Space Grotesk',sans-serif; }
-#hub-log button.hl-alt { padding:11px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:transparent;color:var(--muted2);font:600 13px 'Space Grotesk',sans-serif; }
+@keyframes hl-in { from { opacity:0;transform:translateY(6px) scale(.97); } }
+@media(prefers-reduced-motion:reduce){ #hub-log { animation:none; } }
+#hub-log::after { content:'';position:absolute;left:var(--at,50%);bottom:-6px;width:11px;height:11px;margin-left:-6px;background:inherit;border:solid rgba(255,255,255,.1);border-width:0 1px 1px 0;transform:rotate(45deg); }
+#hub-log .hl-row { display:flex;gap:8px; }
+#hub-log input { flex:1;min-width:0;height:44px;box-sizing:border-box;padding:0 12px;border:1px solid rgba(255,255,255,.14);border-radius:13px;background:rgba(255,255,255,.05);color:inherit;font:500 16px/1.2 inherit;font-family:inherit;outline:none; }
+#hub-log input:focus { border-color:var(--shop); }
+#hub-log .hl-go { flex:none;height:44px;padding:0 16px;border:0;border-radius:13px;background:var(--shop);color:#1c1300;font:650 15px/1 inherit;font-family:inherit;cursor:pointer; }
+#hub-log .hl-go:focus-visible { outline:2px solid #fff;outline-offset:2px; }
+#hub-log .hl-prev { margin:9px 3px 0;font-size:13.5px;line-height:1.35;color:var(--muted2);overflow-wrap:anywhere; }
+#hub-log .hl-prev b { color:var(--text); }
 
 /* hub-nav.js drops its search pill in here */
 #hub-search-slot { flex-shrink:0;margin-left:auto; }
@@ -794,6 +793,7 @@ button,[role=button],.card { cursor:pointer; }
 .hub-small .c-main b { font-size:12.5px;font-weight:500;color:var(--muted2);letter-spacing:0; }
 .hub-small .card .c-badge { display:none; }
 .hub-small .c-head .g-add { position:absolute;left:calc(50% + 10px);top:-9px;width:26px;height:26px;margin:0;font-size:15px;background:#0c0f13; }
+.hub-small .c-head .g-add:hover { background:var(--cc); }
 .hub-small .c-head .g-add::after { content:'';position:absolute;inset:-9px; }
 @media(max-width:999px){
   .hub-small .page { max-width:620px; }
@@ -814,7 +814,7 @@ button,[role=button],.card { cursor:pointer; }
   .hub-small #hub-hero { flex:1.25 0 auto; } .hub-small #hub-hero h2 { font-size:clamp(46px,min(10vw,8vh),88px); }
   .hub-small #hub-day:not([hidden]) { flex:1 1 auto;max-height:480px; }
   .hub-small .c-inner { --ic:clamp(56px,6.4vh,76px); } .hub-small .c-title, .hub-small .card-study .c-title { font-size:17px; } .hub-small .c-main b { font-size:16px; }
-  .hub-small .c-head .g-add { left:calc(50% + 20px);width:32px;height:32px; }
+  .hub-small .c-head .g-add { left:calc(50% + var(--ic) / 2 + 6px);top:calc(var(--ic) / 2 - 16px);width:32px;height:32px; }
 }
 @media(min-width:1000px){
   .hub-small .page { display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto auto auto;column-gap:clamp(28px,4vw,64px);row-gap:clamp(10px,2vh,20px);max-width:1320px; }
@@ -827,7 +827,7 @@ button,[role=button],.card { cursor:pointer; }
   .hub-small .c-inner { --ic:clamp(46px,6.6vh,62px);grid-template-columns:auto minmax(0,1fr);column-gap:14px;justify-items:start;align-items:center; }
   .hub-small .c-icon { grid-row:1/3; } .hub-small .c-title, .hub-small .card-study .c-title { grid-column:2;margin:0;align-self:end;font-size:16px; }
   .hub-small .c-main { grid-column:2;align-self:start;margin:2px 0 0;text-align:left; } .hub-small .c-main b { font-size:16px; }
-  .hub-small .c-head .g-add { left:auto;right:-8px;top:-6px;width:30px;height:30px; }
+  .hub-small .c-head .g-add { left:auto;right:-4px;top:calc(50% - 18px);width:36px;height:36px;font-size:18px; }
 }
 @media(min-width:1700px) and (min-height:900px){ .hub-small .page { min-height:calc(100dvh / 1.2); } }
 @media(min-width:2300px) and (min-height:1200px){ .hub-small .page { min-height:calc(100dvh / 1.5); } }
@@ -1071,7 +1071,7 @@ body:has(#hub-sample[hidden]) #hub-hero .look { display:none; }
       <a class="card card-shop" href="Shopping-List.html">
         <div class="card-clip"><div class="wm">M</div><div class="card-shine"></div></div>
         <div class="c-inner">
-          <div class="c-head"><div class="c-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 7.500V5a1.500 1.500 0 0 0-1.500-1.500H5a2 2 0 0 0 0 4h14a1.500 1.500 0 0 1 1.500 1.500v10A1.500 1.500 0 0 1 19 20.500H5a2 2 0 0 1-2-2v-13"/><path d="M16.500 14h.01"/></svg></div><div class="c-main" data-g="shop"><b>—</b><span></span></div><button type="button" class="g-add" onclick="openHubLog(event)" title="Log spending" aria-label="Log spending">＋</button><div class="c-badge">Money</div></div>
+          <div class="c-head"><div class="c-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 7.500V5a1.500 1.500 0 0 0-1.500-1.500H5a2 2 0 0 0 0 4h14a1.500 1.500 0 0 1 1.500 1.500v10A1.500 1.500 0 0 1 19 20.500H5a2 2 0 0 1-2-2v-13"/><path d="M16.500 14h.01"/></svg></div><div class="c-main" data-g="shop"><b>—</b><span></span></div><button type="button" class="g-add" onclick="openHubLog(event)" title="Add spending" aria-label="Add spending">＋</button><div class="c-badge">Money</div></div>
           <div class="c-title">Money</div>
           <div class="c-now" data-now="shop"></div>
 <div class="c-bar">
@@ -1775,8 +1775,8 @@ const zData = JSON.parse(localStorage.getItem('zen_garden_data') || '{"days":{}}
     setInterval(syncHubData, 3000); 
 })();
 </script>
-<script src="hub-nav.js?v=20270101a"></script>
-<script src="ravel-bar.js?v=20261231a"></script>
+<script src="hub-nav.js?v=20270101b"></script>
+<script src="ravel-bar.js?v=20270101b"></script>
 <script>
 window.RavelTop && RavelTop.mount();
 
@@ -1888,25 +1888,44 @@ addEventListener('click', e => {
     if (e) { e.preventDefault(); e.stopPropagation(); }
     var b = load();
     if (!b || !window.BudgetCore) { hubGoTo('Shopping-List.html#log'); return; }
+    var plus = document.querySelector('.card-shop .g-add'), had = document.getElementById('hub-log');
+    if (had) { had.shut(); if (e) return; }
     var el = document.createElement('div');
     el.id = 'hub-log';
-    el.innerHTML = '<div class="hl-card"><h3>LOG SPENDING</h3>' +
-      '<input id="hl-in" placeholder="chai 20 · lunch 80 · auto 45" autocomplete="off" maxlength="80">' +
-      '<div class="hl-prev" id="hl-prev">Type what you spent and the amount.</div>' +
-      '<div class="hl-btns"><button class="hl-alt" id="hl-open">Open Money</button><button class="hl-go" id="hl-go">Log</button></div></div>';
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Add spending');
+    el.innerHTML = '<div class="hl-row"><input id="hl-in" aria-label="What you spent and the amount" aria-describedby="hl-prev" placeholder="chai 20" autocomplete="off" enterkeyhint="done" maxlength="80">' +
+      '<button type="button" class="hl-go" id="hl-go">Add</button></div><div class="hl-prev" id="hl-prev" aria-live="polite">What it was, then the amount</div>';
     document.body.appendChild(el);
+
+    // Above the plus, inside the screen, and clear of a phone's keyboard.
+    var view = window.visualViewport;
+    function place() {
+      var r = plus && plus.getBoundingClientRect(), seen = r && r.width, w = el.offsetWidth, h = el.offsetHeight, top = view ? view.offsetTop : 0, end = top + (view ? view.height : innerHeight);
+      var mid = seen ? r.left + r.width / 2 : innerWidth / 2, left = Math.max(12, Math.min(innerWidth - w - 12, mid - w / 2));
+      el.style.left = left + 'px';
+      el.style.top = Math.max(top + 10, Math.min(seen ? r.top - h - 12 : end, end - h - 12)) + 'px';
+      el.style.setProperty('--at', Math.max(20, Math.min(w - 20, mid - left)) + 'px');
+    }
     var inp = el.querySelector('#hl-in'), prev = el.querySelector('#hl-prev');
     function read() { return window.BudgetCore.parseEntry(inp.value, (load() || {}).expenses || []); }
     function usualOf(p) { return p.split ? null : window.BudgetCore.matchUsual(p.note, (load() || {}).usuals); }
     function show() {
       var p = read();
-      if (!p || (!p.amt && !p.note)) { prev.textContent = 'Type what you spent and the amount.'; return; }
+      if (!p || (!p.amt && !p.note)) { prev.textContent = 'What it was, then the amount'; return; }
       if (!p.amt) { prev.innerHTML = '<span style="color:#ff5d7a">Add an amount, like chai 20</span>'; return; }
       var u = usualOf(p);
       prev.innerHTML = '<b>' + rs(p.amt) + '</b> · ' + CATS[(u && u.cat) || p.cat || 'other'] + (p.note ? ' · ' + esc(p.note) : '') +
         (p.split ? ' · splits open in Money' : '') + (u ? ' · counts as your ' + esc(u.name) : '');
     }
-    function close() { el.remove(); }
+    function outside(ev) { if (!el.contains(ev.target) && !(plus && plus.contains(ev.target))) close(); }
+    function close(back) {
+      el.remove(); document.removeEventListener('pointerdown', outside, true); removeEventListener('resize', place); removeEventListener('scroll', place, true);
+      if (view) { view.removeEventListener('resize', place); view.removeEventListener('scroll', place); }
+      if (back && plus) plus.focus({ preventScroll: true });
+    }
+    el.shut = close;
+    document.addEventListener('pointerdown', outside, true); addEventListener('resize', place); addEventListener('scroll', place, true);
+    if (view) { view.addEventListener('resize', place); view.addEventListener('scroll', place); }
     function go() {
       var p = read();
       if (!p || !p.amt) { inp.focus(); show(); return; }
@@ -1917,21 +1936,33 @@ addEventListener('click', e => {
       if (u) e.usualId = u.id;
       bb.expenses.push(e);
       localStorage.setItem('budget_v1', JSON.stringify(bb));
-      close();
+      close(true);
       if (typeof syncHubData === 'function') syncHubData();
       var t = document.createElement('div');
       t.style.cssText = 'position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483001;' +
         'padding:11px 18px;border-radius:12px;background:#0d111c;border:1px solid rgba(250,187,65,.4);color:#fff;font:600 13px "Space Grotesk",sans-serif;box-shadow:0 12px 30px rgba(0,0,0,.5)';
-      t.textContent = 'Logged ' + rs(p.amt) + (p.note ? ' · ' + p.note : '');
+      t.setAttribute('role', 'status');
+      t.textContent = 'Added ' + rs(p.amt) + (p.note ? ' · ' + p.note : '');
+      var undo = document.createElement('button');
+      undo.type = 'button'; undo.textContent = 'Undo';
+      undo.style.cssText = 'margin:-11px -14px -11px 6px;min-height:44px;padding:0 14px;border:0;background:none;color:var(--shop);font:inherit;cursor:pointer';
+      undo.onclick = function () {
+        var now = load() || {};
+        now.expenses = (now.expenses || []).filter(function (x) { return x.id !== e.id; });
+        localStorage.setItem('budget_v1', JSON.stringify(now));
+        t.remove(); if (typeof syncHubData === 'function') syncHubData();
+      };
+      t.appendChild(undo);
       document.body.appendChild(t);
-      setTimeout(function () { t.remove(); }, 2200);
+      setTimeout(function () { t.remove(); }, 6000);
     }
-    inp.addEventListener('input', show);
-    inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') go(); if (ev.key === 'Escape') close(); });
-    el.addEventListener('click', function (ev) { if (ev.target === el) close(); });
+    inp.addEventListener('input', function () { show(); place(); });
+    el.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && ev.target === inp) go(); if (ev.key === 'Escape') close(true); });
     el.querySelector('#hl-go').onclick = go;
-    el.querySelector('#hl-open').onclick = function () { hubGoTo('Shopping-List.html#log'); };
-    setTimeout(function () { inp.focus(); }, 30);
+    place();
+
+    // Focus comes inside the tap itself, or a phone would not open its keyboard.
+    inp.focus({ preventScroll: true });
   };
 })();
 </script>
@@ -1950,7 +1981,7 @@ addEventListener('click', e => {
 /* In an iPhone Home Screen app, position:fixed layers stop above the home-indicator
    strip, which left a band of plain colour under the stars and grid. Each full-screen
    layer reaches past that strip (see --ios-gap in the head) to the real bottom edge. */
-#bg-canvas, .grid-bg, .aurora, #hub-transition, #hub-log {
+#bg-canvas, .grid-bg, .aurora, #hub-transition {
   bottom: calc(-1 * max(env(safe-area-inset-bottom, 0px), var(--ios-gap, 0px))) !important;
 }
 /* html and body both hide sideways overflow, which makes body its own scroll box,

@@ -42,5 +42,5 @@ window.TRACKERS_SYNC_CONFIG = {
   // Extra keys to keep on this device only, on top of the built-in list in
   // sync-engine.js (theme, font size, panel layout, etc.).
   localOnlyKeys: [],
-  localOnlyPrefixes: []
+  localOnlyPrefixes: ['ravel_live_', 'ravel_pause_']
 };

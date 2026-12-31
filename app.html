@@ -232,7 +232,8 @@
 
   // The app that was used longest ago closes. It saved its data as it went.
   function trim() {
-    var open = Object.keys(apps).filter(function (k) { return k !== current && k !== wanted; })
+    // An app with a timer stays, or the timer would be lost with it.
+    var open = Object.keys(apps).filter(function (k) { return k !== current && k !== wanted && !apps[k].live; })
       .sort(function (a, b) { return apps[a].used - apps[b].used; });
     while (Object.keys(apps).length > KEEP && open.length) {
       var k = open.shift(); apps[k].frame.remove(); delete apps[k];

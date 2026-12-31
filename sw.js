@@ -24,13 +24,13 @@
  * Google Fonts (see CDN_ALLOW).
  */
 
-const VERSION = 'hub-2027-01-01a';   // bump to ship a new worker; the cache itself survives
+const VERSION = 'hub-2027-01-01b';   // bump to ship a new worker; the cache itself survives
 const CACHE   = 'trackers-hub';      // stable on purpose — see above
 // Must match the ?v= on the pages' <script> tags, so precached copies are the
 // exact URLs the pages ask for (a different query string is a different entry).
-const ASSET_V = '20270101a';
-const OWN_V = { 'zen-rules.js': '20270101a', 'budget-core.js': '20261231b', 'night-cards.js': '20261231a',
-  'daily-progress.js': '20270101a', 'ravel-bar.js': '20261231a', 'ravel-links.js': '20261231a', 'ravel-look.css': '20261231a' };   // scripts with a ?v= of their own
+const ASSET_V = '20270101b';
+const OWN_V = { 'zen-rules.js': '20270101b', 'budget-core.js': '20261231b', 'night-cards.js': '20261231a',
+  'daily-progress.js': '20270101b', 'ravel-bar.js': '20270101b', 'ravel-links.js': '20261231a', 'ravel-look.css': '20261231a' };   // scripts with a ?v= of their own
 const version = (f) => OWN_V[f] || ASSET_V;
 const VERSIONED = ['hub-demos.js', 'sync-config.js', 'sync-engine.js', 'class-day.js', 'night-cards.js', 'daily-progress.js', 'ravel-bar.js', 'ravel-links.js', 'ravel-look.css', 'agent-core.js', 'agent.js', 'agent-app.js', 'agent-study.js', 'agent-marks.js', 'agent-breaks.js', 'agent-care.js', 'agent-money.js', 'agent-notify.js', 'push-client.js', 'hub-nav.js', 'day-parts.js', 'zen-rules.js', 'budget-core.js'];
 
@@ -73,20 +73,24 @@ const PAGES = ['./', './index.html', './rituals-tracker.html', './Study-Schedule
                './Procrastination-Hub.html', './zen-garden-tracker.html', './Shopping-List.html',
                './manifest.webmanifest', './app.html', './app.webmanifest'];
 
+// Everything is downloaded before anything is stored. If one file is refused or missing,
+// the working version stays as it is, and the browser tries again later.
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE)
-      .then((cache) => Promise.allSettled(
-        PAGES.map((u) => fetch(new Request(u, { cache: 'reload' })).then((res) => {
-          if (res && res.ok && !res.redirected) return cache.put(u, res);
-        })).concat(
-          // Refresh every shared script, so new pages never run with old ones.
-          CORE.filter((u) => PAGES.indexOf(u) === -1).map((u) =>
-            /\.js\?v=/.test(u) ? cache.add(new Request(u,{cache:'reload'})) : cache.match(u).then((hit) => hit || cache.add(u)))
-        )
-      ))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE), wanted = [...new Set(PAGES.concat(CORE))];
+    const got = await Promise.all(wanted.map(async (u) => {
+      // Pages and shared scripts are always fresh, so new pages never run with old ones.
+      const fresh = PAGES.indexOf(u) !== -1 || /\.js\?v=/.test(u);
+      if (!fresh && await cache.match(u)) return null;
+      const res = await fetch(new Request(u, { cache: 'reload' }));
+      if (!res.ok) throw new Error(u + ' ' + res.status);
+      // The whole file is read now. Many half-read ones would block each other.
+      const body = await res.blob();
+      return res.redirected ? null : [u, new Response(body, { status: res.status, headers: res.headers })];
+    }));
+    for (const x of got) if (x) await cache.put(x[0], x[1]);
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {
@@ -168,6 +172,7 @@ self.addEventListener('fetch', (event) => {
   try { url = new URL(req.url); } catch (_) { return; }
 
   const sameOrigin = url.origin === self.location.origin;
+  if (sameOrigin && url.pathname.endsWith('/sw.js')) return;   // Menu asks for it to learn the newest version
   if (!sameOrigin && CDN_ALLOW.indexOf(url.hostname) === -1) return;   // Supabase API etc.
 
   // Content that never changes at this URL: cache first, network only on a miss.

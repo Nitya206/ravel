@@ -122,15 +122,15 @@ if ('serviceWorker' in navigator) {
      Must load before any app script so localStorage writes are captured
      from the very first one. Remove these two lines to disable sync
      entirely; the app then behaves exactly as it did before. -->
-<script src="hub-demos.js?v=20270101a"></script>
-<script src="sync-config.js?v=20270101a"></script>
-<script src="sync-engine.js?v=20270101a"></script>
-<script src="class-day.js?v=20270101a"></script>
-<script src="agent-core.js?v=20270101a" defer></script>
-<script src="agent.js?v=20270101a" defer></script>
-<script src="push-client.js?v=20270101a"></script>
-<script src="day-parts.js?v=20270101a"></script>
-<script src="zen-rules.js?v=20270101a"></script>
+<script src="hub-demos.js?v=20270101b"></script>
+<script src="sync-config.js?v=20270101b"></script>
+<script src="sync-engine.js?v=20270101b"></script>
+<script src="class-day.js?v=20270101b"></script>
+<script src="agent-core.js?v=20270101b" defer></script>
+<script src="agent.js?v=20270101b" defer></script>
+<script src="push-client.js?v=20270101b"></script>
+<script src="day-parts.js?v=20270101b"></script>
+<script src="zen-rules.js?v=20270101b"></script>
 <script>
 /* Reading-type helpers, shared by every script block below.
    All reading types count chapters. Light novels group them into volumes,
@@ -6705,6 +6705,7 @@ window.phubTypeLabel = function (t) {
       <div class="session-overlay-actions">
         <button class="btn-danger session-overlay-stop-btn" id="session-overlay-stop-btn">■ END SESSION</button>
         <button class="btn-ghost session-overlay-pause-btn" id="session-overlay-pause-btn">⏸ PAUSE</button>
+        <button type="button" class="btn-ghost session-overlay-pause-btn" id="session-overlay-hide-btn" title="The timer keeps running" onclick="document.getElementById('session-overlay').classList.remove('active');this.blur()">HIDE</button>
       </div>
     </div>
   </div>
@@ -10606,7 +10607,7 @@ window.phubTypeLabel = function (t) {
     }
     // The browser tab shows this clock (hub-nav.js).
     function showInTab() {
-      if (window.hubClock) window.hubClock(function() { return timerInterval || timerPaused ? { clock: getElapsedStr(Date.now() - (timerPaused ? 0 : Date.now() - timerStart)), state: timerPaused ? 'paused' : 'running', title: item.title, part: 1 } : null })
+      if (window.hubClock) window.hubClock(function() { return timerInterval || timerPaused ? { clock: getElapsedStr(Date.now() - (timerPaused ? 0 : Date.now() - timerStart)), state: timerPaused ? 'paused' : 'running', title: item.title, part: 1 } : null }, pauseSocialTimer)
     }
     function startSocialTimer() {
       if (timerInterval) { clearInterval(timerInterval); timerInterval = null }
@@ -11447,7 +11448,7 @@ window.phubTypeLabel = function (t) {
 
     // The browser tab shows this clock (hub-nav.js).
     function showInTab() {
-      if (window.hubClock) window.hubClock(function() { return timerInterval || timerPaused ? { clock: getElapsedStr(Date.now() - (timerPaused ? 0 : Date.now() - timerStart)), state: timerPaused ? 'paused' : 'running', title: item.title, part: 1 } : null })
+      if (window.hubClock) window.hubClock(function() { return timerInterval || timerPaused ? { clock: getElapsedStr(Date.now() - (timerPaused ? 0 : Date.now() - timerStart)), state: timerPaused ? 'paused' : 'running', title: item.title, part: 1 } : null }, pauseTimer)
     }
     function startTimer(epLabel) {
       if (timerInterval) { clearInterval(timerInterval); timerInterval = null }
@@ -21027,8 +21028,8 @@ window.phubTypeLabel = function (t) {
 
   })();
   </script>
-  <script src="hub-nav.js?v=20270101a"></script>
-  <script src="ravel-bar.js?v=20261231a"></script>
+  <script src="hub-nav.js?v=20270101b"></script>
+  <script src="ravel-bar.js?v=20270101b"></script>
   <script>window.RavelTop && RavelTop.mount()</script>
 
 <!-- ══ MOBILE-FIX · phone nav affordance ═══════════════════════════════════
