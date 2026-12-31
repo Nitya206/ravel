@@ -3,7 +3,7 @@
  * ---------------------------------------------------------------------------
  * Fill in the two values below once. See SYNC-SETUP.md for where to find them.
  *
- * Both values are safe to publish. The `anon` key is designed to be public —
+ * Both values are safe to publish. The publishable key is designed to be public —
  * it grants no access on its own. Your data is protected by Row Level
  * Security plus your pairing code, which is NOT stored in this file.
  */
@@ -11,7 +11,7 @@ window.TRACKERS_SYNC_CONFIG = {
 
   /* ── 1. From Supabase → Project Settings → Data API ────────────────── */
   supabaseUrl:     'https://srxipxwhctlvorbpyhlt.supabase.co',   // e.g. 'https://abcdefghijklm.supabase.co'
-  supabaseAnonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNyeGlweHdoY3Rsdm9yYnB5aGx0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg4MjE4MDYsImV4cCI6MjEwNDM5NzgwNn0.kUJbglFCyDLk69rRaWJRXanOrkH52zBmB6BW6CAwXsQ',   // the long "anon / public" key
+  supabaseAnonKey: 'sb_publishable_rA9ow0aZvAM-_wz6Rl2-tA_w4TVMICg',   // the long "anon / public" key
 
   /* ── 2. Optional ───────────────────────────────────────────────────── */
 
