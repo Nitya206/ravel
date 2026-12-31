@@ -183,13 +183,14 @@
   const SHORT = [['study', 'openTasks', 14], ['breaks', 'library', 12], ['breaks', 'dropped', 0], ['money', 'recent', 6], ['money', 'list', 10], ['learn', 'hardCards', 0], ['learn', 'recentSessions', 3]];
   const shorten = (out) => {
     let cut = false;
-    for (const [app, list, n] of SHORT) if (out[app]?.[list]?.length > n) { out[app][list + 'Total'] = out[app][list].length; out[app][list] = out[app][list].slice(0, n); cut = true; }
+    for (const [app, list, n] of SHORT) if (out[app]?.[list]?.length > n) { out[app][list + 'Total'] = out[app][list].length; out[app][list] = list === 'recent' ? out[app][list].slice(-n) : out[app][list].slice(0, n); cut = true; }
     if (cut) out.note = 'Long lists are shortened here. A ...Total says how many there are. Call more_actions for an area before you change or count what is not shown.';
   };
   const see = (only) => {
     const off = read('hub_apps_v1', {}).hidden || [], hidden = { study: 'study', breaks: 'proc', habits: 'zen', care: 'rituals', money: 'shopping' };
     const now = new Date(), out = { now: ymd(now) + ' ' + two(now.getHours()) + ':' + two(now.getMinutes()), weekday: now.toLocaleDateString('en-GB', { weekday: 'long' }) };
     out.appOpenNow = [['breaks', /Procrastination/], ['daily', /rituals|zen-garden/], ['money', /Shopping/], ['study', /Study-Schedule/]].find((x) => x[1].test(location.pathname))?.[0] || 'home';
+    if (now.getHours() < 4) out.lateNight = 'It is past midnight and the person may still be up from the day before. Say which date you used for words like today, tonight and tomorrow.';
     const kept = read(MEMORY, []);
     if (kept.length) out.memory = kept.map((m) => ({ id: m.id, text: m.text }));
     for (const k of Object.keys(views)) if (!off.includes(hidden[k]) && (!only || only.includes(k))) { try { out[k] = views[k](); } catch (e) { out[k] = { problem: e.message }; } }
@@ -393,26 +394,35 @@
   // The AI picks well from about a dozen actions, so a request takes only the areas its words point to.
   // It can call more_actions for the rest.
   const AREAS = {
-    tasks: { views: ['study'], words: /task|to.?do|homework|assignment|deadline|due|remind me to|submit|lab record|project|put off|overdue|finish|order|sort|priorit|first|what (should|do) i do/i, tools: /_tasks?$/ },
+    tasks: { views: ['study'], words: /task|to.?do|homework|assignment|deadline|due|remind me to|submit|lab (record|file)|sheet|unit \d|chapter|project|put off|overdue|finish|order|sort|priorit|first|what (should|do) i do/i, tools: /_tasks?$/ },
     timetable: { views: ['study'], words: /time.?table|schedule|class(es)?\b|lecture|room|free (on|time)|swap/i, tools: /timetable|change_class|free_time/ },
     attendance: { views: ['study'], words: /attend|absent|present|bunk|skip|miss(ed)?\b|duty|75|portal|\bsem(ester)?\b|\bterm\b/i, tools: /attendance|semester|mark_class|extra_class/ },
-    exams: { views: ['study', 'learn'], words: /exam|test\b|quiz|date.?sheet|syllabus|topic|\bca\b|mid.?term|end.?term|\bmte|\bete|revis/i, tools: /exam|topics/ },
-    marks: { views: ['learn'], words: /\bmarks\b|\bmark (needed|for|in)\b|grade|gpa|score|result|pass(ing)?\b|credit/i, tools: /marks|grades/ },
+    exams: { views: ['study', 'learn'], words: /exam|\bpapers?\b|viva|test\b|quiz|date.?sheet|syllabus|topic|\bca\b|mid.?term|end.?term|\bmte|\bete|revis/i, tools: /exam|topics/ },
+    marks: { views: ['learn'], words: /\bmarks\b|\b(got|scored) \d+|\d+ (out of|\/) ?\d+|\bmark (needed|for|in)\b|grade|gpa|score|result|pass(ing)?\b|credit/i, tools: /marks|grades/ },
     cards: { views: ['learn'], words: /flash|cards?\b|notes|memor|revis/i, tools: /cards?$|card_/ },
-    study: { views: ['study', 'learn'], words: /stud(y|ied)|timer|focus|minutes|session|plan (my|the)|today|evening|now\b|neglect/i, tools: /timer|start_plan|replan|session|study_summary|note$/ },
-    breaks: { views: ['breaks'], words: /show|anime|manga|manhwa|movie|series|episode|season|watch|read|chapter|novel|book|break/i, tools: /_shows?$|watch|fits/ },
-    care: { views: ['care'], words: /ritual|routine|care|skin|wash|sunscreen|bath|brush|bed.?sheet|clean|laundry|vitamin/i, tools: /ritual/ },
-    habits: { views: ['habits'], words: /habit|streak|sle(ep|pt)|slip/i, tools: /habit|sleep/ },
-    money: { views: ['money'], words: /spen[dt]|₹|rs\.?\b|rupee|money|paid|pay|buy|bought|cost|afford|budget|goal|sav(e|ing)|lent|owe|subscription|shop|wish|limit|emergency|income|salary|pocket money|usual|planned|split|\d+ (on|for)\b/i, tools: /money|expense|budget|goal(_|$)|subscription|owed|list|shopping|income|limit/ },
+    study: { views: ['study', 'learn'], words: /stud(y|ied)|padh|timer|focus|minutes|\d ?(h|hrs?|hours?|mins?)\b|questions?|practi[sc]ed?|solved|session|plan (my|the)|today|evening|now\b|neglect/i, tools: /timer|start_plan|replan|session|study_summary|note$/ },
+    breaks: { views: ['breaks'], words: /show|anime|manga|manhwa|movie|series|episode|season|watch|read|chapter|\bch\.? ?\d|\beps?\b|dekh|novel|book|break/i, tools: /_shows?$|watch|fits/ },
+    care: { views: ['care'], words: /ritual|routine|care|skin|wash|shower|shav|teeth|floss|meditat|sunscreen|bath|brush|bed.?sheet|clean|laundry|vitamin/i, tools: /ritual/ },
+    habits: { views: ['habits'], words: /habit|streak|sle(ep|pt)|slip|so(ya|yi|ye)\b|woke/i, tools: /habit|sleep/ },
+    money: { views: ['money'], words: /spen[dt]|₹|rs\.?\b|rupee|money|paid|pay|buy|bought|cost|afford|budget|goal|sav(e|ing)|lent|owe|subscription|shop|wish|\badd [a-z]+( and|,|$)|kharch|gave|\brs\b|rupay|udha+r|recharge|limit|emergency|income|salary|pocket money|usual|planned|split|\d+ (on|for)\b/i, tools: /money|expense|budget|goal(_|$)|subscription|owed|list|shopping|income|limit/ },
     settings: { views: ['app'], words: /setting|theme|dark|light mode|colou?r|text size|subject|credits?\b|holiday|vacation|term\b|semester|rest day|weekly (goal|target)|daily goal|hours a (day|week)|hide|unhide|bring back|\bshow\b.*(card|tab|section|app)|turn (on|off)|switch|pause|resume|break (time|length)|morning|evening|night|sleep/i, tools: /settings|_apps|_parts|subjects|study_goals|set_term|control_timer/ },
-    messages: { views: ['notifications'], words: /remind|notif|message|alert|ping/i, tools: /remind|message|notif/ },
+    messages: { views: ['notifications'], words: /remind|wake me|notif|message|alert|ping/i, tools: /remind|message|notif/ },
   };
   const BASE = ['remember', 'forget', 'how_it_works', 'open_page', 'open_title', 'look_back', 'check_app'];
   const areaOf = (name) => Object.keys(AREAS).filter((k) => AREAS[k].tools.test(name));
-  const guess = (words) => Object.keys(AREAS).filter((k) => AREAS[k].words.test(words));
+  // A message can hold several things, so each part is read alone. A part with a number that no area claims is money, as in "chai 20".
+  const UNIT = /^ ?(h|hrs?|hours?|m|mins?|minutes?|days?|weeks?|am|pm|baje|%|marks?|questions?|pages?|ch|chapters?|eps?|episodes?|times?|sets?|reps?|km|th|st|nd|rd|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|^[:\/-]\d/i;
+  const guess = (words) => {
+    const all = Object.keys(AREAS), hits = (t) => all.filter((k) => AREAS[k].words.test(t)), out = new Set(hits(words)), parts = String(words).split(/[,;\n]+|\.\s|\b(?:and|aur|then|also|plus|phir)\b|&/i).filter((x) => x.trim());
+    for (const t of parts) {
+      const own = hits(t), sum = [...t.matchAll(/(^|[^\w:.\/-])(\d{2,6})(?!\d)/g)].some((m) => { const before = t.slice(0, m.index + m[1].length), rest = t.slice(m.index + m[0].length); return !UNIT.test(rest) && !/\b(at|unit|ch|chapter|ep|episode|season|page|room|ca|mte|ete|got|scored|by|till|until|version|of) ?$/i.test(before) && !/^20\d\d$/.test(m[2]); });
+      if (sum && !own.some((k) => /^(marks|breaks|settings)$/.test(k))) out.add('money');
+    }
+    return all.filter((k) => out.has(k));
+  };
   const inAreas = (areas) => Object.keys(tools).filter((n) => BASE.includes(n) || areaOf(n).some((k) => areas.includes(k)));
   const viewsOf = (areas) => [...new Set(areas.flatMap((k) => AREAS[k]?.views || []))];
-  const more = () => ({ name: 'more_actions', description: 'Get the actions and data of more areas when the ones here cannot do what was asked. Settings covers every switch, preference and app option.', parameters: { type: 'object', properties: { areas: { type: 'array', items: { type: 'string', enum: Object.keys(AREAS) } } }, required: ['areas'] } });
+  const more = (have = []) => ({ name: 'more_actions', description: 'Get the actions and data of more areas. Not here yet: ' + (Object.keys(AREAS).filter((k) => !have.includes(k)).join(', ') || 'nothing') + '. Call this for every part of the message that needs one of them, before you answer, and never say that such a part cannot be done. Settings covers every switch, preference and app option.', parameters: { type: 'object', properties: { areas: { type: 'array', items: { type: 'string', enum: Object.keys(AREAS) } } }, required: ['areas'] } });
 
   // A spotter reads storage and returns [{ id, app, text, ask, weight }]. `ask` is the request a tap sends.
   // Everything here is worked out on this device, with no AI.
@@ -473,14 +483,32 @@
   };
   const fields = (name) => Object.hasOwn(tools, name) ? Object.entries(tools[name].args).map(([key, s]) => ({ key, ...s, need: (tools[name].need || []).includes(key) })) : [];
 
-  // The habit's name never leaves this device, wherever it appears.
-  const redact = (raw) => {
+  // One request can take several answers. A part sent again replaces the first one, and a part not sent again stays.
+  const mainOf = (a) => { const k = plain(a) && ['id', 'title', 'name', 'text', 'note', 'page', 'subject', 'person'].find((n) => a[n] != null); return k ? String(a[k]).toLowerCase().trim() : ''; };
+  const listOf = (a) => Object.keys(a || {}).find((k) => Array.isArray(a[k]) && a[k].length && a[k].every(plain));
+  const join = (first, more) => {
+    const out = first.map((c) => ({ ...c, args: { ...c.args } })), taken = new Set();
+    for (const c of more) {
+      const k = listOf(c.args), at = out.findIndex((x, i) => !taken.has(i) && i < first.length && x && x.name === c.name && (k ? listOf(x.args) === k : !listOf(x.args) && mainOf(x.args) === mainOf(c.args)));
+      if (at >= 0 && k) {
+        const again = c.args[k].map(mainOf), rest = out[at].args[k].filter((r) => !again.includes(mainOf(r)));
+        if (rest.length) { out[at].args[k] = rest; out.push(c); continue; }
+      }
+      if (at >= 0) { out[at] = c; taken.add(at); } else out.push(c);
+    }
+    return out;
+  };
+
+  // The habit's name never leaves this device. It is taken out of words only, so action names, ids and photos stay whole.
+  // A short name must start a word, or "art" would break "start".
+  const redact = (body) => {
     let name = '';
-    try { name = JSON.parse(localStorage.getItem('zen_garden_data') || '{}').name || ''; } catch { /* No name to hide. */ }
-    name = String(name).trim();
-    if (name.length < 3) return raw;
-    const safe = JSON.stringify(name).slice(1, -1).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return raw.replace(new RegExp(safe, 'gi'), 'my habit');
+    try { name = String(JSON.parse(localStorage.getItem('zen_garden_data') || '{}').name || '').trim(); } catch { /* No name to hide. */ }
+    if (name.length < 3) return body;
+    const find = new RegExp((name.length < 5 ? '(?<![\\p{L}\\p{N}])' : '') + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\p{L}*', 'giu');
+    const hide = (x, k) => typeof x === 'string' ? (k === 'id' ? x : x.replace(find, 'my habit')) : Array.isArray(x) ? x.map((v) => hide(v)) : plain(x) ? Object.fromEntries(Object.entries(x).map(([n, v]) => [n, hide(v, n)])) : x;
+    const messages = (body.messages || []).map((m) => ({ ...m, ...(m.text && { text: hide(m.text) }), ...(m.calls && { calls: m.calls.map((c) => ({ ...c, args: hide(c.args) })) }), ...(m.results && { results: m.results.map((r) => ({ ...r, line: hide(r.line) })) }) }));
+    return { ...body, ...(body.messages && { messages }), ...(body.state && { state: hide(body.state) }) };
   };
 
   // ---------- A window where Study runs ----------
@@ -589,5 +617,5 @@
   };
   addEventListener('load', () => resume());
 
-  window.RavelAgentCore = { addReader, readFast, see, declare, ask, run, tryOut, fields, begin, apply, keepUndo, keptUndo, load, add, addView, spot, notices, hideNotice, theOne, said, guess, inAreas, viewsOf, more, areaOf, MEMORY, redact, studyWindow, runInStudy, lookIn, tools, read, write, util: { ymd, uid, text, isDay, isTime, fail, byId, subjectOf, subjects, str, num, bool, pick, checkDay, checkTime, careDay }, end, undo, hand, REMIND };
+  window.RavelAgentCore = { addReader, readFast, see, declare, ask, run, tryOut, fields, begin, apply, keepUndo, keptUndo, load, add, addView, spot, notices, hideNotice, theOne, said, guess, inAreas, viewsOf, more, areaOf, MEMORY, redact, join, studyWindow, runInStudy, lookIn, tools, read, write, util: { ymd, uid, text, isDay, isTime, fail, byId, subjectOf, subjects, str, num, bool, pick, checkDay, checkTime, careDay }, end, undo, hand, REMIND };
 })();

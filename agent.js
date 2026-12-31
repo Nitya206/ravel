@@ -12,6 +12,8 @@
 
   // Every Undo offered on this page, newest last, and the words that press the last one.
   const saves = [], TAKE_BACK = /^(?:(?:no|nah|nope|wait|oops|ok|okay|please|pls|plz|bro|can you|could you|just)[ ,]+)*(?:undo|revert|take (?:it|that|this) back|put (?:it|that|this) back)(?: (?:it|that|this|them|these|all|all of it|everything|the last one|the last thing|what you did|what you just did|your last change))?(?: (?:please|pls|plz|now|man|bro|yaar|again))*[ .!]*$/i;
+  const YES = /^(?:yes|yep|yeah|yup|haa?n|ok|okay|sure|save|confirm|go ahead|do it|looks good|perfect)(?:[ ,]+(?:yes|ok|okay|save|it|them|all|this|please|pls|plz|go ahead|do it|looks good|bro|yaar))*[ .!]*$/i;
+  const NO = /^(?:(?:no|nah|nope|ok|okay)[ ,]+)?(?:cancel|leave it|never ?mind|forget it|do ?n['’]?t save)(?: (?:it|this|that|please|pls|bro|yaar))*[ .!]*$/i;
   const el = (tag, cls, txt) => { const x = document.createElement(tag); if (cls) x.className = cls; if (txt !== undefined) x.textContent = txt; return x; };
   const button = (label, run, cls = '') => { const b = el('button', cls, label); b.type = 'button'; b.onclick = run; return b; };
 
@@ -32,7 +34,7 @@
   const wake = () => { if (window.RavelAgentTransport || Date.now() - woke < 240000) return; woke = Date.now(); send({}, '?status').catch(() => {}); };
 
   const send = async (body, query = '') => {
-    const raw = C.redact(JSON.stringify(body));
+    const raw = JSON.stringify(C.redact(body));
     if (window.RavelAgentTransport) return window.RavelAgentTransport(JSON.parse(raw));
     const client = window.TrackersSync?._internal?.client, cfg = window.TrackersSync?.config || {};
     const token = client && (await client.auth.getSession()).data.session?.access_token;
@@ -94,7 +96,7 @@ textarea{flex:1;min-width:0;resize:none;height:44px;min-height:44px;max-height:1
 .draft{--ink:#1b1c1f;--soft:#69655b;--card:#fffdf8;--line:#1b1c1f2b;--fill:#1b1c1f0a;--go:#1b1c1f;--bad:#a8321f;color:var(--ink);color-scheme:light;width:100%;white-space:normal;display:grid;gap:4px;padding:18px;border-radius:26px;background:#f3efe4;animation:in .3s both}.draft h3{font:500 26px/1.15 var(--serif);letter-spacing:-.015em}.draft .head{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.draft>div:not(.row,.head){display:grid}.draft>.row{margin:0}
 /* A row of stitches in the app's colour closes the card. */
 .draft>.row::before{content:"";flex:0 0 100%;height:3px;margin:8px 0;background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--c) 72%,#1b1c1f) 0 12px,transparent 12px 19px);border-radius:3px}
-.draft>.row button{min-height:48px}.draft .go{flex:1;background:#1b1c1f;color:#fff}:host([data-light]) .draft{box-shadow:0 0 0 1px #1b1c1f1a}
+.draft[inert]{opacity:.55}.draft>.row button{min-height:48px}.draft .go{flex:1;background:#1b1c1f;color:#fff}:host([data-light]) .draft{box-shadow:0 0 0 1px #1b1c1f1a}
 .item{--app:#ffb27a;padding:9px 0;display:grid;gap:8px;animation:in .3s both}.item+.item,.draft>.item{border-top:1px solid var(--line)}.item:nth-child(2){animation-delay:.05s}.item:nth-child(3){animation-delay:.1s}.item:nth-child(n+4){animation-delay:.15s}.item .set,.item .bad{margin-right:6px}
 .top{display:flex;gap:10px;align-items:flex-start}.top b{flex:1;font-weight:600;overflow-wrap:anywhere;padding:6px 0;min-width:0}.top .icon{width:36px;min-height:36px;border:0;background:none;color:var(--soft)}.top .icon svg{width:18px;height:18px}.top b .part{font-weight:400;font-size:14px;color:var(--soft)}.top b .part::before{content:'\\A•  ';white-space:pre;color:var(--app);font-weight:700}.sep{font-size:0}
 .logo{width:32px;height:32px;margin-top:2px;border-radius:50%;background:var(--app);display:grid;place-items:center;flex:none}.logo svg{width:18px;height:18px;fill:none;stroke:#0b0f18;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.logo.own{background:none;border:1px solid var(--line)}.logo .mk{stroke-width:150}.small{font-size:13px;padding:0 11px}:host{color-scheme:dark}:host([data-light]){color-scheme:light}
@@ -283,9 +285,10 @@ textarea{flex:1;min-width:0;resize:none;height:44px;min-height:44px;max-height:1
         cancel: () => { drop(); say('ai', 'Left as it was.'); },
         then,
         save: async (list, then) => {
+          busy = true;
           holder.querySelectorAll('button,input,select').forEach((b) => { b.disabled = true; });
           let out;
-          try { out = await C.apply(list); } catch (e) { holder.querySelectorAll('button,input,select').forEach((b) => { b.disabled = false; }); holder.append(el('div', 'bad', e.message)); return; }
+          try { out = await C.apply(list); } catch (e) { holder.querySelectorAll('button,input,select').forEach((b) => { b.disabled = false; }); holder.append(el('div', 'bad', e.message)); return; } finally { busy = false; }
           drop(); window.dispatchEvent(new Event('ravel-agent-saved'));
           const done = say('ai done', '');
           for (const r of out.results.filter((r) => r.ok)) { const did = el('div', 'did'); did.innerHTML = TICK; const line = el('span'); line.append(el('span', 'sep', '✓ '), r.line); did.append(line); done.append(did); }
@@ -302,9 +305,23 @@ textarea{flex:1;min-width:0;resize:none;height:44px;min-height:44px;max-height:1
       draft = d; down();
     };
 
+    // While an answer is on its way the card waits, so an old version of it cannot be saved.
+    const hold = (on) => { const c = draft?.node.querySelector('.draft'); if (c) c.inert = on; };
+
+    // A plain yes or cancel answers the card without the AI. A yes to a question goes to the AI, and a delete needs its button.
+    const settle = (text) => {
+      const c = draft?.node.querySelector('.draft'), yes = c?.querySelector('.go');
+      if (!c) return false;
+      if (NO.test(text)) { say('me', text); drop(); say('ai', 'Left as it was.'); return true; }
+      if (!YES.test(text) || yes.disabled || /\?/.test(draft.node.querySelector('.said')?.textContent || '')) return false;
+      say('me', text);
+      if (C.tryOut(draft.calls).some((r) => r.deletes)) { const n = draft.node; say('ai', 'This one deletes something, so tap Yes on the card.'); log.append(n); down(); } else yes.click();
+      return true;
+    };
+
     const ask = async (text) => {
-      const images = photos;
-      text = String(text || '').trim() || (images.length ? 'Read this photo and prepare what it holds.' : '');
+      const images = photos, typed = String(text || '').trim();
+      text = typed || (images.length ? 'Read this photo and prepare what it holds.' : '');
       if (busy || !text) return;
       // The last save can be taken back in words, without asking the AI.
       if (!images.length && TAKE_BACK.test(text)) {
@@ -313,8 +330,9 @@ textarea{flex:1;min-width:0;resize:none;height:44px;min-height:44px;max-height:1
         if (back) { if (!log.contains(back)) say('ai', 'Taking back your last save.'); back.click(); } else say('ai', 'There is nothing to undo. I can take back what I saved here since this page opened.');
         return;
       }
-      busy = true; input.value = ''; input.style.height = ''; photos = []; drawShots();
-      const go = root.querySelector('.go'); go.disabled = true; say('me', text + (images.length ? '\n' + images.length + (images.length > 1 ? ' photos' : ' photo') : ''));
+      if (!images.length && settle(text)) { input.value = ''; input.style.height = ''; return; }
+      busy = true; hold(true); input.value = ''; input.style.height = ''; photos = []; drawShots();
+      const go = form.querySelector('.go'); go.disabled = true; say('me', text + (images.length ? '\n' + images.length + (images.length > 1 ? ' photos' : ' photo') : ''));
       const wait = say('ai wait', ''); wait.innerHTML = thread(true); wait.append(el('span', '', images.length ? 'Reading the photo…' : 'On it…'));
       const slow = setTimeout(() => { wait.lastChild.textContent = 'The free AI is slow right now. Still trying…'; }, 8000);
       let calls = [], reply = '', problem = '', then = null;
@@ -324,26 +342,33 @@ textarea{flex:1;min-width:0;resize:none;height:44px;min-height:44px;max-height:1
         else if (local) ({ reply = '', calls = [] } = await local(text) || {});
         else {
           const waiting = draft ? '\n\nThe draft on the card now: ' + JSON.stringify(draft.calls) : '';
-          const messages = [...talk.slice(-6), { role: 'user', text: text + waiting, ...(images.length && { images }) }];
-          const areas = new Set([...(tools ? [] : C.guess(text)), ...(draft?.calls || []).flatMap((c) => C.areaOf(c.name))]);
+          const past = talk.slice(-6); while (past.length && past[0].role !== 'user') past.shift();
+          const messages = [...past, { role: 'user', text: text + waiting, ...(images.length && { images }) }];
+          // A photo with no hint is most often a date sheet, a timetable, a portal page or a bill.
+          const hints = tools ? [] : C.guess(images.length ? text.replace(/\b(read|this|photo|show(s|ing)?)\b/gi, '') : text), wide = !tools && images.length && !hints.length ? ['tasks', 'timetable', 'attendance', 'exams', 'marks', 'money', 'care'] : [];
+          const areas = new Set([...hints, ...wide, ...(draft?.calls || []).flatMap((c) => C.areaOf(c.name))]);
+          let kept = [], all = null;
           for (let turn = 0, again = 0; turn < TURNS; turn++) {
             const list = [...areas], own = tools || [], fits = [...new Set([...own, ...C.inAreas(list)])];
             // A bar starts with its own feature. Anything else is one more_actions call away.
-            const out = await send(tools ? { messages, state: C.see([...new Set([...(views || []), ...C.viewsOf(list)])]), tools: [...C.declare(fits), C.more()] }
-              : { messages, state: C.see(list.length ? C.viewsOf(list) : undefined), tools: [...C.declare(C.inAreas(list)), C.more()] });
-            const wants = (out.calls || []).filter((c) => c.name === 'more_actions');
-            if (wants.length) {
-              for (const c of wants) for (const k of c.args?.areas || []) areas.add(k);
-              messages.push({ role: 'ai', text: out.text || '', calls: out.calls, raw: out.raw }, { role: 'tools', results: out.calls.map((c) => ({ id: c.id, name: c.name, ok: c.name === 'more_actions', line: c.name === 'more_actions' ? 'They are here now. Prepare the whole draft.' : 'Not kept. Prepare it again with the rest.' })) });
-              continue;
-            }
-            calls = (out.calls || []).slice(0, 40).map((c) => ({ id: c.id, name: c.name, args: c.args || {} }));
+            const out = await send(tools ? { messages, state: C.see([...new Set([...(views || []), ...C.viewsOf(list)])]), tools: [...C.declare(fits), C.more([...list, ...own.flatMap(C.areaOf)])] }
+              : { messages, state: C.see(list.length ? C.viewsOf(list) : undefined), tools: [...C.declare(C.inAreas(list)), C.more(list)] });
+            const wants = (out.calls || []).filter((c) => c.name === 'more_actions'), fresh = (out.calls || []).filter((c) => !wants.includes(c)).slice(0, 40).map((c) => ({ id: c.id, name: c.name, args: c.args || {} }));
+            for (const c of wants) for (const k of c.args?.areas || []) areas.add(k);
             reply = out.text || reply;
-            // A lookup is answered at once. A draft goes back to the AI only when a part of it cannot work.
-            const looks = calls.some((c) => C.tools[c.name]?.answer), tried = await C.lookIn(calls, C.tryOut(calls));
-            if (!calls.length || (!looks && (tried.every((r) => r.ok) || again++))) break;
-            messages.push({ role: 'ai', text: out.text || '', calls: out.calls, raw: out.raw }, { role: 'tools', results: calls.map((c, i) => ({ id: c.id, name: c.name, ok: tried[i].ok, line: tried[i].line })) });
+
+            // What works stays on the card. A lookup is answered at once, and a part that cannot work goes back to the AI one time.
+            const now = C.join(kept, fresh), tried = await C.lookIn(now, C.tryOut(now)), of = (c) => tried[now.indexOf(c)];
+            kept = now.filter((c, i) => tried[i].ok && !C.tools[c.name]?.answer);
+            const looks = fresh.some((c) => C.tools[c.name]?.answer);
+            if (!wants.length && !looks && (fresh.every((c) => of(c).ok) || again++)) { all = now; break; }
+            messages.push({ role: 'ai', text: out.text || '', calls: out.calls, raw: out.raw }, { role: 'tools', results: out.calls.map((c) => {
+              if (wants.includes(c)) return { id: c.id, name: c.name, ok: true, line: 'They are here now. Prepare what is left.' };
+              const f = fresh.find((x) => x.id === c.id && x.name === c.name), r = f && of(f);
+              return { id: c.id, name: c.name, ok: !!r?.ok, line: !r ? 'Too many at once. Send it again.' : r.ok && !C.tools[c.name]?.answer ? r.line + '. It is on the card, so do not send it again.' : r.line };
+            }) });
           }
+          calls = all || kept;
           calls = calls.filter((c) => !C.tools[c.name]?.answer);
         }
         // Opening a page changes nothing, so it needs no confirmation.
@@ -353,11 +378,12 @@ textarea{flex:1;min-width:0;resize:none;height:44px;min-height:44px;max-height:1
         if (calls.length) then = goes[0] || draft?.then;
         else for (const c of goes) { const r = C.run(c.name, c.args); reply ||= r.line; }
       } catch (e) { problem = e.message; }
-      clearTimeout(slow); wait.remove(); busy = false; go.disabled = false;
-      if (problem) { say('ai', '').append(el('div', 'bad', problem)); input.value = input.value || text; }
+      clearTimeout(slow); wait.remove(); busy = false; hold(false); go.disabled = false;
+      if (problem) { say('ai', '').append(el('div', 'bad', problem)); input.value = input.value || typed; if (!photos.length) { photos = images; drawShots(); } }
       else if (calls.length) show(calls, reply, then);
       else say('ai', reply || 'I couldn’t find anything to do there.');
-      talk = [...talk, { role: 'user', text }, { role: 'ai', text: [reply, calls.length ? 'Draft shown: ' + JSON.stringify(calls) : ''].filter(Boolean).join('\n') || problem, calls: [] }].slice(-8);
+      // A failed try is not part of the talk, so the next one starts clean.
+      if (!problem) talk = [...talk, { role: 'user', text }, { role: 'ai', text: [reply, calls.length ? 'Draft shown: ' + JSON.stringify(calls) : ''].filter(Boolean).join('\n'), calls: [] }].slice(-8);
       onLine?.();
     };
 
@@ -398,7 +424,7 @@ textarea{flex:1;min-width:0;resize:none;height:44px;min-height:44px;max-height:1
 
   const FORM = '<div class="shots"></div><form><button type="button" class="icon photo" aria-label="Add a photo" title="Add a photo">' + PHOTO + '</button><textarea rows="1" aria-label="What should Ravel do?" maxlength="4000"></textarea><button class="go" title="Send">' + UP + '<span class="sr">Send</span></button><input type="file" accept="image/*" multiple hidden></form>';
   const consent = (yes, no) => {
-    const x = el('div', 'ai', 'Tell me what to do, or add a photo, and I\'ll fill it in. You check it before anything is saved.\n\nTo answer, I send Google\'s Gemini, or Groq or OpenRouter when Gemini is used up, your message, your photo and a summary of the apps it is about, such as tasks, exams, classes, attendance, marks, shows, rituals and spending. If you let me choose your reminders, I also send their texts and which ones you opened. On its free plan, Google may use that to improve its products. Your private habit\'s name is never sent.');
+    const x = el('div', 'ai', 'Tell me what to do, or add a photo, and I\'ll fill it in. You check it before anything is saved.\n\nTo answer, I send Google\'s Gemini, or a backup AI (through Vercel, OpenRouter, Z.ai, Cloudflare or Groq) when Gemini is used up, your message, your photo and a summary of the apps it is about, such as tasks, exams, classes, attendance, marks, shows, rituals and spending. If you let me choose your reminders, I also send their texts and which ones you opened. Your private habit\'s name is never sent.');
     const row = el('div', 'row'); row.append(button('Turn on', yes, 'go'), button('Not now', no)); x.append(row);
     return x;
   };

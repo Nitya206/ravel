@@ -116,29 +116,29 @@
     .menu .dots button[aria-pressed=true]{background:color-mix(in srgb,var(--rv-ink) 16%,transparent);color:var(--rv-ink)}
     .scene{grid-area:2/1;display:flex;flex-direction:column;gap:10px;padding:0 4px;visibility:hidden}
     .scene.on{visibility:visible}
-    .scene q{align-self:flex-end;padding:10px 16px;border-radius:20px 20px 6px 20px;background:var(--rv-ink);color:#12151a;font:500 16px/1.3 var(--rv-sans);quotes:none}
-    .menu.light .scene q{color:#fff}
-    .scene .pic{display:flex;align-items:center;gap:12px;padding:8px 16px 8px 8px}
-    .pic svg{width:58px;height:auto;fill:#fff;stroke:#8a93a3;stroke-width:3;stroke-linecap:round}.pic rect{stroke:none}.pic .h{stroke:#2f3743;stroke-width:4}
-    .got{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:14px 14px 12px;border-radius:20px 20px 20px 6px;background:var(--rv-panel)}
-    .menu .got p{padding:0;font-size:15px;color:var(--rv-ink)}
-    .got ul{display:grid;gap:8px;margin:0;padding:0;list-style:none}
-    .got b{display:block;font:600 16px/1.25 var(--rv-sans)}.got small{font:400 14px/1.3 var(--rv-sans);color:var(--rv-ink-2)}
-    .exams li{display:flex;align-items:center;gap:14px}
-    .menu .exams em{display:grid;place-items:center;flex:none;width:50px;height:52px;border-radius:14px;background:color-mix(in srgb,#45d09e 20%,transparent);color:var(--rv-ink);font:500 24px/1 var(--rv-serif)}.exams em small{font-size:12px;line-height:1.2}
-    .many li{display:flex;align-items:center;gap:12px}.many i{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:12px;background:var(--k);color:#0c0f13}.many svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-    .plan li{display:flex;gap:12px;min-height:calc(var(--m)*1.05px)}.plan time{flex:none;width:36px;padding-top:7px;font:500 14px/1.3 var(--rv-sans);color:var(--rv-ink-2)}
-    .plan div{flex:1;padding:6px 12px;border-radius:12px;background:color-mix(in srgb,#45d09e 20%,transparent);border-left:3px solid #45d09e}
-    .plan .b{min-height:32px}.plan .b div{padding-block:5px;background:color-mix(in srgb,#35c6ef 16%,transparent);border-color:#35c6ef}
-    .got .week{grid-template-columns:repeat(7,1fr);height:176px}.week li{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;height:176px}
-    .week i{width:100%;height:calc(var(--h)*.8);border-radius:7px;background:#45d09e;transform-origin:bottom}.week .low i{background:#fc947e}
-    @keyframes come{from{opacity:0;transform:translateY(8px)}}@keyframes rise{from{transform:scaleY(0)}}
-    .scene.on :is(.many,.exams,.plan) li{animation:come .35s calc(.35s + var(--n)*.28s) ease-out both}.scene.on .week i{animation:rise .45s calc(.3s + var(--n)*.07s) ease-out both}
+    .menu .scene h3{display:none}.menu .scene>p{padding:0 8px;font:500 16px/1.35 var(--rv-sans);color:var(--rv-ink)}
+    .art{position:relative;display:flex;flex-direction:column;height:244px;padding:16px;border-radius:24px;overflow:hidden;background:radial-gradient(120% 90% at 80% 0,#263047,#121722 70%);color:#f2f4f8}
+    .art q{align-self:flex-end;max-width:88%;padding:10px 16px;border-radius:20px 20px 6px 20px;background:#f3f1ea;color:#12151a;font:500 16px/1.3 var(--rv-sans);quotes:none}
+    .split{flex:1;min-height:20px;width:100%;fill:none;stroke-width:2.5}.split path{vector-effect:non-scaling-stroke}
+    .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
+    .tiles li{min-width:0;display:flex;flex-direction:column;justify-content:space-between;height:112px;padding:12px 9px 11px;border-radius:20px;background:var(--k);color:#0c0f13;transform:rotate(var(--t));box-shadow:0 10px 24px rgba(0,0,0,.35)}
+    .tiles i{font:500 32px/40px var(--rv-serif);font-style:normal}.tiles svg{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.tiles b{font:600 14px/1.2 var(--rv-sans);white-space:nowrap}
+    .menu .art .pic{width:100%;height:100%;overflow:visible;stroke:none}.pic text{stroke:none;font:600 11px var(--rv-sans);fill:#f2f4f8}.pic .big{font:500 21px var(--rv-serif)}
+    .pic .body{fill:#3a4356}.pic .glass{fill:#0d1119}.pic .base{fill:#566077}.pic .ring{fill:none;stroke:#5a6478;stroke-width:1.5}.pic .bar{stroke:#333c4e;stroke-width:6;stroke-linecap:round}
+    .pic .thread{fill:none;stroke-width:4;stroke-linecap:round}.pic .tick circle{fill:#45d09e}.pic .tick path{fill:none;stroke:#0c0f13;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.pic .tick{transform-box:fill-box;transform-origin:center}
+    .lock{position:absolute;inset:18px 0 0;display:flex;justify-content:center}
+    .face{position:relative;width:216px;height:300px;padding-top:24px;border:6px solid #3a4356;border-radius:38px;background:radial-gradient(70% 34% at 12% 62%,#45d09e,transparent),radial-gradient(70% 34% at 92% 52%,#ff8f7a,transparent),radial-gradient(90% 40% at 60% 84%,#35c6ef,transparent),#141a28;text-align:center;overflow:hidden}
+    .face small{display:block;font:500 13px var(--rv-sans);color:#e3e7ef}.face time{display:block;font:500 58px/1 var(--rv-serif)}
+    .note{position:absolute;left:16px;right:16px;bottom:22px;max-width:340px;margin:auto;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:20px;background:#f3f1ea;color:#12151a;box-shadow:0 14px 34px rgba(0,0,0,.5)}
+    .note img{flex:none;width:40px;height:40px;border-radius:10px}.note b{display:block;font:600 14.5px/1.25 var(--rv-sans)}.note small{font:400 13.5px/1.3 var(--rv-sans);color:#454b57}
+    @keyframes pop{from{opacity:0;transform:translateY(14px) scale(.9)}}@keyframes tick{from{opacity:0;transform:scale(.2)}}@keyframes run{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@keyframes drop{from{opacity:0;transform:translateY(-28px)}}
+    .scene.on .tiles li{animation:pop .45s calc(.35s + var(--n)*.2s) ease-out both}.scene.on .one{animation:tick .3s .4s ease-out both}.scene.on .thread{stroke-dasharray:1;animation:run .7s .7s ease-in-out both}.scene.on .two{animation:tick .3s 1.35s ease-out both}.scene.on .note{animation:drop .5s .45s cubic-bezier(.2,.8,.3,1) both}
     @media (min-width:700px){.menu:has(.scenes){width:min(600px,calc(100vw - 72px))}}
-    @media (min-width:1100px){.menu:has(.scenes){width:min(1180px,calc(100vw - 72px))}.dots{display:none!important}.scenes{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.scene{grid-area:auto;visibility:visible;justify-content:space-between}.got{flex:none;min-height:276px}.ways{width:420px}}
-    @media (prefers-reduced-motion:reduce){.scene.on li,.scene.on .week i{animation:none!important}}
+    @media (min-width:1100px){.menu:has(.scenes){width:min(980px,calc(100vw - 72px))}.dots{display:none!important}.scenes{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.scene{grid-area:auto;visibility:visible}.menu .scene h3{display:block;margin:0;padding:0 4px;font:600 17px/1.3 var(--rv-sans);color:var(--rv-ink)}.menu button.join{width:420px}.tiles b{font-size:13px}.tiles li{padding-inline:8px 6px}}
+    @media (prefers-reduced-motion:reduce){.scene.on *{animation:none!important}}
     .menu .free{padding-bottom:0;font-size:16px;color:var(--rv-ink)}
-    .menu .how{margin:0 0 -4px 12px;font:500 15px/1.3 var(--rv-sans);color:var(--rv-ink-2)}
+    .menu .join{height:auto;min-height:52px;width:100%;border:0;border-radius:18px;background:var(--rv);color:var(--rv-on);font:600 16px var(--rv-sans);cursor:pointer}
+    .menu .join:focus-visible{outline:2px solid var(--rv-ink);outline-offset:2px}
     .ways{display:flex;gap:10px}
     .menu .wa.in{background:#0a66c2;color:#fff}
     .menu .wa{flex:1;height:auto;min-height:52px;display:grid;place-items:center;border-radius:18px;background:#25d366;color:#06210f;font:600 16px var(--rv-sans);text-decoration:none}
@@ -403,25 +403,32 @@
     addEventListener('touchend', done); addEventListener('touchcancel', done);
   }
 
-  // Someone signed in without the AI can ask for it on WhatsApp or LinkedIn. ASK_AT holds a wa.me link and a profile link. A button without its link stays away, and with neither nothing here shows.
-  const ASK_AT = { whatsapp: '', linkedin: '' }, askAt = () => window.RavelAskAt || ASK_AT, ASK_SHUT = 'ravel_ask_ai_v1';
-  const HELLO = 'Hi! Can I get AI in Ravel? The email I use in Ravel is ';
-  const canAsk = () => {
-    const who = window.TrackersSync?._internal?.userId;
-    try { const x = JSON.parse(localStorage.getItem('__sync_agent_on')); return !!((askAt().whatsapp || askAt().linkedin) && who && x.who === who && x.on === false); } catch { return false; }
-  };
-  // Made-up results, drawn as Ravel draws them. A phone and an iPad play one at a time, and a laptop shows all four.
-  const lines = [0, 1, 2, 3].map((n) => `<path d="M10 ${28 + n * 11}h14M30 ${28 + n * 11}h22M58 ${28 + n * 11}h12"/>`).join('');
-  const TICK = icon('<path d="m5.5 12.5 4.5 4.5 9-10"/>');
+  // A signed-out person sees what signing up adds. Signing in turns the AI on for everyone.
+  const ASK_SHUT = 'ravel_ask_ai_v1';
+  const signedOut = () => { try { return !localStorage.getItem('__sync_cred_v1') && !localStorage.getItem('__sync_google_v1'); } catch { return false; } };
+
+  // The person who runs Ravel. A wa.me link and a LinkedIn profile link go here. A button without its link stays away, and with neither the Menu row does too.
+  const LINKS = { whatsapp: 'https://wa.me/917497031826', linkedin: 'https://www.linkedin.com/in/nitya206/' }, links = () => window.RavelLinksTo || LINKS, canConnect = () => !!(links().whatsapp || links().linkedin);
+
+  // One made-up picture of each thing. A phone and an iPad play one at a time, and a laptop shows all three.
+  const INK = (id, x) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${x}" y2="0"><stop stop-color="#45d09e"/><stop offset=".34" stop-color="#ff8f7a"/><stop offset=".67" stop-color="#35c6ef"/><stop offset="1" stop-color="#ffbe3d"/></linearGradient>`;
+
+  // One small list on a screen. The first line gets its tick when that device's turn comes.
+  const list = (x, y, w, gap, r, on) => [0, 1, 2].map((n) => { const cy = y + n * gap;
+    return n ? `<circle cx="${x + r}" cy="${cy}" r="${r}" class="ring"/><path class="bar" d="M${x + r * 2 + 7} ${cy}h${w * (n === 1 ? .55 : .4)}"/>`
+      : `<circle cx="${x + r}" cy="${cy}" r="${r}" class="ring"/><g class="tick ${on}"><circle cx="${x + r}" cy="${cy}" r="${r + .8}"/><path d="M${x + r * .52} ${cy}l${r * .36} ${r * .38} ${r * .62}-${r * .74}"/></g><text x="${x + r * 2 + 7}" y="${cy + 3.6}">Lab record</text>`; }).join('');
   const SCENES = [
-    ['All at once', '<q>studied CSE205 for 2 hours, finished my lab record, 60 on lunch and washed my face</q>',
-      [['Study', '#45d09e', '2 hours of CSE205'], ['Study', '#45d09e', 'Lab record done'], ['Money', '#fabb41', '₹60 on lunch'], ['Daily', '#fc947e', 'Face wash ticked']].map(([app, c, t], n) => `<li style="--n:${n};--k:${c}"><i>${TICK}</i><div><b>${t}</b><small>${app}</small></div></li>`).join(''), 'many', 'One message, four things, one yes from you'],
-    ['Photo', `<q class="pic"><svg viewBox="0 0 80 74" aria-hidden="true"><rect x="1" y="1" width="78" height="72" rx="6"/><path class="h" d="M10 14h36"/>${lines}</svg>Add my exams</q>`,
-      [['14', 'CSE205', '10:00, room 34-301'], ['17', 'MTH174', '14:00, room 26-105'], ['21', 'PHY110', '10:00, room 33-204']].map(([d, a, b], n) => `<li style="--n:${n}"><em><small>Jan</small>${d}</em><div><b>${a}</b><small>${b}</small></div></li>`).join(''), 'exams', 'All three exams, from one photo'],
-    ['Plan', '<q>I have 2 hours, plan my evening</q>',
-      [['7:00', 'Lab record', 'due tomorrow', 45, 's'], ['7:45', 'Break', '', 15, 'b'], ['8:00', 'MTH174 unit 3', 'exam in 3 days', 60, 's']].map(([t, a, b, m, k], n) => `<li class="${k}" style="--n:${n};--m:${m}"><time>${t}</time><div><b>${a}</b>${b ? `<small>${b}</small>` : ''}</div></li>`).join(''), 'plan', 'What’s due first, plus a break'],
-    ['Why', '<q>why am I falling behind?</q>',
-      [['M', 80], ['T', 14], ['W', 72], ['T', 10], ['F', 66], ['S', 90], ['S', 58]].map(([d, h], n) => `<li${h < 20 ? ' class="low"' : ''} style="--n:${n};--h:${h}%"><i></i><small>${d}</small></li>`).join(''), 'week', 'Tuesdays and Thursdays slip. Try 25 minutes right after your last class.'],
+    ['AI', `<q>did my lab record, lunch 60, washed my face</q>
+      <svg class="split" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true"><path d="M225 0C225 26 50 12 50 40" stroke="#45d09e"/><path d="M232 0C232 24 150 14 150 40" stroke="#fabb41"/><path d="M239 0C239 22 250 18 250 40" stroke="#fc947e"/></svg>
+      <ul class="tiles"><li style="--n:0;--k:#45d09e;--t:-3deg"><i>${icon('<circle cx="12" cy="12" r="10"/><path d="m7.6 12.4 3 3 5.8-6.4"/>')}</i><b>Lab record</b></li><li style="--n:1;--k:#fabb41;--t:0deg"><i>₹60</i><b>Lunch</b></li><li style="--n:2;--k:#fc947e;--t:3deg"><i>${icon('<path d="M12 3.5c3.2 4 5.4 6.7 5.4 9.8a5.4 5.4 0 0 1-10.8 0c0-3.1 2.2-5.8 5.4-9.8z"/><path d="m9.6 13.6 1.8 1.8 3.2-3.6"/>')}</i><b>Face wash</b></li></ul>`, 'Say it once. Photos work too.'],
+    ['Sync', `<svg class="pic" viewBox="0 0 300 206" aria-hidden="true"><defs>${INK('rv-sync', 300)}</defs>
+      <rect class="body" x="14" y="12" width="212" height="142" rx="11"/><rect class="glass" x="20" y="18" width="200" height="130" rx="6"/><path class="base" d="M0 158h240l-8 9H8z"/>
+      <text class="big" x="36" y="50">Today</text>${list(36, 72, 120, 25, 7, 'two')}
+      <path class="thread" d="M204 102C188 132 158 138 148 118S166 84 178 100 156 134 134 114 128 80 119 73" stroke="url(#rv-sync)" pathLength="1"/>
+      <rect class="body" x="192" y="38" width="100" height="164" rx="18"/><rect class="glass" x="197" y="43" width="90" height="154" rx="13"/><path class="bar" d="M233 52h18"/>
+      <text class="big" x="205" y="82" style="font-size:18px">Today</text>${list(205, 102, 66, 25, 6, 'one')}</svg>`, 'Tick it here, done there.'],
+    ['Notifications', `<div class="lock"><div class="face"><small>Thursday 14 January</small><time>8:00</time></div>
+      <div class="note"><img src="icons/icon-192.png" alt=""><div><b>Study · Lab record is due today</b><small>MTH174 attendance is 71%, so don’t skip today.</small></div></div></div>`, 'Even when Ravel is closed.'],
   ];
   const roomy = matchMedia('(min-width:1100px)');
   let sceneAt = 0, sceneTimer = 0;
@@ -437,24 +444,26 @@
   }
   function askNote() {
     const at = document.getElementById('hub-install'); let note = document.getElementById('hub-ask');
-    const on = here === 'hub' && at && at.hidden && canAsk() && !localStorage.getItem(ASK_SHUT);
+    const on = here === 'hub' && at && at.hidden && signedOut() && !localStorage.getItem(ASK_SHUT);
     if (!on) return void note?.remove();
     if (note) return;
-    note = document.createElement('div'); note.id = 'hub-ask';
-    note.innerHTML = '<p><b>Want AI in Ravel?</b>It’s free. Type one line and it does the rest.</p><button type="button" data-go>See how</button><button type="button" aria-label="Close">✕</button>';
-    const [see, shut] = note.querySelectorAll('button');
-    see.onclick = () => { openMenu(); show('ask'); scene(0); };
+    note = document.createElement('div'); note.id = note.className = 'hub-ask';
+    note.innerHTML = '<p><b>Want AI, sync and notifications?</b>Sign up and you get all three, free.</p><button type="button" data-go>Sign up</button><button type="button" aria-label="Close">✕</button>';
+    const [join, shut] = note.querySelectorAll('button');
+    join.onclick = () => RUN.sync();
     shut.onclick = () => { localStorage.setItem(ASK_SHUT, '1'); note.remove(); };
     at.after(note);
   }
 
   const VIEW = {
-    ask: () => `<header><button type="button" class="round" data-do="back" aria-label="Back">${icon(DRAW.back)}</button><h2 id="rt-title" tabindex="-1">AI in Ravel</h2></header>
+    ask: () => `<header><button type="button" class="round" data-do="back" aria-label="Back">${icon(DRAW.back)}</button><h2 id="rt-title" tabindex="-1">What you get</h2></header>
       <div class="scenes"><div class="dots" role="group" aria-label="Examples">${SCENES.map(([name], n) => `<button type="button" data-do="scene:${n}" aria-pressed="${!n}">${name}</button>`).join('')}</div>
-        ${SCENES.map(([name, you, it, kind, line], n) => `<section class="scene${n ? '' : ' on'}" aria-label="Example, ${name}">${you}<div class="got"><ul class="${kind}">${it}</ul><p>${line}</p></div></section>`).join('')}</div>
-      <p class="free"><b>It’s free.</b> No charges.</p>
-      <p>You check everything before it saves, and you can undo it.</p>
-      <h3 class="how">Ask for it on</h3><div class="ways">${askAt().whatsapp ? `<a class="wa" href="${askAt().whatsapp + (askAt().whatsapp.includes('?') ? '&' : '?')}text=${encodeURIComponent(HELLO)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${askAt().linkedin ? `<a class="wa in" href="${askAt().linkedin}" target="_blank" rel="noopener">LinkedIn</a>` : ''}</div>`,
+        ${SCENES.map(([name, art, line], n) => `<section class="scene${n ? '' : ' on'}" aria-label="Example, ${name}"><h3>${name}</h3><div class="art">${art}</div><p>${line}</p></section>`).join('')}</div>
+      <p class="free">All free. You check what the AI does before it saves.</p>
+      <button type="button" class="join" data-do="sync">Sign up</button>`,
+    connect: () => `<header><button type="button" class="round" data-do="back" aria-label="Back">${icon(DRAW.back)}</button><h2 id="rt-title" tabindex="-1">Let’s connect</h2></header>
+      <p>Something broken, or an idea for Ravel? Tell me.</p>
+      <div class="ways">${links().whatsapp ? `<a class="wa" href="${links().whatsapp}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${links().linkedin ? `<a class="wa in" href="${links().linkedin}" target="_blank" rel="noopener">LinkedIn</a>` : ''}</div>`,
     main() {
       const n = kit().shown ? kit().shown() : 0;
       const mine = [
@@ -465,7 +474,7 @@
       ].filter(Boolean).join('');
       if (wide.matches) return VIEW.wide();
       return `<header><h2 id="rt-title" tabindex="-1">Menu</h2><button type="button" class="round" data-do="shut" aria-label="Close">${icon(DRAW.close)}</button></header>
-        <div class="group">${row('notify', 'bell', 'Notifications')}${kit().choose ? row('choose', 'apps', 'Your apps', n + ' shown') : ''}${row('sync', 'sync', 'Account and sync', syncWord())}${canAsk() ? row('ask', 'chat', 'Get AI in Ravel') : ''}</div>
+        <div class="group">${row('notify', 'bell', 'Notifications')}${kit().choose ? row('choose', 'apps', 'Your apps', n + ' shown') : ''}${row('sync', 'sync', 'Account and sync', syncWord())}${signedOut() ? row('ask', 'chat', 'What sign up gives you') : ''}${canConnect() ? row('connect', 'chat', 'Let’s connect') : ''}</div>
         ${mine ? `<div class="group">${mine}</div>` : ''}
         <footer>${demos() ? quiet('demo', 'How ' + APP[1] + ' works') : ''}${partDemo() ? quiet('partdemo', 'How ' + partDemo()[1] + ' works') : ''}${here === 'hub' && window.hubDemos && window.hubDemos.trial ? quiet('sample', 'Try sample data') : ''}${kit().canInstall && kit().canInstall() ? quiet('install', 'Install the app') : ''}${quiet('privacy', 'Privacy')}${build() ? quiet('version', spoken(build())) : ''}</footer>`;
     },
@@ -477,7 +486,7 @@
       const right = home
         ? (kit().apps ? kit().apps() : []).map((a) => `<button type="button" class="row" data-do="app:${a.id}" aria-pressed="${a.on}" style="--rv:${a.color}"><i>${icon(a.icon)}</i><b>${a.name}</b><u></u></button>`).join('')
         : partList().map(([id, name]) => flip('part:' + id, '', name, !off.includes(id))).join('');
-      const left = row('notify', 'bell', 'Notifications') + row('sync', 'sync', 'Account and sync', syncWord()) + (canAsk() ? row('ask', 'chat', 'Get AI in Ravel') : '') + (!home && kit().choose ? row('choose', 'apps', 'Your apps', kit().shown() + ' shown') : '');
+      const left = row('notify', 'bell', 'Notifications') + row('sync', 'sync', 'Account and sync', syncWord()) + (signedOut() ? row('ask', 'chat', 'What sign up gives you') : '') + (canConnect() ? row('connect', 'chat', 'Let’s connect') : '') + (!home && kit().choose ? row('choose', 'apps', 'Your apps', kit().shown() + ' shown') : '');
       const mine = [
         home && window.hubCards && flip('cards', 'cards', 'Big cards on home', bigCards()),
         here === 'study' && window.chooseMode && row('look', 'light', 'Light or dark', LOOKS[window.preferredMode()]),
@@ -540,6 +549,7 @@
     if (id === 'version') return checkVersion();
     if (id === 'parts') return show('parts');
     if (id === 'ask') { show('ask'); return scene(0); }
+    if (id === 'connect') return show('connect');
     if (id.startsWith('scene:')) return scene(+id.slice(6), true);
     if (id === 'back') return show('main', view);
     if (id === 'links') { window.RavelLinks.off(!window.RavelLinks.off()); return show('main', id); }
@@ -629,7 +639,7 @@
     setInterval(drawClock, 500);
 
     pulling();
-    askNote(); for (const type of ['trackers-sync', 'hub-install', 'ravel-agent-none']) addEventListener(type, () => setTimeout(askNote));
+    askNote(); for (const type of ['trackers-sync', 'hub-install']) addEventListener(type, () => setTimeout(askNote));
     root.addEventListener('click', clicked);
     menu.addEventListener('click', (e) => { if (e.target === menu) closeMenu(); });
     menu.addEventListener('close', () => { const b = root.querySelector('.end [data-do=menu]'); b.setAttribute('aria-expanded', 'false'); });
