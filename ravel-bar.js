@@ -179,7 +179,7 @@
     @media (max-width:599px){.timed{gap:0}.timed .mark{min-width:36px;width:36px}.timed .start{gap:0}.timed .mark+.clock{padding:0 6px;font-size:13px}.timed nav a{padding:0 3px}.timed .end button{min-width:0;width:40px}.timed .clock.paused svg{display:none}}
     @media (max-width:379px){.timed .mark{min-width:30px;width:30px}.timed .mark+.clock{padding:0 4px;font-size:12px}.timed nav a{min-width:40px;font-size:13px;padding:0}.timed .end button{width:34px}}
     @media (max-width:379px){.rt{gap:0;padding-left:2px;padding-right:2px}nav a{padding:0 5px}}
-    @media (max-width:349px){nav a{padding:0 3px;font-size:13px}.end button{width:38px;min-width:0}}
+    @media (max-width:349px){nav a{padding:0 3px;font-size:13px}.end button{width:44px;min-width:0}}
     @media (min-width:600px){.rt{padding-left:max(28px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
       nav{gap:10px}nav a{padding:0 14px}}
     @media (min-width:600px) and (max-width:679px){.timed nav{gap:2px}}

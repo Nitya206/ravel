@@ -32,6 +32,7 @@
     if (trial) return void trial.set(k, raw);
     const before = localStorage.getItem(k);
     if (before === raw) return;
+    window.TrackersSync?.meant?.(k);
     if (raw === null) localStorage.removeItem(k); else localStorage.setItem(k, raw);
     if (batch) { const x = batch.get(k); batch.set(k, { before: x ? x.before : before, after: raw }); }
     window.TrackersSync?.touched?.(k, before, raw);

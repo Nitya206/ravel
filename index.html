@@ -131,15 +131,15 @@ if ('serviceWorker' in navigator) {
      Must load before any app script so localStorage writes are captured
      from the very first one. Remove these two lines to disable sync
      entirely; the app then behaves exactly as it did before. -->
-<script src="hub-demos.js?v=20270101f"></script>
-<script src="sync-config.js?v=20270101f"></script>
-<script src="sync-engine.js?v=20270101f"></script>
-<script src="class-day.js?v=20270101f"></script>
-<script src="agent-core.js?v=20270101f" defer></script>
-<script src="agent.js?v=20270101f" defer></script>
-<script src="push-client.js?v=20270101f"></script>
-<script src="zen-rules.js?v=20270101f"></script>
-<script src="budget-core.js?v=20261231b"></script>
+<script src="hub-demos.js?v=20270101h"></script>
+<script src="sync-config.js?v=20270101h"></script>
+<script src="sync-engine.js?v=20270101h"></script>
+<script src="class-day.js?v=20270101h"></script>
+<script src="agent-core.js?v=20270101h" defer></script>
+<script src="agent.js?v=20270101h" defer></script>
+<script src="push-client.js?v=20270101h"></script>
+<script src="zen-rules.js?v=20270101h"></script>
+<script src="budget-core.js?v=20270101h"></script>
 <script src="night-cards.js?v=20261231a"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1750,8 +1750,9 @@ const zData = JSON.parse(localStorage.getItem('zen_garden_data') || '{"days":{}}
                 const can = Math.max(0, Math.floor(now.freeToday));
                 sCard.querySelector('.c-fill').style.width = Math.min(100, Math.round(now.spent / Math.max(1, now.plan.spendable) * 100)) + '%';
                 sCard.querySelector('.c-pct').textContent = rs(now.perDay) + ' EACH DAY';
-                v[0].textContent = rs(can); v[1].textContent = rs(Math.max(0, now.left));
-                glance('shop', rs(can), can ? 'You can spend today' : 'Nothing left today', can ? 'good' : 'bad');
+                v[0].textContent = rs(can); v[1].textContent = rs(now.left);
+                if (now.left < 0) glance('shop', rs(-now.left) + ' short', 'Spent more than you had', 'bad');
+                else glance('shop', rs(can), can ? 'You can spend today' : 'Nothing left today', can ? 'good' : 'bad');
                 return;
             }
             const free = (left + spentToday - fixed * daysLeft - billsAhead) / daysLeft - (spentToday - fixedSpent);
@@ -1763,7 +1764,7 @@ const zData = JSON.parse(localStorage.getItem('zen_garden_data') || '{"days":{}}
                 : freeRest < 0 ? '⚠ ' + rs(-freeRest) + ' SHORT THIS MONTH'
                 : rs(spent) + ' OF ' + rs(spendable) + ' SPENT';
             v[0].textContent = rs(Math.floor(Math.max(0, free)));
-            v[1].textContent = rs(Math.max(0, left));
+            v[1].textContent = rs(left);
             if (freeRest < 0) glance('shop', rs(-freeRest) + ' short', 'Not enough this month', 'bad');
             else if (free < 0) glance('shop', '₹0', 'Nothing left today', 'bad');
             else glance('shop', rs(Math.floor(free)), 'You can spend today', free > 0 ? 'good' : null);
@@ -1788,8 +1789,8 @@ const zData = JSON.parse(localStorage.getItem('zen_garden_data') || '{"days":{}}
     addEventListener('ravel-front', syncHubData);
 })();
 </script>
-<script src="hub-nav.js?v=20270101f"></script>
-<script src="ravel-bar.js?v=20270101f"></script>
+<script src="hub-nav.js?v=20270101h"></script>
+<script src="ravel-bar.js?v=20270101h"></script>
 <script>
 window.RavelTop && RavelTop.mount();
 

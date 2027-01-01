@@ -50,14 +50,14 @@ if ('serviceWorker' in navigator) {
 </script>
 
 <!-- Cross-device sync. Must load before any app script. -->
-<script src="hub-demos.js?v=20270101f"></script>
-<script src="sync-config.js?v=20270101f"></script>
-<script src="sync-engine.js?v=20270101f"></script>
-<script src="class-day.js?v=20270101f"></script>
-<script src="agent-core.js?v=20270101f" defer></script>
-<script src="agent.js?v=20270101f" defer></script>
-<script src="push-client.js?v=20270101f"></script>
-<script src="budget-core.js?v=20261231b"></script>
+<script src="hub-demos.js?v=20270101h"></script>
+<script src="sync-config.js?v=20270101h"></script>
+<script src="sync-engine.js?v=20270101h"></script>
+<script src="class-day.js?v=20270101h"></script>
+<script src="agent-core.js?v=20270101h" defer></script>
+<script src="agent.js?v=20270101h" defer></script>
+<script src="push-client.js?v=20270101h"></script>
+<script src="budget-core.js?v=20270101h"></script>
 
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.onload=null;this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"></noscript>
@@ -761,8 +761,9 @@ function editEF() {
       saveBudget(bb); refresh();
     },
     onDelete: efOn(b) ? () => {
-      if (!confirm('Close the emergency fund?\n\nIts balance goes back to your free savings.')) return;
-      const bb = loadBudget(); delete bb.ef; saveBudget(bb); refresh();
+      setTimeout(() => askSure('Close the emergency fund?', 'Its balance goes back to your free savings.', 'Close it', () => {
+        const bb = loadBudget(); delete bb.ef; saveBudget(bb); refresh();
+      }), 0);
     } : null
   });
 }
@@ -855,6 +856,13 @@ function openSheet({ title, desc, body, saveLabel, onSave, onDelete }) {
   document.body.appendChild(bg);
   const first = form.querySelector('input, select, textarea');
   if (first && matchMedia('(pointer:fine)').matches) first.focus();
+}
+// A question before something that is hard to take back.
+function askSure(title, desc, action, yes) {
+  openSheet({ title: escapeHtml(title), desc: escapeHtml(desc), body: '', saveLabel: action, onSave: () => { Promise.resolve().then(yes); } });
+  const s = document.getElementById('sheet');
+  s.setAttribute('role', 'alertdialog'); s.setAttribute('aria-label', title);
+  s.querySelector('[data-cancel]').focus();
 }
 function closeSheet() { const s = document.getElementById('sheet'); if (s) s.remove(); }
 
@@ -1042,7 +1050,10 @@ function editUsual(id, preset) {
       saveBudget(bb); render();
     },
     onDelete: id ? () => {
-      const bb = loadBudget(); bb.usuals = bb.usuals.filter(x => x.id !== id); saveBudget(bb); render();
+      const bb = loadBudget(), at = bb.usuals.findIndex(x => x.id === id), gone = bb.usuals[at];
+      if (!gone) return;
+      bb.usuals.splice(at, 1); saveBudget(bb); render();
+      showToast(`${escapeHtml(gone.name)} removed`, { label: 'Undo', fn: () => { const b2 = loadBudget(); if (b2.usuals.some(x => x.id === gone.id)) return; b2.usuals.splice(at, 0, gone); saveBudget(b2); render(); } });
     } : null
   });
 }
@@ -1095,8 +1106,9 @@ function editSub(id) {
       if (!id) showToast(`🔁 ${escapeHtml(name)} added · ${money(amt)} a month`);
     },
     onDelete: id ? () => {
-      if (!confirm(`Delete ${sub.name}?\n\nCharges already logged stay in your spending.`)) return;
-      const bb = loadBudget(); bb.subs = (bb.subs || []).filter(x => x.id !== id); saveBudget(bb); render();
+      setTimeout(() => askSure(`Delete ${sub.name}?`, 'Charges already logged stay in your spending.', 'Delete', () => {
+        const bb = loadBudget(); bb.subs = (bb.subs || []).filter(x => x.id !== id); saveBudget(bb); render();
+      }), 0);
     } : null
   });
 }
@@ -1232,9 +1244,12 @@ function moveToGoal(id, dir) {
 }
 // Spending a finished goal logs it as an expense paid from savings, not from this month's money
 function completeGoal(id) {
+  const g = loadBudget().goals.find(x => x.id === id);
+  if (g) askSure(`Mark "${g.name}" as bought?`, `Its ${money(g.saved || 0)} leaves your savings and the goal is removed. This month's spending money isn't touched.`, 'Bought it', () => finishGoal(id));
+}
+function finishGoal(id) {
   const b = loadBudget(), g = b.goals.find(x => x.id === id);
   if (!g) return;
-  if (!confirm(`Mark "${g.name}" as bought?\n\nIts ${money(g.saved || 0)} leaves your savings and the goal is removed. This month's spending money isn't touched.`)) return;
   b.savedOut = (b.savedOut || 0) + (g.saved || 0);
   b.goals = b.goals.filter(x => x.id !== id);
   (b.history = b.history || []).push({ name: g.name, amt: g.saved || 0, date: localDate() });
@@ -1277,7 +1292,7 @@ function previewQuick() {
   const c = catOf(cat);
   out.innerHTML = p.amt
     ? `<b class="mono">${money(p.amt)}</b> · ${c.icon} ${c.label}${p.note ? ' · ' + escapeHtml(p.note) : ''}${p.split ? ` · 👥 your share ${money(p.amt / p.split)}` : ''}${u ? ` · ⚡ counts as your ${escapeHtml(u.name)}` : ''}`
-    : '<span style="color:var(--danger)">Add an amount, like chai 20</span>';
+    : `<span style="color:var(--danger)">${p.odd ? 'Type a plain amount, like chai 20' : 'Add an amount, like chai 20'}</span>`;
 }
 
 function pickQuickCat(cat) { qaCat = qaCat === cat ? null : cat; previewQuick(); }
@@ -1485,11 +1500,15 @@ function owedPaid(id) {
 }
 // A friend who won't pay back: their share becomes your own spending
 function owedForgive(id) {
-  const b = loadBudget(), o = (b.owed || []).find(x => x.id === id);
-  if (!o || !confirm(`Stop waiting for ${o.name}?\n\nTheir ${money(o.amt)} counts as your own spending instead.`)) return;
-  b.owed = b.owed.filter(x => x.id !== id);
-  saveBudget(b);
-  addExpense(o.amt, 'other', `${o.note} · ${o.name}'s share`, localDate());
+  const o = (loadBudget().owed || []).find(x => x.id === id);
+  if (!o) return;
+  askSure(`Stop waiting for ${o.name}?`, `Their ${money(o.amt)} counts as your own spending instead.`, 'Count it as mine', () => {
+    const b = loadBudget();
+    if (!(b.owed || []).some(x => x.id === id)) return;
+    b.owed = b.owed.filter(x => x.id !== id);
+    saveBudget(b);
+    addExpense(o.amt, 'other', `${o.note} · ${o.name}'s share`, localDate());
+  });
 }
 
 // ═══════════════════════════ CAN I AFFORD IT? ═══════════════════════════
@@ -1570,8 +1589,9 @@ function exportCSV() {
   const rows = [['Date', 'Type', 'Amount', 'Category', 'Note']];
   b.expenses.forEach(e => rows.push([e.date, 'Spent', e.amt, catOf(e.cat).label, e.note || '']));
   (b.incomes || []).forEach(x => rows.push([x.date, x.toSavings ? 'Money in (to savings)' : 'Money in', x.amt, '', x.note || '']));
+  const head = rows.shift();
   rows.sort((a, c) => a[0] < c[0] ? -1 : a[0] > c[0] ? 1 : 0);
-  const csv = rows.map(r => r.map(q).join(',')).join('\n');
+  const csv = [head, ...rows].map(r => r.map(q).join(',')).join('\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
   a.download = `budget-${localDate()}.csv`;
@@ -1650,7 +1670,7 @@ function pageLead(b, k) {
   } else {
     const inMonth = b.expenses.filter(e => monthKey(e.date) === histYM);
     const days = new Set(inMonth.map(e => e.date)).size, dim = new Date(+histYM.slice(0, 4), +histYM.slice(5), 0).getDate();
-    art = jarArt(days / dim, 'Share of days with spending');
+    art = jarArt(days / dim, `${days} of ${dim} days with spending`, days + '/' + dim);
     eye = `${days} day${days === 1 ? '' : 's'} with spending`;
     say = money(inMonth.reduce((s, e) => s + e.amt, 0));
   }
@@ -2351,8 +2371,8 @@ function openLogFromHash() {
 openLogFromHash();
 addEventListener('hashchange', openLogFromHash);
 </script>
-<script src="hub-nav.js?v=20270101f"></script>
-<script src="ravel-bar.js?v=20270101f"></script>
+<script src="hub-nav.js?v=20270101h"></script>
+<script src="ravel-bar.js?v=20270101h"></script>
 <script>window.RavelTop && RavelTop.mount();</script>
 
 </body>

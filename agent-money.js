@@ -9,7 +9,7 @@
 
   // ---------- The shared sums ----------
 
-  const CORE = 'budget-core.js?v=20261231b';
+  const CORE = 'budget-core.js?v=20270101h';
   if (!window.BudgetCore?.calc) {
     const s = document.createElement('script');
     s.src = CORE; s.onload = () => window.dispatchEvent(new Event('ravel-agent-saved'));

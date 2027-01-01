@@ -55,15 +55,15 @@ if ('serviceWorker' in navigator) {
 
 <!-- ══ TRACKERS HUB · cross-device sync + notifications ══
      Must load before any app script so localStorage writes are captured. -->
-<script src="hub-demos.js?v=20270101f"></script>
-<script src="sync-config.js?v=20270101f"></script>
-<script src="sync-engine.js?v=20270101f"></script>
-<script src="class-day.js?v=20270101f"></script>
-<script src="agent-core.js?v=20270101f" defer></script>
-<script src="agent.js?v=20270101f" defer></script>
-<script src="push-client.js?v=20270101f"></script>
-<script src="zen-rules.js?v=20270101f"></script>
-<script src="daily-progress.js?v=20270101f"></script>
+<script src="hub-demos.js?v=20270101h"></script>
+<script src="sync-config.js?v=20270101h"></script>
+<script src="sync-engine.js?v=20270101h"></script>
+<script src="class-day.js?v=20270101h"></script>
+<script src="agent-core.js?v=20270101h" defer></script>
+<script src="agent.js?v=20270101h" defer></script>
+<script src="push-client.js?v=20270101h"></script>
+<script src="zen-rules.js?v=20270101h"></script>
+<script src="daily-progress.js?v=20270101h"></script>
 <link rel="stylesheet" href="ravel-look.css?v=20261231a">
 <script>addEventListener('pagereveal',e=>{const v=e.viewTransition;if(v)for(const p of[v.ready,v.finished])p.catch(()=>{})})</script>
 
@@ -473,8 +473,15 @@ input, textarea, select { font: inherit; color: inherit; }
 .scard { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--glass); padding: 18px; margin-bottom: 12px; }
 #view.enter .scard { animation: rise .5s var(--ease) both; }
 .scard-top { display: flex; align-items: center; gap: 14px; }
-.scard-top .t { font-weight: 600; font-size: 15px; flex: 1; }
+.scard-top .t { font-weight: 600; font-size: 15px; flex: 1; min-width: 0; }
+/* A very long name wraps inside its row. */
+main { overflow-wrap: anywhere; }
 .scard-nums { display: flex; gap: 22px; text-align: right; }
+@media (max-width: 380px) {
+  .scard-top { flex-wrap: wrap; row-gap: 10px; }
+  .scard-top .t { flex: 1 0 calc(100% - 60px); max-width: calc(100% - 50px); }
+  .scard-nums { flex: 1 0 100%; text-align: left; padding-left: 40px; }
+}
 .scard-nums b { display: block; font: 500 30px/1 var(--serif); }
 .scard-nums span { font: 600 8.5px var(--sans); letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-3); }
 .strip { display: grid; grid-template-columns: repeat(28, minmax(0, 1fr)); gap: 3px; margin-top: 16px; }
@@ -1105,8 +1112,8 @@ function adherence(r, from, to) {
     for (var i = 0; i < slotCount(r); i++) {
       var e = entry(d, r, i);
       if (e && e.s === 'skip') continue;
-      if (e && e.s === 'done') { due++; done++; }
-      else if (d < today() || (e && e.s === 'miss')) due++;
+      due++;
+      if (e && e.s === 'done') done++;
     }
   }
   return due ? Math.round(done / due * 100) : null;
@@ -1728,17 +1735,18 @@ function renderStats(v) {
       '<span class="strip">' + strip + '</span></button>';
   }).join('');
   if (!rs.length) { v.innerHTML = html + own + emptyHTML(); return; }
+  // Today counts in full, so the number is the same as on Today.
   var wkDue = 0, wkDone = 0, monthKept = 0;
   rs.forEach(function (r) {
     for (var d = wkStart; d <= t; d = add(d, 1)) {
       if (!scheduled(r, d)) continue;
-      for (var i = 0; i < slotCount(r); i++) { var e = entry(d, r, i); if (e && e.s === 'skip') continue; if (e && e.s === 'done') { wkDone++; wkDue++; } else if (d < t) wkDue++; }
+      for (var i = 0; i < slotCount(r); i++) { var e = entry(d, r, i); if (e && e.s === 'skip') continue; wkDue++; if (e && e.s === 'done') wkDone++; }
     }
     for (var d2 = monthStart; d2 <= t; d2 = add(d2, 1)) for (var j = 0; j < slotCount(r); j++) { var e2 = entry(d2, r, j); if (e2 && e2.s === 'done') monthKept++; }
   });
   var bestNow = rs.reduce(function (m, r) { var s = streak(r); return s > m.s ? { s: s, r: r } : m; }, { s: 0, r: null });
   html += '<div class="kpis">' +
-    '<div class="kpi"><b>' + (wkDue ? Math.round(wkDone / wkDue * 100) : 0) + '<small>%</small></b><span>Rituals done this week</span></div>' +
+    '<div class="kpi"><b>' + wkDone + '<small> of ' + wkDue + '</small></b><span>Done this week</span></div>' +
     '<div class="kpi"><b>' + bestNow.s + '</b><span>Longest run' + (bestNow.r ? ' · ' + esc(bestNow.r.name) : '') + '</span></div>' +
     '<div class="kpi"><b>' + monthKept + '</b><span>Rituals this month</span></div></div>' + own;
   rs.forEach(function (r, k) {
@@ -1923,8 +1931,12 @@ document.addEventListener('click', function (ev) {
   }
   if (act === 'skip' && s) {
     var e3 = entry(ui.day, s.r, s.i);
-    setEntry(ui.day, s.r, s.i, { s: e3 && e3.s === 'skip' ? null : 'skip', at: null, items: null });
-    ui.menu = null; render(); return;
+    var skip3 = !(e3 && e3.s === 'skip'), d3 = ui.day, r3 = s.r, i3 = s.i;
+    var was3 = e3 ? { s: e3.s || null, at: e3.at || null, items: e3.items || null } : { s: null, at: null, items: null };
+    setEntry(d3, r3, i3, { s: skip3 ? 'skip' : null, at: null, items: null });
+    ui.menu = null; render();
+    if (skip3) toast(r3.name + ' · skipped', function () { setEntry(d3, r3, i3, was3); render(); });
+    return;
   }
   if (act === 'note' && s) { ui.note = s.key; ui.menu = null; render(); return; }
   if (act === 'note-cancel') { ui.note = null; render(); return; }
@@ -2105,10 +2117,10 @@ setInterval(function () {
 render();
 })();
 </script>
-<script src="hub-nav.js?v=20270101f"></script>
-<script src="ravel-bar.js?v=20270101f"></script>
+<script src="hub-nav.js?v=20270101h"></script>
+<script src="ravel-bar.js?v=20270101h"></script>
 <script>RavelTop.mount();</script>
-<script src="day-parts.js?v=20270101f"></script>
+<script src="day-parts.js?v=20270101h"></script>
 <script src="ravel-links.js?v=20261231a"></script>
 </body>
 </html>

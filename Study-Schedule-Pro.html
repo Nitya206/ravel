@@ -487,14 +487,14 @@ if ('serviceWorker' in navigator) {
 })();
 
 </script>
-<script src="sync-config.js?v=20270101f"></script>
-<script src="sync-engine.js?v=20270101f"></script>
-<script src="class-day.js?v=20270101f"></script>
-<script src="agent-core.js?v=20270101f" defer></script>
-<script src="agent.js?v=20270101f" defer></script>
-<script src="push-client.js?v=20270101f"></script>
-<script src="budget-core.js?v=20261231b"></script>
-<script src="day-parts.js?v=20270101f"></script>
+<script src="sync-config.js?v=20270101h"></script>
+<script src="sync-engine.js?v=20270101h"></script>
+<script src="class-day.js?v=20270101h"></script>
+<script src="agent-core.js?v=20270101h" defer></script>
+<script src="agent.js?v=20270101h" defer></script>
+<script src="push-client.js?v=20270101h"></script>
+<script src="budget-core.js?v=20270101h"></script>
+<script src="day-parts.js?v=20270101h"></script>
 
     
     <!-- Chart.js now lives in chart.umd.min.js and is loaded the first time the Logs charts come on screen (see loadChartLib) -->
@@ -20898,7 +20898,7 @@ html[data-mode=light] #pgMore{background:#fff!important;color:#1a2029!important}
 #pgMore button{display:flex!important;align-items:center!important;gap:12px!important;min-height:48px!important;padding:0 14px!important;border:0!important;border-radius:14px!important;background:none!important;color:inherit!important;font:500 calc(16px*var(--fs,1))/1 system-ui,sans-serif!important;text-align:left!important;cursor:pointer!important}
 #pgMore button.active{background:rgba(127,160,160,.18)!important}
 @media (max-width:760px){
- #mast nav#v8Nav .pg-item:is([data-page=srs],[data-page=analytics],[data-page=settings]),#mast nav#v8Nav #f12Find{display:none!important}
+ #mast nav#v8Nav .pg-item:is([data-page=timer],[data-page=srs],[data-page=analytics],[data-page=settings]),#mast nav#v8Nav #f12Find{display:none!important}
  #mast nav#v8Nav .pg-item[data-page=more]{display:flex!important}
 }
 @media (max-width:760px){#mast nav#v8Nav{grid-template-columns:repeat(5,1fr)!important}}
@@ -20961,7 +20961,7 @@ html body #mast{background:transparent!important;border:0!important;box-shadow:n
  [data-feature=F07] .f07-more{padding:14px 24px 20px;border-radius:28px;background:var(--rv-panel,rgb(127 127 127/.08))}
 }
 
-/* Seven named places fit a laptop without their icons. */
+/* Eight named places fit a laptop without their icons. */
 
 @media (min-width:761px) and (max-width:1600px){
  #mast nav#v8Nav{gap:2px!important}
@@ -21006,7 +21006,7 @@ html[data-mode=light] #main-content .rv-pick [aria-pressed=true]{background:rgba
  html[data-mode=light] body #mast nav#v8Nav{background:rgba(255,255,255,.9)!important;border-color:rgba(0,0,0,.1)!important;box-shadow:0 12px 32px rgba(0,0,0,.14)!important}
  html body #mast nav#v8Nav button.pg-item{display:grid!important;place-content:center!important;justify-items:center!important;grid-auto-flow:row!important;grid-template-columns:auto!important;gap:3px!important;height:52px!important;min-height:52px!important;min-width:0!important;margin:0!important;padding:0!important;border-radius:999px!important;font:600 calc(11px*var(--fs,1))/1.2 system-ui,sans-serif!important}
  html body #mast nav#v8Nav .pg-item .v8-nav-icon{display:block!important;width:19px!important;height:19px!important}
- html body #mast nav#v8Nav .pg-item:is([data-page=srs],[data-page=analytics],[data-page=settings]),#mast nav#v8Nav #f12Find{display:none!important}
+ html body #mast nav#v8Nav .pg-item:is([data-page=timer],[data-page=srs],[data-page=analytics],[data-page=settings]),#mast nav#v8Nav #f12Find{display:none!important}
  #pgMore [data-page]:not([data-page=""]){display:flex!important}
  html body #mast nav#v8Nav .pg-item[data-page=more]{display:grid!important;grid-auto-flow:row!important}
  html body #main-content{padding-top:20px!important}
@@ -21083,6 +21083,10 @@ html[data-mode=dark] body:not(.high-contrast) :is(#v8Today,#todosSection,#srsSec
 
 @layer reset{html body #main-content#main-content{padding-top:4px!important}}
 
+
+/* Eight places stay inside the bar on a small laptop. */
+
+@layer reset{@media (min-width:861px) and (max-width:1140px){html body #mast nav#v8Nav button.pg-item{padding:0 11px!important;gap:6px!important}html body #mast nav#v8Nav{max-width:calc(100vw - 24px)!important}}}
 
 @layer vision {
 .st-demo-d{display:grid!important;place-items:center;justify-self:start;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;margin:-6px 0 -6px -7px!important;transform:translateY(1px);padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--muted)!important;cursor:pointer}
@@ -34245,8 +34249,8 @@ function v8RenderProgress() { window.Study?.home?.refresh(); }
         // END v8.0
         // ============================================================
     </script>
-    <script src="hub-nav.js?v=20270101f"></script>
-<script src="ravel-bar.js?v=20270101f"></script><script>window.RavelTop&&RavelTop.mount()</script>
+    <script src="hub-nav.js?v=20270101h"></script>
+<script src="ravel-bar.js?v=20270101h"></script><script>window.RavelTop&&RavelTop.mount()</script>
 
 <!-- ══ MOBILE-FIX · phone layout corrections ══════════════════════════════
      Appended last on purpose. The "v8.FINAL" nav rules above use !important
@@ -39757,7 +39761,11 @@ function read(text,/** @type {any} */{context='any',date,previousEnd}={}){
  }
  const due='(?:^|\\s)(?:(?:due|on|by)\\s+)?'
  const has=type=>chips.some(c=>c.type===type)
- take(new RegExp(due+'(?:the\\s+)?day\\s+after\\s+(?:tomorrow|tmrw)(?=\\s|$)','i'),m=>setDate(m,{key:P.addDays(today,2)}))
+
+ // "overdue 2d" and "2 days overdue" name a day that has passed on purpose.
+
+ if(!block&&!log)take(/(?:^|\s)(?:overdue\s+(?:by\s+)?(\d{1,2})\s*(d|days?|w|weeks?)|(\d{1,2})\s*(d|days?|w|weeks?)\s+overdue)(?=\s|$)/i,m=>setDate(m,{key:P.addDays(today,-(m[1]||m[3])*(/^w/i.test(m[2]||m[4])?7:1))}))
+ if(!has('date'))take(new RegExp(due+'(?:the\\s+)?day\\s+after\\s+(?:tomorrow|tmrw)(?=\\s|$)','i'),m=>setDate(m,{key:P.addDays(today,2)}))
  if(!has('date'))take(new RegExp(due+'(today|tonight|tomorrow|tmrw|yesterday)(?=\\s|$)','i'),m=>setDate(m,{key:P.addDays(today,{tomorrow:1,tmrw:1,yesterday:-1}[m[1].toLowerCase()]||0),past:m[1].toLowerCase()==='yesterday'}))
  if(!has('date'))take(new RegExp(due+'in\\s+(\\d{1,3})\\s+(day|week)s?(?=\\s|$)','i'),m=>setDate(m,{key:P.addDays(today,m[1]*(m[2].toLowerCase()==='week'?7:1))}))
  if(!has('date'))take(new RegExp(due+'(\\d{4})-(\\d{1,2})-(\\d{1,2})(?=\\s|$)','i'),m=>setDate(m,makeDate(m[3],m[2],m[1])))
@@ -39804,8 +39812,8 @@ function read(text,/** @type {any} */{context='any',date,previousEnd}={}){
   if(context==='exam'&&!has('type'))take(/(?:^|\s)(ca\s?\d?)(?=\s|$)/i,m=>chip('type',m[1].replace(/\s/,'').toLowerCase(),m[1].toUpperCase(),m))
  }
 
- // The subject is the longest known name, alias or code in the text.
- const lower=rest.toLowerCase(),names=S.subjects.list().flatMap(x=>[x.code,x.name,...(x.aliases||[])].filter(Boolean).map(n=>({x,n:String(n)}))).sort((a,b)=>b.n.length-a.n.length)
+ // The subject is the longest known name, alias or code in the text. A real code wins over another subject's old one.
+ const lower=rest.toLowerCase(),names=S.subjects.list().flatMap(x=>[x.code,x.name,...(x.aliases||[])].filter(Boolean).map(n=>({x,n:String(n)}))).sort((a,b)=>b.n.length-a.n.length||(b.n===b.x.code)-(a.n===a.x.code))
  const edge=c=>!c||/[\s:,|]/.test(c)
  for(const{x,n}of names){
   const i=lower.indexOf(n.toLowerCase())
@@ -43869,10 +43877,14 @@ function suggestions(m){
  }
  return out
 }
-const typeOfSubject=s=>R.PRESETS[s?.type]?s.type:'theory'
-const fromSubject=s=>newCourse({name:s.code+(s.name?': '+s.name:''),credits:s.credits,type:R.PRESETS[s.type]?s.type:'',subjectId:s.id})
+
+// A subject named after a lab starts as practical. It is only a first choice, and the type stays editable.
+
+const labName=s=>!R.PRESETS[s?.type]&&/\b(lab|laboratory|practical|workshop)\b/i.test(s?.name||'')
+const typeOfSubject=s=>R.PRESETS[s?.type]?s.type:labName(s)?'practical':'theory'
+const fromSubject=s=>newCourse({name:s.code+(s.name?': '+s.name:''),credits:s.credits,type:R.PRESETS[s.type]||labName(s)?typeOfSubject(s):'',subjectId:s.id})
 const accept={
- subject(id){const s=S.subjects.get(id),m=model();if(s&&m.term)change(s.code+' added to '+m.term.name,()=>{m.term.subjects.push(fromSubject(s))})},
+ subject(id){const s=S.subjects.get(id),m=model();if(s&&m.term)change(s.code+' added to '+m.term.name+(labName(s)?' as practical only, from its name':''),()=>{m.term.subjects.push(fromSubject(s))})},
  attendance(id){
   const s=suggestAttendance(id)
   if(s&&s.marks!==null)edit(id,'attendance '+fmt(s.marks)+'/'+fmt(s.outOf),c=>{const p=c.components.find(x=>x.id===s.componentId);Object.assign(p,{scored:s.marks,total:s.outOf,source:'attendance'});if(!(num(p.total)>0))p.total=s.outOf})
@@ -43932,7 +43944,7 @@ function startHtml(){
  const list=S.subjects.list()
  return K.panel(
   '<form class="f07-start" data-start><p class="fx-note">Pick this term\'s courses. You can change anything later.</p><label class="f07-field"><span>Term name</span><input class="fx-input" name="term" maxlength="60" value="'+esc(nextTermName())+'"></label>'+
-  (list.length?'<div class="f07-ticks">'+list.map(s=>'<div class="f07-tick" data-id="'+esc(s.id)+'"><label><input type="checkbox" name="on" checked><span><b>'+esc(s.code)+'</b>'+(s.name?' '+esc(s.name):'')+'</span></label><span class="f07-unit"><input class="fx-input" name="credits" inputmode="decimal" aria-label="Credits for '+esc(s.code)+'" placeholder="Credits" value="'+esc(s.credits??'')+'"><span class="fx-note" aria-hidden="true">credits</span></span>'+typeSelect(typeOfSubject(s),'Course type for '+s.code)+'</div>').join('')+'</div>'
+  (list.length?'<div class="f07-ticks">'+list.map(s=>'<div class="f07-tick" data-id="'+esc(s.id)+'"><label><input type="checkbox" name="on" checked><span><b>'+esc(s.code)+'</b>'+(s.name?' '+esc(s.name):'')+'</span></label><span class="f07-unit"><input class="fx-input" name="credits" inputmode="decimal" aria-label="Credits for '+esc(s.code)+'" placeholder="Credits" value="'+esc(s.credits??'')+'"><span class="fx-note" aria-hidden="true">credits</span></span>'+typeSelect(typeOfSubject(s),'Course type for '+s.code)+(labName(s)?'<small class="fx-note" style="flex:1 0 100%;grid-column:1/-1">Practical, going by its name</small>':'')+'</div>').join('')+'</div>'
    :'<p class="fx-note">You have no saved subjects yet. Start the term, then type each course.</p>')+
   '<small class="st-error" role="alert" id="f07-start-why"></small><div class="fx-actions"><button class="fx-btn primary" type="submit"><span>Start term</span></button>'+doButton('Paste portal marks','paste')+'</div></form>',{title:'Start with this term',cls:'f07-first'})
 }
@@ -46566,7 +46578,15 @@ function syncTarget(){
   const own=saved.weeklyGoal!=null&&+saved.weeklyGoal!==sum&&(+saved.weeklyGoal!==56||state.hadSubjects)
   next.weeklyTargetMode=own?'override':'sum'
   if(!own)next.weeklyGoal=sum
+  // The first subjects set the daily goals too, so a 12 h week does not ask for 8 h a day.
+  if(!own&&!state.hadSubjects&&!Array.isArray(saved.goalPins)&&ORDER.every(d=>+({...GOALS,...saved.dailyGoalByDay})[d]===GOALS[d]))next.goalsFollow=true
  }else if(saved.weeklyTargetMode==='sum'&&+saved.weeklyGoal!==sum)next.weeklyGoal=sum
+ if((next.goalsFollow||saved.goalsFollow)&&next.weeklyGoal){
+  const pinned=Array.isArray(saved.goalPins)?saved.goalPins.map(Number):[]
+  next.goalPins=pinned
+  next.dailyGoalByDay=share({...GOALS,...saved.dailyGoalByDay},pinned,restDays(),next.weeklyGoal)
+  next.dailyGoal=getTodayGoal(next.dailyGoalByDay,new Date().getDay())
+ }
  if(!Object.keys(next).length)return
  Object.assign(settings,next)
  write('settings_v4',{...saved,...next})
@@ -47625,7 +47645,7 @@ function applyReset(v){
    write('smartFeatures_v5',{...read('smartFeatures_v5',{}),autoHideCompleted:true})
    localStorage.removeItem('hapticsEnabled')
   }
-  if(v.goals){settings.dailyGoalByDay={...GOALS};settings.goalPins=[0,1,2,3,4,5,6];settings.restDays=[];settings.dailyGoal=GOALS[new Date().getDay()]}
+  if(v.goals){settings.dailyGoalByDay={...GOALS};settings.goalPins=[0,1,2,3,4,5,6];settings.goalsFollow=false;settings.restDays=[];settings.dailyGoal=GOALS[new Date().getDay()]}
   if(v.target){settings.weeklyTargetMode=subjectTotal()?'sum':undefined;settings.weeklyGoal=subjectTotal()||56}
   if(v.sections)window.syncLayoutNav?.({order:Object.values(SECTIONS).flat().map(legacyKey),hidden:[]})
   persist()
@@ -47751,11 +47771,11 @@ function openTodayTiers(){
 function openFocusMethod(field='default'){
  S.open({feature:'timer'})
  setTimeout(()=>{
-  const d=/** @type {HTMLDetailsElement|null} */(document.querySelector('[data-feature=F04] details[data-key="f04-options"]'))
+  const d=document.querySelector('[data-feature=F04] [data-key="f04-options"]')
   if(!d)return
-  d.open=true
-  d.scrollIntoView({block:'center',behavior:studyReduced()?'auto':'smooth'})
+  d.closest('details')?.setAttribute('open','')
   const el=d.querySelector('[data-f04="'+field+'"]')
+  ;(el||d).scrollIntoView({block:'center',behavior:studyReduced()?'auto':'smooth'})
   if(el instanceof HTMLElement)el.focus({preventScroll:true})
  },120)
 }
@@ -49998,7 +50018,7 @@ const statusOf=f=>({active:'open',all:'all',today:'today',urgent:'urgent',overdu
 function mountBar(bar){
  smartBar=bar
  const box=document.createElement('div'),hand=document.createElement('button')
- box.style.cssText='display:grid;gap:6px;margin:0 0 12px'
+ box.style.cssText='display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin:0 0 12px'
  hand.type='button';hand.className='fx-btn quiet small';hand.style.justifySelf='end'
  const show=on=>{form.style.display=on?'':'none';hand.textContent=on?'Hide the add line':'Add by hand';hand.setAttribute('aria-expanded',String(on))}
  line.focus=o=>{if(lineHidden())show(true);HTMLElement.prototype.focus.call(line,o)}
@@ -52292,9 +52312,9 @@ const lastMine=()=>S.undo.list().find(e=>mine.has(stamp(e))||EDITS.has(e.label))
 function draw(ahead){
  if(panel)K.draw(panel.root,checkIn('-sheet'))
  if(!visible()&&ahead!==true){stale=true;return}
- const list=courses(),all=list.map(numbers),h=sum(all.map(n=>n.H)),p=sum(all.map(n=>n.P)),risks=list.filter(c=>outlook(c).risk).length,back=lastMine()
+ const list=courses(),all=list.map(numbers),h=sum(all.map(n=>n.H)),p=sum(all.map(n=>n.P)),risks=list.filter(c=>outlook(c).below).length,back=lastMine()
  const typing=aiBar?.shadowRoot.activeElement
- const say=headline(list),ok=K.draw(host,K.head('Attendance',{sub:list.length?(h?pctText(percent(p,h))+' overall, '+p+' of '+h+' classes':'No classes yet')+' in '+plural(list.length,'course')+(risks?'. '+risks+(risks>1?' are low':' is low'):''):'Mark each day once and see what you can still miss.',
+ const say=headline(list),ok=K.draw(host,K.head('Attendance',{sub:list.length?(h?pctText(percent(p,h))+' overall, '+p+' of '+h+' classes':'No classes yet')+' in '+plural(list.length,'course')+(risks?'. '+risks+' below goal':''):'Mark each day once and see what you can still miss.',
   actionsHtml:(back?K.button('Undo',{kind:'quiet',attrs:{'data-do':'undo',title:'Undo '+back.label}}):'')+(list.length?K.button('Plan absence',{attrs:{'data-do':'plan'}})+K.button('Sync with portal',{attrs:{'data-do':'syncall'}}):'')+(list.length||P.term.current()?K.button(semesterName()||'Name this semester',{kind:'quiet',iconName:'calendar-days',attrs:{'data-do':'thissem','aria-label':semesterName()?semesterName()+', change or end this semester':'Name this semester'}}):courses(true).length?K.button('New semester',{attrs:{'data-do':'semester'}}):'')}).replace('</h2>','</h2>'+(say?'<div class="sa-say">'+say+'</div>':''))+overStrip()+
   (list.length||dayOf(today()).some(c=>c.courseId!=null)?'<div class="f06-main">'+checkIn()+courseList()+'</div>':courseList())+(courses(true).length?lower():''))
  stale=!ok;drawnAt=ui.minute()
@@ -52902,7 +52922,7 @@ function draftSentence(d){
  for(const b of d.blocks)by.set(b.item.subjectId,[...(by.get(b.item.subjectId)||[]),b])
  return[...by].map(([id,list])=>{
   const times=list.map(b=>shortDay(b.date)+' '+span(b.start,b.end))
-  return S.subjects.get(id).code+' needs '+hours(list.reduce((n,b)=>n+b.end-b.start,0)*60)+'. '+(times.length>1?times.slice(0,-1).join(', ')+' and '+times.at(-1)+' are free.':times[0]+' is free.')
+  return hours(list.reduce((n,b)=>n+b.end-b.start,0)*60)+' for '+S.subjects.get(id).code+'. '+(times.length>1?times.slice(0,-1).join(', ')+' and '+times.at(-1)+' are free.':times[0]+' is free.')
  }).join(' ')
 }
 const blockName=b=>S.subjects.get(b.item.subjectId).code+' block, '+dayName(b.date)+', '+span(b.start,b.end)
@@ -56725,12 +56745,12 @@ window['f12']={describe,execute,link,strip,studyCommands,keys(){},wire}
 window.v7Commands=studyCommands()
 })()
 
-// The nav names seven places. Classes, Exams and Progress each hold two screens, and a tab above them switches.
+// The nav names eight places. Classes, Exams and Progress each hold two screens, and a tab above them switches.
 ;(()=>{
 const HALVES={schedule:['schedule','attendance'],exams:['exams','marks'],analytics:['analytics','logs']}
 const SECTION={schedule:['scheduleSection'],attendance:['attendanceSection'],exams:['examSection'],marks:['marksSection'],analytics:['analyticsSection','smartSection'],logs:['logsSection']}
 const LINK={schedule:'Classes',attendance:'Attendance',exams:'Coming up',marks:'Marks and results',analytics:'This week',logs:'History'}
-const PLACES=[['today','Today','panels-top-left'],['todos','Tasks','list-checks'],['schedule','Classes','calendar-days'],['exams','Exams','graduation-cap'],['srs','Cards','layers'],['analytics','Progress','activity'],['settings','Settings','settings']]
+const PLACES=[['today','Today','panels-top-left'],['todos','Tasks','list-checks'],['timer','Timer','timer'],['schedule','Classes','calendar-days'],['exams','Exams','graduation-cap'],['srs','Cards','layers'],['analytics','Progress','activity'],['settings','Settings','settings']]
 const nav=byId('v8Nav'),main=byId('main-content')
 const off=sub=>!!(/** @type {any} */(window)).v8Nav?.prefs.off[sub]
 const halves=page=>(HALVES[page]||[page]).filter(s=>!off(s))
@@ -56744,13 +56764,14 @@ const button=(page,label,name)=>{
  return b
 }
 
-// A narrow screen keeps four places and puts the other three under More.
+// A narrow screen keeps four places and puts the others under More, with the timer first.
 
+const UNDER=['timer','srs','analytics','settings']
 const items=PLACES.map(([page,label,name])=>button(page,label,name))
 const more=button('more','More','ellipsis'),menu=document.createElement('div')
 more.setAttribute('aria-haspopup','true');more.setAttribute('aria-expanded','false')
 menu.id='pgMore';menu.hidden=true
-for(const[page,label,name]of PLACES.slice(4))menu.append(button(page,label,name))
+for(const[page,label,name]of PLACES.filter(p=>UNDER.includes(p[0])))menu.append(button(page,label,name))
 for(const[label,name,run]of[['Search study','search',()=>byId('f12Find').click()]]){
  const b=button('',label,name);b.dataset.act=name;b.onclick=()=>{shut();run()};menu.append(b)
 }
@@ -56793,7 +56814,7 @@ window['showPage']=sub=>{
  const page=pageOf(sub),pair=HALVES[page]
  shut()
  for(const b of [...nav.querySelectorAll('.pg-item'),...menu.querySelectorAll('button')]){
-  const on=b.dataset.page===page||b===more&&['srs','analytics','settings'].includes(page)
+  const on=b.dataset.page===page||b===more&&UNDER.includes(page)
   b.classList.toggle('active',on)
   if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')
  }

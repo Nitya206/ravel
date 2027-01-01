@@ -122,15 +122,15 @@ if ('serviceWorker' in navigator) {
      Must load before any app script so localStorage writes are captured
      from the very first one. Remove these two lines to disable sync
      entirely; the app then behaves exactly as it did before. -->
-<script src="hub-demos.js?v=20270101f"></script>
-<script src="sync-config.js?v=20270101f"></script>
-<script src="sync-engine.js?v=20270101f"></script>
-<script src="class-day.js?v=20270101f"></script>
-<script src="agent-core.js?v=20270101f" defer></script>
-<script src="agent.js?v=20270101f" defer></script>
-<script src="push-client.js?v=20270101f"></script>
-<script src="day-parts.js?v=20270101f"></script>
-<script src="zen-rules.js?v=20270101f"></script>
+<script src="hub-demos.js?v=20270101h"></script>
+<script src="sync-config.js?v=20270101h"></script>
+<script src="sync-engine.js?v=20270101h"></script>
+<script src="class-day.js?v=20270101h"></script>
+<script src="agent-core.js?v=20270101h" defer></script>
+<script src="agent.js?v=20270101h" defer></script>
+<script src="push-client.js?v=20270101h"></script>
+<script src="day-parts.js?v=20270101h"></script>
+<script src="zen-rules.js?v=20270101h"></script>
 <script>
 /* Reading-type helpers, shared by every script block below.
    All reading types count chapters. Light novels group them into volumes,
@@ -811,6 +811,12 @@ window.phubTypeLabel = function (t) {
     }
     .modal-overlay.visible { opacity: 1; pointer-events: all; }
 
+    .bk-ask { z-index: 10050; }
+    .bk-ask .modal-box { width: min(420px, calc(100% - 32px)); padding: 24px; z-index: 10051; margin-top: 18vh; }
+    .bk-ask h2 { margin: 0; font: 500 24px/1.25 var(--serif, Georgia, serif); color: var(--text-1); }
+    .bk-ask p { margin: 10px 0 0; font: 400 15px/1.5 var(--font-ui); color: var(--text-2); }
+    .bk-ask-row { display: flex; gap: 10px; margin-top: 20px; }
+    .bk-ask-row button { flex: 1; min-height: 46px; justify-content: center; text-align: center; font: 600 15px/1 var(--font-ui) !important; letter-spacing: 0 !important; text-transform: none !important; }
     /* ── .modal-box ── */
     .modal-box {
       background: linear-gradient(160deg, rgba(18,16,40,0.98) 0%, rgba(10,9,26,0.99) 100%);
@@ -6967,7 +6973,7 @@ window.phubTypeLabel = function (t) {
     // A new visitor starts with an empty library
     if (!localStorage.getItem(KEYS.library)) {
       saveData(KEYS.library, [])
-      logEvent('System initialized — welcome to RAVEL//BREAKS')
+      logEvent('Welcome to Breaks')
     }
 
     // Migration: clean up lastActivityAt from items that have never been watched
@@ -8669,13 +8675,24 @@ window.phubTypeLabel = function (t) {
       })
     }
 
+    // Shows a status that has titles, so a title just added is never out of sight.
+    function openStage(want) {
+      const cards = [...grid.querySelectorAll('.library-card')], has = id => cards.some(c => c.dataset.stage === id)
+      const to = want && has(want) ? want : has(libStage) ? libStage : (STAGES.find(st => has(st.id)) || {}).id
+      if (!to || to === libStage) return
+      libStage = to
+      _libState.stage = to; delete _libState.hold; _saveLibState()
+      stageBtns.forEach(x => x._setActive(x.dataset.stage === to))
+    }
+
     // ---- FILTER -- never re-creates DOM, just toggles display ----
     // The big panel shows the title on the go, with its real progress drawn as a ring.
     function paintLibNow() {
       const box = document.getElementById('lib-now')
       if (!box) return
       const items = loadData(KEYS.library, []).filter(i => i.status !== 'graveyard')
-      const item = items.find(i => i.status === 'watching') || items[0]
+      const started = i => i.status === 'watching' && phubCounts(i).watched > 0
+      const item = items.find(started) || items.find(i => i.status === 'watching') || items[0]
       box.hidden = !item
       box.textContent = ''
       if (!item) return
@@ -8684,7 +8701,7 @@ window.phubTypeLabel = function (t) {
         + (done ? `<circle class="done" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="${done * 100} 100" transform="rotate(-90 60 60)"/>` : '')
         + `<text x="60" y="68">${Math.round(done * 100)}%</text></svg><p></p><h2></h2><p></p><button type="button" class="rv-pill">Open it</button>`
       const [small, count] = box.querySelectorAll('p')
-      small.textContent = item.status === 'watching' ? 'On the go' : 'In your library'
+      small.textContent = started(item) ? 'On the go' : item.status === 'watching' ? 'Ready to start' : 'In your library'
       box.querySelector('h2').textContent = item.title
       count.textContent = `${c.watched} of ${c.total} ${c.unit}`
       box.querySelector('button').onclick = () => navigateTo('detail', item.id)
@@ -8697,7 +8714,8 @@ window.phubTypeLabel = function (t) {
       cards.forEach(function(card) {
         var typeOk   = activeType === 'all' || card.dataset.type === activeType
         var titleOk  = !q || (card.dataset.title || '').toLowerCase().includes(q)
-        var show     = typeOk && titleOk && card.dataset.stage === libStage
+        // A search looks at every title, whatever its status.
+        var show     = typeOk && titleOk && (!!q || card.dataset.stage === libStage)
         card.style.display = show ? '' : 'none'
         card.style.order = (libStage === 'queue' && card.dataset.queuePos) ? card.dataset.queuePos : ''
         if (show) visible++
@@ -8733,7 +8751,7 @@ window.phubTypeLabel = function (t) {
         also.appendChild(row)
       })
       const all = loadData(KEYS.library, []).filter(i => i.status !== 'graveyard')
-      const going = all.filter(i => i.status === 'watching').length
+      const going = [...cards].filter(c => c.dataset.stage === 'active').length
       const head = document.getElementById('lib-title')
       if (head) head.textContent = all.length ? `${all.length} thing${all.length > 1 ? 's' : ''} in your library.` + (going ? ` ${going} on the go.` : '') : 'Your library is empty.'
       noResults.style.display = (library.length > 0 && visible === 0) ? 'block' : 'none'
@@ -8820,7 +8838,7 @@ window.phubTypeLabel = function (t) {
       var typeRaw = (parts[1] || '').toLowerCase().replace(/\s+/g, ' ').trim()
       typeRaw = TYPE_ALIASES[typeRaw] || typeRaw
       var type  = VALID_TYPES.includes(typeRaw) ? typeRaw : 'anime'
-      var total = parseInt(parts[2], 10) || 0
+      var total = Math.max(0, parseInt(parts[2], 10) || 0)
       var newItem = buildNewItem(title, type, total)
       var lib = loadData(KEYS.library, [])
       lib.unshift(newItem)
@@ -8828,7 +8846,7 @@ window.phubTypeLabel = function (t) {
       logEvent('Added ' + title + ' to library')
       if (typeof window.__refreshDashboard === 'function') window.__refreshDashboard()
       e.target.value = ''
-      showQuickConfirmWithUndo('CONTENT CREATED: ' + title.toUpperCase(), newItem.id)
+      showQuickConfirmWithUndo('Added ' + title, newItem.id)
       // Inject card directly
       var grid2 = document.getElementById('lib-grid')
       if (grid2) {
@@ -8846,6 +8864,7 @@ window.phubTypeLabel = function (t) {
         var badge = document.getElementById('lib-file-count')
         if (badge) badge.textContent = '[' + lib.length + ' titles]'
         library = lib
+        openStage(newCard.dataset.stage)
         filterCards()
         orderLibraryCardsInGrid(grid2, normalizeLibrarySortMode(getAppSettings().librarySortMode))
       } else { renderLibrary() }
@@ -8878,12 +8897,7 @@ window.phubTypeLabel = function (t) {
         var badge = document.getElementById('lib-file-count')
         if (badge) badge.textContent = '[' + lib2.length + ' titles]'
         library = lib2
-        // A series added to Next Up: show the Next Up tab so it is right there
-        if (newItem.queuePos != null && libStage !== 'queue') {
-          libStage = 'queue'
-          _libState.stage = 'queue'; delete _libState.hold; _saveLibState()
-          stageBtns.forEach(function(x) { x._setActive(x.dataset.stage === 'queue') })
-        }
+        openStage(newItem.queuePos != null ? 'queue' : newCard.dataset.stage)
         filterCards()
         orderLibraryCardsInGrid(grid2, normalizeLibrarySortMode(getAppSettings().librarySortMode))
       })
@@ -8893,6 +8907,7 @@ window.phubTypeLabel = function (t) {
     })
 
     wireLibrarySortDropdown(filterCards)
+    openStage()
     filterCards()
   }
 
@@ -9180,7 +9195,7 @@ window.phubTypeLabel = function (t) {
     var nuBtn = card.querySelector('.lib-nextup-btn')
     if (nuBtn) nuBtn.addEventListener('click', function(e) {
       e.stopPropagation()
-      if (queueAdd(item.id)) { showQuickConfirm('NEXT UP: ' + item.title.toUpperCase()); refreshAfterQueueChange() }
+      if (queueAdd(item.id)) { showQuickConfirm(item.title + ' is next up'); refreshAfterQueueChange() }
     })
     ;[['.lib-qc-up', function() { queueMove(item.id, -1) }], ['.lib-qc-down', function() { queueMove(item.id, 1) }],
       ['.lib-qc-rm', function() { queueRemove(item.id) }], ['.lib-qc-go', function() { queueStart(item.id) }]].forEach(function(p) {
@@ -9323,7 +9338,7 @@ window.phubTypeLabel = function (t) {
       row.querySelector('.nextup-name').addEventListener('click', function() { navigateTo('detail', it.id) })
       row.querySelector('.nextup-go').addEventListener('click', function() {
         queueStart(it.id)
-        showQuickConfirm((mode === 'queue' ? 'ADDED TO WATCHING: ' : 'RESUMED: ') + it.title.toUpperCase())
+        showQuickConfirm(it.title + (mode === 'queue' ? ' moved to watching' : ' is back on'))
         refreshAfterQueueChange()
       })
       listEl.appendChild(row)
@@ -9454,6 +9469,60 @@ window.phubTypeLabel = function (t) {
     setTimeout(function() { input.classList.remove('flash-error') }, 450)
   }
 
+  // Deletes a title with its plans. Undo puts both back as they were.
+  function deleteTitle(id) {
+    var lib = loadData(KEYS.library, []), at = lib.findIndex(function(i) { return i.id === id }), item = lib[at]
+    if (!item) return
+    lib.splice(at, 1); saveData(KEYS.library, lib)
+    var sched = loadData(KEYS.schedule, {}), plans = {}
+    Object.keys(sched).forEach(function(dk) {
+      var mine = sched[dk].filter(function(e) { return e.id === id })
+      if (!mine.length) return
+      plans[dk] = mine
+      sched[dk] = sched[dk].filter(function(e) { return e.id !== id })
+      if (!sched[dk].length) delete sched[dk]
+    })
+    if (Object.keys(plans).length) saveData(KEYS.schedule, sched)
+    logEvent('Deleted ' + item.title + ' from library')
+    if (window.__refreshMissed) window.__refreshMissed()
+    navigateTo('library')
+    setTimeout(function() {
+      showQuickConfirmWithUndo('Deleted ' + item.title, function() {
+        var now = loadData(KEYS.library, [])
+        if (!now.some(function(i) { return i.id === id })) { now.splice(Math.min(at, now.length), 0, item); saveData(KEYS.library, now) }
+        var s2 = loadData(KEYS.schedule, {})
+        Object.keys(plans).forEach(function(dk) { s2[dk] = (s2[dk] || []).concat(plans[dk]) })
+        if (Object.keys(plans).length) saveData(KEYS.schedule, s2)
+        logEvent('Put back ' + item.title)
+        if (window.__refreshMissed) window.__refreshMissed()
+      })
+    }, 100)
+  }
+
+  // A question or a note in the app's own window. With no action it only informs.
+  function bkAsk(title, text, action, run) {
+    var back = document.activeElement, over = document.createElement('div'), box = document.createElement('div')
+    over.className = 'modal-overlay bk-ask visible'; box.className = 'modal-box'
+    box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', title)
+    var h = document.createElement('h2'), p = document.createElement('p'), row = document.createElement('div')
+    h.textContent = title; p.textContent = text || ''; row.className = 'bk-ask-row'
+    var no = document.createElement('button'); no.type = 'button'; no.className = action ? 'btn-ghost' : 'btn-primary'; no.textContent = action ? 'Cancel' : 'OK'
+    var close = function() { document.removeEventListener('keydown', key, true); over.remove(); if (back && back.isConnected) back.focus() }
+    var key = function(e) {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close() }
+      if (e.key === 'Tab') { var all = [].slice.call(row.children), at = all.indexOf(document.activeElement); e.preventDefault(); all[(at + (e.shiftKey ? all.length - 1 : 1)) % all.length].focus() }
+    }
+    no.addEventListener('click', close); row.appendChild(no)
+    if (action) {
+      var yes = document.createElement('button'); yes.type = 'button'; yes.className = 'btn-primary'; yes.textContent = action
+      yes.addEventListener('click', function() { close(); run() }); row.appendChild(yes)
+    }
+    over.addEventListener('click', function(e) { if (e.target === over) close() })
+    box.appendChild(h); if (text) box.appendChild(p); box.appendChild(row); over.appendChild(box); document.body.appendChild(over)
+    document.addEventListener('keydown', key, true); no.focus()
+  }
+  function bkSay(text) { bkAsk(text) }
+
   function showQuickConfirm(msg) {
     const el = document.getElementById('lib-qa-confirm')
     if (!el) return
@@ -9462,32 +9531,23 @@ window.phubTypeLabel = function (t) {
     setTimeout(function() { el.classList.remove('visible') }, 2000)
   }
 
-  function showQuickConfirmWithUndo(msg, itemId) {
+  // `back` is the id of a title that was just added, or what puts a change back.
+  function showQuickConfirmWithUndo(msg, back) {
     const el = document.getElementById('lib-qa-confirm')
     if (!el) return
     el.innerHTML = ''
     var txt = document.createElement('span')
     txt.textContent = msg + '  '
     var undoBtn = document.createElement('button')
-    undoBtn.textContent = '↩ UNDO'
+    undoBtn.textContent = 'Undo'
     undoBtn.style.cssText = 'background:rgba(255,96,64,0.18);border:1px solid rgba(255,96,64,0.4);color:var(--accent-warm);font:700 10px var(--font-mono);letter-spacing:0.08em;border-radius:6px;padding:2px 8px;cursor:pointer;margin-left:8px;transition:all 120ms;'
     undoBtn.addEventListener('click', function() {
-      var lib = loadData(KEYS.library, [])
-      var idx = lib.findIndex(function(i) { return i.id === itemId })
-      if (idx !== -1) lib.splice(idx, 1)
-      saveData(KEYS.library, lib)
-      // Remove card from DOM
-      var card = document.querySelector('.library-card[data-item-id="' + itemId + '"]')
-      if (card) card.remove()
-      // Try by queue btn as fallback
-      var queueBtn = document.querySelector('.lib-watch-next-btn[data-item-id="' + itemId + '"]')
-      if (queueBtn) { var c2 = queueBtn.closest('.library-card'); if (c2) c2.remove() }
-      var badge = document.getElementById('lib-file-count')
-      if (badge) badge.textContent = '[' + lib.length + ' titles]'
-      library = lib
-      el.classList.remove('visible')
-      el.innerHTML = ''
-      logEvent('Undid adding item ' + itemId)
+      if (typeof back === 'function') back()
+      else {
+        var lib = loadData(KEYS.library, []), gone = lib.find(function(i) { return i.id === back })
+        if (gone) { saveData(KEYS.library, lib.filter(function(i) { return i.id !== back })); logEvent('Took back ' + gone.title) }
+      }
+      navigateTo('library')
     })
     el.appendChild(txt)
     el.appendChild(undoBtn)
@@ -9690,7 +9750,7 @@ window.phubTypeLabel = function (t) {
     closeXBtn.addEventListener('mouseleave', () => { closeXBtn.style.color = 'var(--text-3)'; closeXBtn.style.borderColor = 'rgba(100,160,255,0.12)'; closeXBtn.style.background = 'rgba(255,255,255,0.04)'; })
 
     box.innerHTML =
-      '<div class="modal-title-row">ADD A TITLE</div>' +
+      '<div class="modal-title-row">Add a title</div>' +
       '<div style="font:500 11px var(--font-mono);letter-spacing:0.1em;color:var(--text-3);margin:-10px 0 12px 0;text-transform:uppercase;">Add title, status, schedule, and style in one flow</div>' +
       '<button type="button" class="btn-ghost" id="modal-advanced-toggle" style="margin:0 0 10px 0;padding:5px 10px;font-size: 11px;">Show Advanced Fields</button>' +
 
@@ -9791,7 +9851,7 @@ window.phubTypeLabel = function (t) {
 
       '<div class="modal-footer" style="position:sticky;bottom:-20px;margin-top:14px;padding:12px 0 2px;border-top:1px solid rgba(100,160,255,0.16);background:linear-gradient(180deg,rgba(10,10,28,0),rgba(10,10,28,0.96) 32%);">' +
         '<button class="btn-ghost" id="modal-cancel-btn">Cancel</button>' +
-        '<button class="btn-primary" id="modal-submit-btn">CREATE CONTENT</button>' +
+        '<button class="btn-primary" id="modal-submit-btn">Add it</button>' +
       '</div>'
 
     box.insertBefore(closeXBtn, box.firstChild)
@@ -9977,7 +10037,7 @@ window.phubTypeLabel = function (t) {
       titleErr.classList.remove('visible')
 
       const type     = box.querySelector('#modal-type').value
-      const total    = parseInt(box.querySelector('#modal-total').value, 10) || 0
+      const total    = Math.max(0, parseInt(box.querySelector('#modal-total').value, 10) || 0)
       var ratingIMDb = parseFloat(box.querySelector('#modal-rating-imdb').value) || 0
       var ratingMAL  = parseFloat(box.querySelector('#modal-rating-mal').value)  || 0
       var ratingMDL  = parseFloat(box.querySelector('#modal-rating-mdl') ? box.querySelector('#modal-rating-mdl').value : '0') || 0
@@ -10123,7 +10183,7 @@ window.phubTypeLabel = function (t) {
       if (typeof window.__refreshDashboard === 'function') window.__refreshDashboard()
       closeModal()
       if (onSuccess) onSuccess(newItem)
-      setTimeout(function() { showQuickConfirmWithUndo('CONTENT CREATED: ' + title.toUpperCase(), newItem.id) }, 100)
+      setTimeout(function() { showQuickConfirmWithUndo('Added ' + title, newItem.id) }, 100)
     })
 
     var modalStatusSel = box.querySelector('#modal-status')
@@ -10697,9 +10757,8 @@ window.phubTypeLabel = function (t) {
     gravWrap.appendChild(gravBtn)
     var delBtn2 = document.createElement('button'); delBtn2.className = 'btn-danger'; delBtn2.style.width = '100%'; delBtn2.textContent = 'Delete'
     delBtn2.addEventListener('click', function() {
-      if (!getAppSettings().detailConfirmActions || confirm('Delete "'+item.title+'"?')) {
-        var lib = loadData(KEYS.library,[]); saveData(KEYS.library, lib.filter(function(i){return i.id!==id})); logEvent('Deleted '+item.title); navigateTo('library')
-      }
+      var gone = function() { deleteTitle(id) }
+      if (getAppSettings().detailConfirmActions) bkAsk('Delete ' + item.title + '?', '', 'Delete', gone); else gone()
     })
     gravWrap.appendChild(delBtn2)
     heroRight.appendChild(gravWrap)
@@ -11804,7 +11863,7 @@ window.phubTypeLabel = function (t) {
         item.status = it6.status
         saveData(KEYS.library, lib6)
         drawNextUpBtn()
-        showQuickConfirmWithUndo((it6.status === 'on-hold' ? 'ON HOLD: ' : 'RESUMED: ') + item.title.toUpperCase(), null)
+        showQuickConfirm(item.title + (it6.status === 'on-hold' ? ' is on hold' : ' is back on'))
       }
     })
     gravWrap.appendChild(holdBtn)
@@ -11829,7 +11888,7 @@ window.phubTypeLabel = function (t) {
         item.status = after.status || item.status
         // keep the Put on Hold / Resume button in step with the new status
         holdBtn.textContent = item.status === 'on-hold' ? 'Take off hold' : 'Put on hold'
-        showQuickConfirm((inQ ? (item.status === 'watching' ? 'BACK TO WATCHING: ' : 'REMOVED FROM NEXT UP: ') : 'NEXT UP: ') + item.title.toUpperCase())
+        showQuickConfirm(item.title + (inQ ? (item.status === 'watching' ? ' is back in watching' : ' left Next up') : ' is next up'))
         drawNextUpBtn()
       })
       nuWrap.appendChild(b)
@@ -11851,23 +11910,8 @@ window.phubTypeLabel = function (t) {
     deleteBtn.style.cssText = 'width:100%;'
     deleteBtn.textContent = 'Delete'
     deleteBtn.addEventListener('click', function() {
-      var canDelete = !getAppSettings().detailConfirmActions || confirm('⚠️  Permanently delete "' + item.title + '" from library? This cannot be undone.')
-      if (canDelete) {
-        var lib = loadData(KEYS.library, [])
-        lib = lib.filter(function(i) { return i.id !== id })
-        saveData(KEYS.library, lib)
-        // Clean up all schedule entries for this item
-        var sched = loadData(KEYS.schedule, {})
-        Object.keys(sched).forEach(function(dk) {
-          sched[dk] = sched[dk].filter(function(e) { return e.id !== id })
-          if (sched[dk].length === 0) delete sched[dk]
-        })
-        saveData(KEYS.schedule, sched)
-        logEvent('Deleted ' + item.title + ' from library')
-        if (window.__refreshMissed) window.__refreshMissed()
-        navigateTo('library')
-        showQuickConfirmWithUndo('DELETED: ' + item.title.toUpperCase(), null)
-      }
+      var gone = function() { deleteTitle(id) }
+      if (getAppSettings().detailConfirmActions) bkAsk('Delete ' + item.title + '?', 'Its episodes, notes and plans go too.', 'Delete', gone); else gone()
     })
     deleteWrap.appendChild(deleteBtn)
     gravWrap.appendChild(deleteWrap)
@@ -11926,7 +11970,8 @@ window.phubTypeLabel = function (t) {
         toArcsBtn.style.cssText = 'width:100%;font-size: 11px;letter-spacing:0.08em;margin-top:6px;opacity:0.85;'
         toArcsBtn.textContent = '\u21c4 Convert seasons to ' + (phubIsVolume(item) ? 'Volumes' : 'Arcs') + ' (adds prologue / epilogue)'
         toArcsBtn.addEventListener('click', function() {
-          if (!confirm('Turn this item\'s seasons into ' + (phubIsVolume(item) ? 'volumes' : 'arcs') + '?\n\nChapters you have read, ratings and titles stay. You can then set a prologue and epilogue for each one.')) return
+          var word = phubIsVolume(item) ? 'volumes' : 'arcs'
+          bkAsk('Turn the seasons into ' + word + '?', 'Chapters you have read, ratings and titles stay. You can then set a prologue and epilogue for each one.', 'Turn into ' + word, function() {
           var libC = loadData(KEYS.library, [])
           var itC = libC.find(function(i) { return i.id === id })
           if (!itC || !phubSeasonsToArcs(itC)) return
@@ -11934,6 +11979,7 @@ window.phubTypeLabel = function (t) {
           var qC = loadData(KEYS.queuedEps, {}); if (qC[id]) { delete qC[id]; saveData(KEYS.queuedEps, qC) }   // queued keys used the old numbering
           logEvent(item.title + ' now uses ' + (phubIsVolume(itC) ? 'volumes' : 'arcs'))
           navigateTo('detail', id, true)
+          })
         })
         addSeasonWrap.appendChild(toArcsBtn)
       }
@@ -12263,6 +12309,7 @@ window.phubTypeLabel = function (t) {
             '<button class="btn-ghost" id="grav-cancel" style="flex:1 1 0!important;width:auto!important;min-width:0!important;white-space:nowrap;text-align:center!important;justify-content:center!important">Never mind</button>' +
           '</div>' +
         '</div>'
+      gravWrap.scrollIntoView({ block: 'center', behavior: 'instant' })
       var selectedReason = ''
       gravWrap.querySelectorAll('[data-reason]').forEach(function(rb) {
         rb.addEventListener('click', function() {
@@ -14644,7 +14691,7 @@ window.phubTypeLabel = function (t) {
 
     var seasons = (item.seasons || []).slice()
     if (!seasons.length) {
-      alert('No seasons found. Add a season first.')
+      bkSay('No seasons found. Add a season first.')
       return
     }
 
@@ -14989,7 +15036,7 @@ window.phubTypeLabel = function (t) {
 
     var arcs = (item.arcs || []).slice()
     if (!arcs.length) {
-      alert(phubArcWord(item, 'No arcs found. Add an arc first.'))
+      bkSay(phubArcWord(item, 'No arcs found. Add an arc first.'))
       return
     }
 
@@ -15363,9 +15410,9 @@ window.phubTypeLabel = function (t) {
       var start = box.querySelector('#rfi-start').value
       var count = parseInt(box.querySelector('#rfi-end').value, 10)
       var epS   = parseInt(box.querySelector('#rfi-ep-start').value, 10) || 1
-      if (!day || !start || !count || count < 1) { alert('Please fill in day, start date, and episode count.'); return }
+      if (!day || !start || !count || count < 1) { bkSay('Please fill in day, start date, and episode count.'); return }
       var dates = getWeeklyDatesFromCount(day, start, count)
-      if (dates.length === 0) { alert('No matching dates. Check the date range.'); return }
+      if (dates.length === 0) { bkSay('No matching dates. Check the date range.'); return }
       var rfiWin = (box.querySelector('#rfi-win') || {}).value || null
       var sched2 = loadData(KEYS.schedule, {})
       dates.forEach(function(dk, idx) {
@@ -15476,7 +15523,7 @@ window.phubTypeLabel = function (t) {
       if (dSelVal === '__custom__') {
         var customInp = box.querySelector('#sched-custom-date-inp-sel')
         finalDateKey = customInp ? customInp.value : ''
-        if (!finalDateKey) { alert('Please pick a date.'); return }
+        if (!finalDateKey) { bkSay('Please pick a date.'); return }
       } else {
         finalDateKey = dSelVal
       }
@@ -15595,9 +15642,9 @@ window.phubTypeLabel = function (t) {
     box.querySelector('#wse-save').addEventListener('click', function() {
       var day   = box.querySelector('#wse-day').value
       var start = box.querySelector('#wse-start').value
-      if (!day || !start) { alert('Please fill in day and start date.'); return }
+      if (!day || !start) { bkSay('Please fill in day and start date.'); return }
       var dates = getWeeklyDatesFromStart(day, start, sortedEps.length)
-      if (dates.length === 0) { alert('No dates generated.'); return }
+      if (dates.length === 0) { bkSay('No dates generated.'); return }
 
       var sched = loadData(KEYS.schedule, {})
       dates.forEach(function(dk, idx) {
@@ -15934,7 +15981,7 @@ window.phubTypeLabel = function (t) {
     if (!library) library = loadData(KEYS.library, []);
     var watching = library.filter(function(i) { return i.status === 'watching' || i.status === 'upcoming' })
     if (watching.length === 0) {
-      alert('No watching or upcoming items to schedule. Add something to your library first.');
+      bkSay('No watching or upcoming items to schedule. Add something to your library first.');
       return;
     }
 
@@ -16148,7 +16195,7 @@ window.phubTypeLabel = function (t) {
         if (dSelVal === '__custom__') {
           var customInp = box.querySelector('#sched-custom-date-inp');
           finalDateKey = customInp ? customInp.value : '';
-          if (!finalDateKey) { alert('Please pick a date.'); return; }
+          if (!finalDateKey) { bkSay('Please pick a date.'); return; }
         } else {
           finalDateKey = dSelVal;
         }
@@ -16181,9 +16228,9 @@ window.phubTypeLabel = function (t) {
       var recStart = box.querySelector('#sched-rec-start').value;
       var recCount = parseInt(box.querySelector('#sched-rec-end').value, 10);
       var recEpS   = parseInt(box.querySelector('#sched-rec-ep-start').value, 10) || 1;
-      if (!recDay || !recStart || !recCount || recCount < 1) { alert('Please fill in day, start date, and episode count.'); return; }
+      if (!recDay || !recStart || !recCount || recCount < 1) { bkSay('Please fill in day, start date, and episode count.'); return; }
       var dates = getWeeklyDatesFromCount(recDay, recStart, recCount);
-      if (dates.length === 0) { alert('No matching dates found. Check the date range.'); return; }
+      if (dates.length === 0) { bkSay('No matching dates found. Check the date range.'); return; }
       var itemId  = recSel.value;
       var recItem = watching.find(function(i) { return i.id === itemId });
       if (!recItem) return;
@@ -16405,8 +16452,8 @@ window.phubTypeLabel = function (t) {
     headerRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--space-4);'
     headerRow.innerHTML =
       '<div class="section-header" style="margin-bottom:0;padding-bottom:0;border-bottom:none;">Everything in your library</div>' +
-      '<span style="font:var(--text-xs) var(--font-mono);color:var(--text-3);">[' +
-        library.length + ' titles]</span>'
+      '<span style="font:var(--text-xs) var(--font-mono);color:var(--text-3);">' +
+        library.length + (library.length === 1 ? ' title' : ' titles') + '</span>'
     main.appendChild(headerRow)
 
     var sep = document.createElement('div')
@@ -16498,8 +16545,8 @@ window.phubTypeLabel = function (t) {
       if (filtered.length === 0) {
         wrap.innerHTML =
           '<div style="text-align:center;padding:var(--space-12) 0;">' +
-            '<div style="font:600 var(--text-md) var(--font-mono);color:var(--text-3);letter-spacing:0.08em;">NO OPERATIONS ON RECORD</div>' +
-            '<div style="font:var(--text-sm) var(--font-ui);color:var(--text-3);margin-top:var(--space-3);">Your manifest is empty. Add content to the library to begin.</div>' +
+            '<div style="font:600 var(--text-md) var(--font-mono);color:var(--text-3);letter-spacing:0.08em;">Nothing here</div>' +
+            '<div style="font:var(--text-sm) var(--font-ui);color:var(--text-3);margin-top:var(--space-3);">' + (library.length ? 'No title matches these filters.' : 'Add a title in Library and it shows up here.') + '</div>' +
           '</div>'
         return
       }
@@ -16535,7 +16582,7 @@ window.phubTypeLabel = function (t) {
     statusWrap.className = 'manifest-status'
     if (item.status === 'watching') {
       var itemWatched = item.type === 'social' ? 1 : (item.watchedEpisodes || []).length
-      var watchLabel = itemWatched === 0 ? 'NOT STARTED' : item.type === 'social' ? 'ACTIVE' : (phubIsRead(item.type)) ? 'READING' : 'WATCHING'
+      var watchLabel = itemWatched === 0 ? 'Not started' : item.type === 'social' ? 'Active' : (phubIsRead(item.type)) ? 'Reading' : 'Watching'
       statusWrap.innerHTML =
         '<span class="manifest-status-watch-chip' + (itemWatched === 0 ? ' not-started' : '') + '">' +
           '<span class="chip-dot"' + (itemWatched === 0 ? ' style="background:var(--text-3)"' : '') + '></span>' + watchLabel +
@@ -16552,7 +16599,7 @@ window.phubTypeLabel = function (t) {
         '</span>'
     } else {
       var S = { completed:['lib-status-dot completed','DONE','var(--text-3)'],
-                graveyard:['lib-status-dot graveyard','DEAD','var(--danger)'] }
+                graveyard:['lib-status-dot graveyard','DROPPED','var(--danger)'] }
       var s = S[item.status] || ['lib-status-dot watching','WATCH','var(--success)']
       statusWrap.innerHTML =
         '<span class="' + s[0] + '"></span>' +
@@ -16847,7 +16894,7 @@ window.phubTypeLabel = function (t) {
       if (!clearPending) {
         // First click — arm the button
         clearPending = true
-        clearBtn.textContent = 'CONFIRM CLEAR?'
+        clearBtn.textContent = 'Tap again to clear'
         clearBtn.style.borderColor = 'rgba(255,59,107,0.6)'
         clearBtn.style.color = '#ff3b6b'
         clearConfirmTimeout = setTimeout(function() {
@@ -16867,9 +16914,10 @@ window.phubTypeLabel = function (t) {
         saveData(KEYS.log, [])
         var feed = document.getElementById('log-feed-wrap')
         if (feed) renderLogFeed(feed)
+        countLog()
         var flash = document.createElement('span')
         flash.style.cssText = 'font:var(--text-xs) var(--font-mono);color:var(--success);margin-left:var(--space-3);'
-        flash.textContent = 'LOG CLEARED.'
+        flash.textContent = 'Cleared'
         clearWrap.appendChild(flash)
         setTimeout(function() { flash.remove() }, 2000)
       }
@@ -16884,11 +16932,14 @@ window.phubTypeLabel = function (t) {
 
     var sub = document.createElement('div')
     sub.className = 'log-sub'
+    function countLog() {
     var _logLocal = loadData(KEYS.log, [])
     var _logToday = _logLocal.filter(function(e){ return e.timestamp.slice(0,10)===localDateStr() }).length
     var _logTotal = _logLocal.length
     var _logWatchedTotal = _logLocal.filter(function(e){ return e.text.indexOf('Watched ep')!==-1||e.text.indexOf('Read ch')!==-1 }).length
     sub.innerHTML = 'Everything you do here, saved as you go. &nbsp;<span style="color:var(--text-3);opacity:0.7;">' + _logTotal + ' events · ' + _logToday + ' today · ' + _logWatchedTotal + ' episodes watched</span>'
+    }
+    countLog()
     main.appendChild(sub)
 
     // Log search bar
@@ -18441,7 +18492,8 @@ window.phubTypeLabel = function (t) {
     watchDates.sort()
     var earliest = watchDates[0]
     var latest = watchDates[watchDates.length - 1]
-    var weekSpan = Math.max((latest - earliest) / (7 * 24 * 3600 * 1000), 1 / 7)
+    // A few episodes on one day count as that week's, so one evening does not set a daily pace.
+    var weekSpan = Math.max((latest - earliest) / (7 * 24 * 3600 * 1000), 1)
     var epsPerWeek = watchDates.length / weekSpan
 
     var remaining = (item.totalEpisodes || 0) - (item.watchedEpisodes || []).length
@@ -18776,15 +18828,16 @@ window.phubTypeLabel = function (t) {
         reader.onload = function(ev) {
           try {
             var data = JSON.parse(ev.target.result)
-            var confirmed = confirm('This will overwrite all current data with the backup. Continue?')
-            if (!confirmed) return
-            Object.values(KEYS).forEach(function(k) {
-              if (data[k] !== undefined) saveData(k, data[k])
+            if (!data || typeof data !== 'object' || !Object.values(KEYS).some(function(k) { return data[k] !== undefined })) throw new Error('not a backup')
+            bkAsk('Replace what is here with this backup?', 'Everything in Breaks now is swapped for what is in ' + file.name + '.', 'Replace', function() {
+              Object.values(KEYS).forEach(function(k) {
+                if (data[k] !== undefined) saveData(k, data[k])
+              })
+              logEvent('Imported data backup from ' + file.name)
+              navigateTo('dashboard')
             })
-            logEvent('Imported data backup from ' + file.name)
-            navigateTo('dashboard')
           } catch(e) {
-            alert('Invalid backup file. Make sure it was exported from RAVEL//BREAKS.')
+            bkSay('That file is not a Breaks backup. Nothing was changed.')
           }
         }
         reader.readAsText(file)
@@ -20551,8 +20604,8 @@ window.phubTypeLabel = function (t) {
 
   })();
   </script>
-  <script src="hub-nav.js?v=20270101f"></script>
-  <script src="ravel-bar.js?v=20270101f"></script>
+  <script src="hub-nav.js?v=20270101h"></script>
+  <script src="ravel-bar.js?v=20270101h"></script>
   <script>window.RavelTop && RavelTop.mount()</script>
 
 <!-- ══ MOBILE-FIX · phone nav affordance ═══════════════════════════════════

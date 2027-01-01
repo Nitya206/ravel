@@ -51,11 +51,13 @@
     if (!t) return null;
     var split = null;
     t = t.replace(/\s*(?:split|÷|\/)\s*(\d{1,2})\s*(?:ways?|people)?\s*$/i, function (_, n) { split = +n; return ''; }).trim();
+    // "-5" and "1e9" are not amounts someone spent, so they are asked about.
+    if (/^(?:₹|rs\.?|inr)?\s*[-−–]\s*(?:₹|rs\.?|inr)?\s*\d/i.test(t) || /(?:^|\s)\d[\d.]*e[+-]?\d+/i.test(t)) return { amt: null, odd: true, note: t, cat: null, split: split };
     var m = t.match(/(?:₹|rs\.?|inr)?\s*(\d[\d,]*(?:\.\d{1,2})?)\s*(?:₹|rs|rupees?)?/i);
     if (!m) return { amt: null, note: t, cat: guessCat(t, expenses), split: split };
     var amt = parseFloat(m[1].replace(/,/g, ''));
     var note = (t.slice(0, m.index) + ' ' + t.slice(m.index + m[0].length)).replace(/\s+/g, ' ').trim();
-    note = note.replace(/^(for|on)\s+/i, '');
+    note = note.replace(/^(for|on)\s+/i, '').replace(/^[-−–]\s+|\s+[-−–]$/g, '');
     return { amt: isFinite(amt) && amt > 0 ? amt : null, note: note, cat: guessCat(note, expenses), split: split && split > 1 ? split : null };
   }
 

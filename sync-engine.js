@@ -1797,6 +1797,8 @@ margin-left:8px;cursor:pointer;padding:3px;order:1}\
     },
     on: function (fn) { listeners.push(fn); return function () { listeners = listeners.filter(function (f) { return f !== fn; }); }; },
     signIn: onClickDot,
+    /** The next write of this key is on purpose, even when it matches an older copy. */
+    meant: function (k) { delete state.replaced[k]; },
     /** An edit made here by the agent. The page redraws as it does for another device's edit. */
     touched: function (k, before, next) {
       if (before !== null) state.replaced[k] = { old: before, at: Date.now() };

@@ -268,7 +268,11 @@ form.busy .go{background:var(--c)!important;color:var(--on)!important}form.busy 
     const STOPPED = 'Stopped';
     let talk = [], draft = null, photos = [], busy = false, halt = null;
     input.placeholder = placeholder;
-    const down = () => { log.scrollTop = log.scrollHeight; };
+    // A reply taller than the chat shows from its first line.
+    const down = () => {
+      const last = log.lastElementChild, long = last?.matches('.opens') ? last.previousElementSibling : last;
+      log.scrollTop = long?.matches('.ai') && long.offsetHeight > log.clientHeight * 0.8 ? long.offsetTop - log.offsetTop - 12 : log.scrollHeight;
+    };
     // On a touch screen the chat in a page has no scroll of its own, so a finger on it moves the page. Older messages fold away.
     const fold = (who) => {
       if (who !== 'me' || !root.querySelector('.bar')) return;
@@ -377,7 +381,7 @@ form.busy .go{background:var(--c)!important;color:var(--on)!important}form.busy 
       const mine = say('me', text + (images.length ? '\n' + images.length + (images.length > 1 ? ' photos' : ' photo') : ''));
       const wait = say('ai wait', ''); wait.innerHTML = thread(true); wait.append(el('span', '', images.length ? 'Reading the photo…' : 'On it…'));
       const slow = setTimeout(() => { wait.lastChild.textContent = 'The free AI is slow right now. Still trying…'; }, 8000);
-      let calls = [], reply = '', problem = '', then = null, went = false, slides = null; const how = !local && !images.length && !draft ? C.howTo?.(PAGE, text) : null, topics = new Set(how?.topics);
+      let calls = [], reply = '', problem = '', then = null, went = false, slides = null, refused = []; const how = !local && !images.length && !draft ? C.howTo?.(PAGE, text) : null, topics = new Set(how?.topics);
       try {
         const fast = !local && !images.length && (C.readFast(app || PAGE, text, draft?.calls) || !draft && C.openFast?.(PAGE, text));
         if (!fast && !local && !images.length && !draft && !how) slides = await Promise.race([Promise.resolve(C.slideFor?.(text)).catch(() => null), stopped]);
@@ -407,6 +411,7 @@ form.busy .go{background:var(--c)!important;color:var(--on)!important}form.busy 
             // What works stays on the card. A lookup is answered at once, and a part that cannot work goes back to the AI one time.
             const now = C.join(kept, fresh), tried = await Promise.race([C.lookIn(now, C.tryOut(now)), stopped]), of = (c) => tried[now.indexOf(c)];
             kept = now.filter((c, i) => tried[i].ok && !C.tools[c.name]?.answer);
+            if (fresh.length) refused = fresh.filter((c) => !of(c).ok && !C.tools[c.name]?.answer).map((c) => of(c).line).filter(Boolean);
             const looks = fresh.some((c) => C.tools[c.name]?.answer);
             if (!wants.length && !looks && (fresh.every((c) => of(c).ok) || again++)) { all = now; break; }
             messages.push({ role: 'ai', text: out.text || '', calls: out.calls, raw: out.raw }, { role: 'tools', results: out.calls.map((c) => {
@@ -436,7 +441,11 @@ form.busy .go{background:var(--c)!important;color:var(--on)!important}form.busy 
       else if (slides) { log.append(slideCard(slides)); down(); }
       else if (calls.length) show(calls, reply, then);
       else {
-        say('ai', reply || 'I couldn’t find anything to do there.');
+        const said = say('ai', reply || 'I couldn’t find anything to do there.');
+        // The AI may say it is done when nothing was. What really happened is added under it.
+        const claims = !went && /^\W*(?:(?:ok|okay|great|sure|all)\W+)?(?:saved|done|added|deleted|removed|marked|logged|updated|moved|created|set)\b/i.test(reply);
+        if (refused.length && !went) said.append(el('div', 'bad', [...new Set(refused)].slice(0, 3).join('\n').replaceAll('a date, YYYY-MM-DD', 'a real date')));
+        if (claims) said.append(el('div', 'note', 'Nothing new was saved just now.'));
         // A demo for a how-to question, else a button for each thing the answer names. A page that was just opened needs none.
         const demos = topics.size && reply ? C.demosFor([...topics]) : [], opens = demos.length || went || !reply ? [] : C.opensFor(reply);
         if (demos.length || opens.length) { const row = el('div', 'opens'); for (const d of demos) row.append(button(d.label, d.run, 'go')); for (const o of opens) row.append(opener(o)); log.append(row); down(); }
