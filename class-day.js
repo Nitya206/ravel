@@ -35,3 +35,16 @@ window.ClassDay = window.ClassDay || (() => {
     }
     return { on, clock };
 })();
+
+// Fetches the AI's files along with the page on a device that has the AI, so its button and boxes come up with the page.
+(function () {
+  try {
+    if (!(JSON.parse(localStorage.getItem('__sync_agent_on')) || {}).on || !(localStorage.getItem('__sync_cred_v1') || localStorage.getItem('__sync_google_v1'))) return;
+    var v = (document.currentScript.src.split('?')[1] || '');
+    ['app', 'study', 'marks', 'breaks', 'care', 'money', 'notify'].forEach(function (name) {
+      var l = document.createElement('link');
+      l.rel = 'preload'; l.as = 'script'; l.href = 'agent-' + name + '.js' + (v ? '?' + v : '');
+      document.head.appendChild(l);
+    });
+  } catch (_) {}
+})();

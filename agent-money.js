@@ -576,6 +576,17 @@
     return out.join(' ');
   }
 
+  // A price to drag, with the verdict of the Money page under it.
+  C.priceSlide = (price) => {
+    const BC = core(), b = asOpened(), k = BC.calc(b);
+    if (!k.plan || !(price > 0)) return null;
+    const top = Math.max(price * 2, 100), step = top <= 400 ? 5 : top <= 2000 ? 10 : top <= 10000 ? 50 : 500, max = Math.ceil(top / step) * step;
+    return { label: '', title: 'If you spend', min: 0, max, step, value: price, mark: k.freeToday > 0 && k.freeToday < max ? Math.floor(k.freeToday) : undefined, pin: 'today', now: rs(Math.max(0, Math.floor(k.freeToday))) + ' is free today.', say: (v) => {
+      const x = BC.afford(b, Math.max(v, 0.01));
+      return { at: rs(v), big: v ? x.verdict.replace(/\.$/, '') : 'Nothing spent', tone: x.cls === 'no' ? 'no' : 'yes', words: true, line: v ? x.more[0] || '' : '' };
+    } };
+  };
+
   // ---------- Declaring ----------
 
   const rows = (label, description, properties, required) => ({ label, type: 'array', description, items: { type: 'object', properties, ...(required && { required }) } });
@@ -715,7 +726,9 @@
         : { notSet: true, spent: k.spent };
       out.categories = byCategory(copy, k).map((x) => ({ category: x.c, spent: x.spent, limit: x.limit }));
       out.freeSavings = BC.savingsPool(copy).free;
+      out.howCanSpendAddsUp = C.moneySum?.(copy) || undefined;
     }
+    if (b.expenses.length > 15) { out.recentTotal = b.expenses.length; out.recentNote = 'Only the last 15 are listed here.'; }
     out.recent = b.expenses.slice().sort((x, y) => String(x.date).localeCompare(String(y.date)) || x.ts - y.ts).slice(-15).map((e) => ({ id: e.id, amount: e.amt, note: scrub(e.note), category: e.cat, date: e.date }));
     out.goals = b.goals.map((g) => ({ id: g.id, name: scrub(g.name), target: g.target, saved: g.saved || 0, by: g.date || undefined }));
     out.received = b.incomes.slice(-8).map((x) => ({ id: x.id, amount: x.amt, note: scrub(x.note), date: x.date, toSavings: x.toSavings || undefined }));

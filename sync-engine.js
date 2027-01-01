@@ -197,6 +197,9 @@
      The native write always runs first and its result is preserved, so app
      behaviour (including quota errors) is bit-for-bit unchanged.
   ══════════════════════════════════════════════════════════════════ */
+  // The AI keeps a short list of what changed on this device.
+  function wrote(k, prev) { try { if (window.__ravelWrote) window.__ravelWrote(k, prev); } catch (_) {} }
+
   SP.setItem = function (k, v) {
     var watch = this === window.localStorage && !state.applying && isSyncable(k);
     var prev = watch ? rawGet(k) : null;
@@ -223,7 +226,7 @@
       return;
     }
     var r = nativeSet.apply(this, arguments);
-    if (watch && !same) { delete state.replaced[k]; markDirty(k, prev === null); }
+    if (watch && !same) { delete state.replaced[k]; markDirty(k, prev === null); wrote(k, prev); }
     return r;
   };
   // app.html keeps several apps open. A change made in one of them reaches the
@@ -246,9 +249,9 @@
   }
   SP.removeItem = function (k) {
     var watch = this === window.localStorage && !state.applying && isSyncable(k);
-    var existed = watch && rawGet(k) !== null;
+    var prev = watch ? rawGet(k) : null, existed = prev !== null;
     var r = nativeRemove.apply(this, arguments);
-    if (watch && existed) markDirty(k);
+    if (watch && existed) { markDirty(k); wrote(k, prev); }
     return r;
   };
   SP.clear = function () {
@@ -630,6 +633,11 @@
         out.delete(CURSOR);
         return out;
       },
+      // The two copies from before a first sign-in joined them, for 30 days.
+      keep: async function (two) { try { await run('readwrite', function (s) { return s.put(two, 'before|' + state.userId); }); } catch (_) {} },
+      kept: async function () {
+        try { var two = await run('readonly', function (s) { return s.get('before|' + state.userId); }); return two && Date.now() - two.at < 2592000000 ? two : null; } catch (_) { return null; }
+      },
       remove: async function (k) { memory.delete(id(k)); try { await run('readwrite', function (s) { return s.delete(id(k)); }); } catch (_) {} },
       clear: async function () { memory.clear(); try { await run('readwrite', function (s) { return s.clear(); }); } catch (_) {} }
     };
@@ -707,6 +715,26 @@
     return false;
   }
 
+  // The page updates in place. What it draws again shows at once, with no entrance, and the page stays where it was scrolled.
+  function still() {
+    var end = Date.now() + 700, y = window.scrollY, moved = false, running = window.__ravelStill > Date.now();
+    window.__ravelStill = end;
+    if (running) return;
+    function touch() { moved = true; }
+    ['wheel', 'touchmove', 'keydown', 'pointerdown'].forEach(function (t) { addEventListener(t, touch, { capture: true, passive: true, once: true }); });
+    function step() {
+      (document.getAnimations ? document.getAnimations() : []).forEach(function (a) {
+        var el = a.effect && a.effect.target;
+        if (!el || el.getRootNode() !== document || el.closest('[role=status],[role=alert],[role=dialog],.toast,.scrim')) return;
+        var t = a.effect.getComputedTiming();
+        if (t.endTime < 3000 && a.playState === 'running') try { a.finish(); } catch (_) {}
+      });
+      if (!moved && window.scrollY !== y) window.scrollTo({ top: y, behavior: 'instant' });
+      if (Date.now() < window.__ravelStill) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
   function doRerender() {
     if (busy()) { scheduleRerender(); return; }   // try again shortly
     var changed = Object.keys(state.pendingKeys);
@@ -716,6 +744,7 @@
     // sync after every page load used to redraw unconditionally, which in the
     // Procrastination Hub means re-navigating to the page you're already on.
     if (!changed.length) return;
+    still();
 
     // An app that caches state in memory (rather than reading localStorage on
     // every render) has to re-hydrate before it redraws, and only it knows how.
@@ -1100,13 +1129,13 @@
     if (signedOut()) { state.client = null; state.userId = null; setStatus('unpaired', 'Signed out'); return; }
 
     // Notes about another account's copies say nothing about this one.
-    var mode, last = rawGet(USER_KEY), otherAccount = !!last && last !== state.userId;
+    var joined = null, last = rawGet(USER_KEY), otherAccount = !!last && last !== state.userId;
     if (otherAccount && rawGet(META_KEY)) { rawDel(META_KEY); meta = {}; await bases.clear(); }
 
     // A browser that lost its data starts over. Old copies must not make the
     // missing keys look like deletions.
     if (!rawGet(META_KEY)) {
-      var remote = await askAll(function () { return state.client.from(TABLE).select('k'); });
+      var remote = await askAll(function () { return state.client.from(TABLE).select('k,v'); });
       remote = remote.filter(function (r) { return isSyncable(r.k); });
       var here = rawKeys().filter(isSyncable);
       // Starter data the app created on this very load isn't "your data on
@@ -1117,17 +1146,23 @@
         if (add === LATER) return LATER;
         if (!add) { await api.unpair(); return; }
       }
-      mode = hasLocal && remote.length ? await whileShown(askReconcile) : 'merge';
-      if (mode === LATER) return LATER;
+
+      // Two copies are joined without a question. Items from both stay, and the account's version wins where one item differs.
+      // Both are kept as they were, so the person can go back to one.
+      if (hasLocal && remote.length) {
+        joined = { at: Date.now(), device: {}, account: {} };
+        here.forEach(function (k) { joined.device[k] = rawGet(k); });
+        remote.forEach(function (r) { if (r.v != null) joined.account[r.k] = r.v; });
+      }
     }
 
     await locked(async function () {
-      var first = !rawGet(META_KEY), localKeys = rawKeys().filter(isSyncable);
+      var first = !rawGet(META_KEY);
       if (first) {
         await bases.clear();
-        if (mode === 'upload') await overwrite(localKeys);
+        if (joined) await bases.keep(joined);
       }
-      var done = await pull(first ? (mode === 'download' ? 'take' : mode === 'upload' ? undefined : 'first') : undefined);
+      var done = await pull(first ? 'first' : undefined);
       if (!done) return;
 
       // Whatever differs from the last shared copy was changed here, also
@@ -1135,8 +1170,7 @@
       var known = await bases.all();
       rawKeys().filter(isSyncable).forEach(function (k) {
         if (known.has(k)) return;
-        if (first && mode === 'download' && !state.bootCreated[k]) { writeLocal(k, null, rawGet(k)); delete state.dirty[k]; }
-        else state.dirty[k] = true;
+        state.dirty[k] = true;
       });
       if (!state.full) known.forEach(function (rec, k) {
         if (isSyncable(k) && rawGet(k) !== rec.v) state.dirty[k] = true;
@@ -1158,18 +1192,6 @@
 
   function outgoing(k, v) {
     return { user_id: state.userId, k: k, v: v, device: deviceId, updated_at: new Date().toISOString() };
-  }
-
-  // The person chose this device over the cloud.
-  async function overwrite(keys) {
-    for (var i = 0; i < keys.length; i += 100) {
-      var rows = keys.slice(i, i + 100).map(function (k) { return outgoing(k, rawGet(k)); });
-      var sent = await ask(state.client.from(TABLE).upsert(rows, { onConflict: 'user_id,k' }).select('k,updated_at'));
-      for (var j = 0; j < sent.length; j++) {
-        var row = rows.filter(function (x) { return x.k === sent[j].k; })[0];
-        await stored(row.k, row.v, sent[j].updated_at);
-      }
-    }
   }
 
   /* ── Upload ──────────────────────────────────────────────────────── */
@@ -1405,27 +1427,41 @@
     return '<button class="tsync-btn tsync-choice ' + (extra || '') + '" data-a="' + value + '"><b>' + title + '</b><span>' + text + '</span></button>';
   }
 
-  function askReconcile() {
+  // Puts back one of the two copies from before they were joined. It counts as an edit, so the other devices follow.
+  // Every open app starts again after it, so none of them holds the old copy.
+  async function goBack() {
+    var kept = await bases.kept(), side = kept && await askOneCopy();
+    if (!side) return;
+    await locked(async function () {
+      var want = kept[side];
+      rawKeys().filter(isSyncable).forEach(function (k) { if (want[k] === undefined) localStorage.removeItem(k); });
+      Object.keys(want).forEach(function (k) { if (rawGet(k) !== want[k]) localStorage.setItem(k, want[k]); });
+    });
+    await push();
+    var page = window;
+    try { if (window.top.location.origin === location.origin) page = window.top; } catch (_) {}
+    page.location.reload();
+  }
+
+  function askOneCopy() {
     return new Promise(function (resolve) {
       var REPLACE = {
-        upload: ['Replace what is in your account?', 'What’s on this device replaces everything saved in your account. Your other devices change too.'],
-        download: ['Replace what is on this device?', 'What’s in your account replaces everything Ravel saved on this device.']
+        device: ['Go back to this device’s copy?', 'Everything becomes what this device had before you signed in, here and in your account. What you added since goes too.'],
+        account: ['Go back to your account’s copy?', 'Everything becomes what your account had before you signed in here. What you added since goes too.']
       };
       overlay(
-        '<div class="tsync-title">You have data in two places</div>' +
-        '<div class="tsync-body">Some is on this device, some is in your account. What should Ravel keep? You only pick once.</div>' +
+        '<div class="tsync-title">Two copies were joined</div>' +
+        '<div class="tsync-body">When you signed in, what was on this device and what was in your account were put together. You can go back to one of them for 30 days.</div>' +
         '<div class="tsync-btns">' +
-          choice('merge', 'Keep both', 'Puts them together. Nothing is deleted.', 'tsync-primary') +
-          '<div class="tsync-or">or keep only one</div>' +
-          choice('upload', 'Only this device', 'Replaces what is in your account') +
-          choice('download', 'Only my account', 'Replaces what is on this device') +
-        '</div>' +
-        '<div class="tsync-note">If something differs between the two, Keep both uses your account’s version.</div>',
+          choice('', 'Keep them together', 'Changes nothing', 'tsync-primary') +
+          choice('device', 'Only what this device had', '') +
+          choice('account', 'Only what my account had', '') +
+        '</div>',
         function (root) {
           root.querySelectorAll('[data-a]').forEach(function (b) {
             b.addEventListener('click', async function () {
               var side = b.dataset.a, ask = REPLACE[side];
-              if (ask && !(await sure(ask[0], ask[1], 'Replace'))) { b.focus(); return; }
+              if (ask && !(await sure(ask[0], ask[1], 'Go back'))) { b.focus(); return; }
               root.remove(); resolve(side);
             });
           });
@@ -1611,6 +1647,7 @@ margin-left:8px;cursor:pointer;padding:3px;order:1}\
       '<div class="tsync-btns">' +
         '<button class="tsync-btn tsync-primary" id="tsync-now">Sync now</button>' +
         '<button class="tsync-btn" id="tsync-link" hidden>Connect Google to this account</button>' +
+        '<button class="tsync-btn" id="tsync-one" hidden>Go back to one copy</button>' +
         '<button class="tsync-btn" id="tsync-logout-others">Log out other devices</button>' +
         '<button class="tsync-btn tsync-danger" id="tsync-logout">Log out of this device</button>' +
         '<button class="tsync-btn" id="tsync-close">Close</button>' +
@@ -1636,6 +1673,8 @@ margin-left:8px;cursor:pointer;padding:3px;order:1}\
         });
         root.querySelector('#tsync-now').addEventListener('click', function () { root.remove(); api.forceSync(); });
         root.querySelector('#tsync-close').addEventListener('click', function () { root.remove(); });
+        bases.kept().then(function (two) { root.querySelector('#tsync-one').hidden = !two; });
+        root.querySelector('#tsync-one').addEventListener('click', function () { root.remove(); goBack(); });
         root.querySelector('#tsync-logout-others').addEventListener('click', async function () {
           if (!(await sure('Log out your other devices?', 'This device stays signed in. The others stop syncing until you sign in on them again.' + needGoogle, 'Log out others'))) return;
           var btn = this;
@@ -1762,6 +1801,7 @@ margin-left:8px;cursor:pointer;padding:3px;order:1}\
     touched: function (k, before, next) {
       if (before !== null) state.replaced[k] = { old: before, at: Date.now() };
       state.pendingKeys[k] = true;
+      still();
       try { window.dispatchEvent(new StorageEvent('storage', { key: k, newValue: next, oldValue: before, storageArea: window.localStorage, url: location.href })); } catch (_) {}
       scheduleRerender();
     },
@@ -1772,8 +1812,9 @@ margin-left:8px;cursor:pointer;padding:3px;order:1}\
       markPaired();
       return connect();
     },
+    // The notes of what was last shared stay, so the same account signs in again without a question.
     unpair: async function () {
-      rawDel(CRED_KEY); rawDel(META_KEY); rawDel(GOOGLE_KEY);
+      rawDel(CRED_KEY); rawDel(GOOGLE_KEY);
       if (state.channel) { try { state.client.removeChannel(state.channel); } catch (_) {} }
       if (state.client) {
         // scope:'local' — the default is 'global', which revokes the refresh
@@ -1784,7 +1825,6 @@ margin-left:8px;cursor:pointer;padding:3px;order:1}\
         // what produced "invalid token" right after pairing again.
         try { await state.client.auth.signOut({ scope: 'local' }); } catch (_) {}
       }
-      await bases.clear();
       state.client = null; state.userId = null; state.google = false; state.reconciled = false; meta = {};
       setStatus('unpaired', 'Signed out');
     },
@@ -1826,7 +1866,8 @@ margin-left:8px;cursor:pointer;padding:3px;order:1}\
     renderChip();
     // Both host navs are rebuilt on navigation, which silently discards our
     // item. Cheap re-check keeps it present without fighting the app.
-    setInterval(renderChip, 1500);
+    setInterval(function () { if (!window.ravelBehind || !window.ravelBehind()) renderChip(); }, 1500);
+    window.addEventListener('ravel-front', renderChip);
     connect();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

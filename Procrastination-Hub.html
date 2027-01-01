@@ -122,15 +122,15 @@ if ('serviceWorker' in navigator) {
      Must load before any app script so localStorage writes are captured
      from the very first one. Remove these two lines to disable sync
      entirely; the app then behaves exactly as it did before. -->
-<script src="hub-demos.js?v=20270101e"></script>
-<script src="sync-config.js?v=20270101e"></script>
-<script src="sync-engine.js?v=20270101e"></script>
-<script src="class-day.js?v=20270101e"></script>
-<script src="agent-core.js?v=20270101e" defer></script>
-<script src="agent.js?v=20270101e" defer></script>
-<script src="push-client.js?v=20270101e"></script>
-<script src="day-parts.js?v=20270101e"></script>
-<script src="zen-rules.js?v=20270101e"></script>
+<script src="hub-demos.js?v=20270101f"></script>
+<script src="sync-config.js?v=20270101f"></script>
+<script src="sync-engine.js?v=20270101f"></script>
+<script src="class-day.js?v=20270101f"></script>
+<script src="agent-core.js?v=20270101f" defer></script>
+<script src="agent.js?v=20270101f" defer></script>
+<script src="push-client.js?v=20270101f"></script>
+<script src="day-parts.js?v=20270101f"></script>
+<script src="zen-rules.js?v=20270101f"></script>
 <script>
 /* Reading-type helpers, shared by every script block below.
    All reading types count chapters. Light novels group them into volumes,
@@ -3330,8 +3330,10 @@ window.phubTypeLabel = function (t) {
       line-height: 1;
       z-index: 3;
     }
-    .ep-tile:hover .ep-timer-btn { opacity: 1; }
-    .ep-tile:hover .ep-timer-btn:hover { color: var(--accent-cool); }
+    @media (hover: hover) {
+      .ep-tile:hover .ep-timer-btn { opacity: 1; }
+      .ep-tile:hover .ep-timer-btn:hover { color: var(--accent-cool); }
+    }
     
     /* Custom tooltip */
     /* Flash animation on toggle */
@@ -4660,8 +4662,10 @@ window.phubTypeLabel = function (t) {
       transition: opacity 100ms;
       line-height: 1;
     }
-    .ep-tile:hover .ep-rate-btn { opacity: 1; }
-    .ep-tile:hover .ep-rate-btn:hover { color: var(--accent-warm); }
+    @media (hover: hover) {
+      .ep-tile:hover .ep-rate-btn { opacity: 1; }
+      .ep-tile:hover .ep-rate-btn:hover { color: var(--accent-warm); }
+    }
     @media (hover: none), (pointer: coarse) {
       .ep-rate-btn { opacity: 0.55; cursor: pointer; }
       .ep-rate-btn:active { opacity: 1; color: var(--accent-warm); }
@@ -7724,7 +7728,9 @@ window.phubTypeLabel = function (t) {
     // ── Staggered entrance animation ──
     // requestAnimationFrame + setTimeout chain — doesn't delay layout
     const blocks = main.querySelectorAll('.dash-block')
+    const isStill = window.__ravelStill > Date.now()
     blocks.forEach((block, i) => {
+      if (isStill) return block.classList.add('entered')
       setTimeout(() => {
         requestAnimationFrame(() => { block.classList.add('entered') })
       }, i * 60)
@@ -7735,7 +7741,7 @@ window.phubTypeLabel = function (t) {
       .map(id => document.getElementById(id))
       .filter(el => el && el.dataset.target !== undefined)
     const targets  = statEls.map(el => parseInt(el.dataset.target, 10))
-    const DURATION = 900
+    const DURATION = isStill ? 1 : 900
     const startTs  = performance.now()
 
     // Ease-out cubic approximation
@@ -9535,7 +9541,7 @@ window.phubTypeLabel = function (t) {
       '</div>' +
       '</div>' +
       '<div class="sched-modal-footer">' +
-      '<div class="sched-modal-btns"><button class="sched-modal-cancel" id="set-reset">RESET DEFAULTS</button><button class="sched-modal-cancel" id="set-cancel">CLOSE</button><button class="sched-modal-save" id="set-save">SAVE</button></div>' +
+      '<div class="sched-modal-btns"><button class="sched-modal-cancel" id="set-reset">Reset</button><button class="sched-modal-cancel" id="set-cancel">CLOSE</button><button class="sched-modal-save" id="set-save">SAVE</button></div>' +
       '</div>'
     overlay.appendChild(box)
     document.body.appendChild(overlay)
@@ -9744,7 +9750,7 @@ window.phubTypeLabel = function (t) {
       '<div id="modal-recurring-wrap" style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;margin-top:10px;background:var(--surface);">' +
         '<div style="font:700 10px var(--font-mono);color:var(--accent-cool);letter-spacing:0.14em;text-transform:uppercase;margin-bottom:8px;">Smart Weekly Schedule</div>' +
         '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;">' +
-          '<div><label class="modal-field-label" style="margin:0 0 4px 0;">Airs Every</label><select class="modal-select" id="modal-rec-day"><option value="">— Pick day —</option><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select></div>' +
+          '<div><label class="modal-field-label" style="margin:0 0 4px 0;">Airs Every</label><select class="modal-select" id="modal-rec-day"><option value="">Day</option><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select></div>' +
           '<div><label class="modal-field-label" style="margin:0 0 4px 0;">Start Date</label><input class="modal-input" id="modal-rec-start" type="date" autocomplete="off"/></div>' +
           '<div><label class="modal-field-label" style="margin:0 0 4px 0;">First Episode #</label><input class="modal-input" id="modal-rec-ep-start" type="number" min="1" value="1" autocomplete="off"/></div>' +
           '<div><label class="modal-field-label" style="margin:0 0 4px 0;"># of Episodes</label><input class="modal-input" id="modal-rec-end" type="number" min="1" placeholder="e.g. 12" autocomplete="off"/></div>' +
@@ -9784,7 +9790,7 @@ window.phubTypeLabel = function (t) {
       '</div>' +
 
       '<div class="modal-footer" style="position:sticky;bottom:-20px;margin-top:14px;padding:12px 0 2px;border-top:1px solid rgba(100,160,255,0.16);background:linear-gradient(180deg,rgba(10,10,28,0),rgba(10,10,28,0.96) 32%);">' +
-        '<button class="btn-ghost" id="modal-cancel-btn">ABORT</button>' +
+        '<button class="btn-ghost" id="modal-cancel-btn">Cancel</button>' +
         '<button class="btn-primary" id="modal-submit-btn">CREATE CONTENT</button>' +
       '</div>'
 
@@ -11443,8 +11449,7 @@ window.phubTypeLabel = function (t) {
       document.body.appendChild(overlay)
 
       var box = document.createElement('div')
-      box.className = 'modal-box'
-      box.style.cssText = 'position:relative;width:min(480px,calc(100vw - 40px));padding:26px 24px 20px;border-radius:20px;border:1px solid rgba(100,160,255,0.22);background:linear-gradient(165deg,rgba(12,18,50,0.95) 0%,rgba(10,10,28,0.96) 60%,rgba(8,8,20,0.98) 100%);box-shadow:0 30px 80px rgba(0,0,0,0.65),0 0 45px rgba(0,229,255,0.1);'
+      box.className = 'modal-box mood-sheet'
 
       var currentTags = (item.moodTags || []).slice()
 
@@ -11454,7 +11459,7 @@ window.phubTypeLabel = function (t) {
       box.appendChild(titleEl)
 
       var subtitleEl = document.createElement('div')
-      subtitleEl.style.cssText = 'font:500 11px var(--font-mono);letter-spacing:0.1em;color:var(--text-3);margin:-10px 0 16px 0;text-transform:uppercase;'
+      subtitleEl.className = 'mood-sheet-title'
       subtitleEl.textContent = item.title
       box.appendChild(subtitleEl)
 
@@ -11466,17 +11471,19 @@ window.phubTypeLabel = function (t) {
         btn.textContent = mood
         btn.type = 'button'
         if (currentTags.indexOf(mood) !== -1) btn.classList.add('active')
+        btn.setAttribute('aria-pressed', String(currentTags.indexOf(mood) !== -1))
         btn.addEventListener('click', function() {
           var i = currentTags.indexOf(mood)
           if (i === -1) { currentTags.push(mood); btn.classList.add('active') }
           else          { currentTags.splice(i, 1); btn.classList.remove('active') }
+          btn.setAttribute('aria-pressed', String(i === -1))
         })
         grid.appendChild(btn)
       })
       box.appendChild(grid)
 
       var footer = document.createElement('div')
-      footer.style.cssText = 'display:flex;gap:12px;justify-content:flex-end;margin-top:20px;padding-top:14px;border-top:1px solid rgba(100,160,255,0.16);'
+      footer.className = 'mood-sheet-foot'
       var cancelBtn = document.createElement('button')
       cancelBtn.className = 'btn-ghost'
       cancelBtn.textContent = 'Cancel'
@@ -11744,10 +11751,10 @@ window.phubTypeLabel = function (t) {
       function openDlEdit() {
         dlCard.innerHTML =
           '<div class="detail-notes-label" style="margin-bottom:6px;">Where you watch it</div>' +
-          '<input id="dl-url-input" type="url" class="detail-notes-textarea" placeholder="https://..." style="resize:none;height:auto;padding:7px 10px;font:400 12px var(--font-mono);" value="' + (url || '') + '"/>' +
-          '<div style="display:flex;gap:6px;margin-top:6px;">' +
-            '<button id="dl-save-btn" style="flex:1;background:var(--surface-2);border:1px solid var(--border-bright);border-radius:6px;color:var(--text-1);font:600 10px var(--font-mono);letter-spacing:0.08em;padding:6px;cursor:pointer;transition:all 150ms;">Save</button>' +
-            '<button id="dl-cancel-btn" style="background:none;border:1px solid var(--border);border-radius:6px;color:var(--text-3);font:600 10px var(--font-mono);letter-spacing:0.08em;padding:6px 10px;cursor:pointer;">✕</button>' +
+          '<input id="dl-url-input" type="url" class="dl-url" aria-label="Link" placeholder="https://..." value="' + (url || '') + '"/>' +
+          '<div class="mood-sheet-foot dl-foot">' +
+            '<button id="dl-save-btn" class="btn-primary">Save</button>' +
+            '<button id="dl-cancel-btn" class="btn-ghost">Cancel</button>' +
           '</div>'
         var inp = dlCard.querySelector('#dl-url-input')
         if (inp) { inp.focus(); inp.select() }
@@ -13142,6 +13149,16 @@ window.phubTypeLabel = function (t) {
           starsRow.appendChild(clearBtn)
         }
         popup.appendChild(starsRow)
+        var timeIt = document.createElement('button')
+        timeIt.type = 'button'
+        timeIt.className = 'ep-rate-popup-timer'
+        timeIt.textContent = 'Start a timer'
+        timeIt.addEventListener('click', function(ev) {
+          ev.stopPropagation()
+          popup.remove()
+          startTimer((phubIsRead(item.type) ? 'Ch.' : 'Ep.') + ' ' + ep.number)
+        })
+        popup.appendChild(timeIt)
 
         // ── IMDb / MAL manual inputs ──
         var platRow = document.createElement('div')
@@ -13238,13 +13255,12 @@ window.phubTypeLabel = function (t) {
           popup.style.left = left + 'px'
           popup.style.transform = 'none'
         })
-        // Close on outside click
-        setTimeout(function() {
-          document.addEventListener('click', function closePopup() {
-            popup.remove()
-            document.removeEventListener('click', closePopup)
-          }, { once: true })
-        }, 10)
+        // A clear sheet covers the page while this is open, so a tap outside only closes it.
+        var sheet = document.createElement('div')
+        sheet.className = 'ep-rate-sheet'
+        sheet.addEventListener('click', function(ev) { ev.stopPropagation(); popup.remove() })
+        popup.before(sheet)
+        new MutationObserver(function(_, seen) { if (!popup.isConnected) { sheet.remove(); seen.disconnect() } }).observe(popup.parentNode, { childList: true })
       })
     }
 
@@ -14645,7 +14661,7 @@ window.phubTypeLabel = function (t) {
       '<div class="sched-modal-subtitle">' + item.title + '</div>' +
       '<div style="font:500 10px var(--font-mono);color:var(--text-3);margin-bottom:8px;">Edit name and episode count for each season.</div>' +
       rowsHtml +
-      '<div class="sched-modal-btns"><button class="sched-modal-cancel" id="ms-cancel">Cancel</button><button class="sched-modal-save" id="ms-save">SAVE CHANGES</button></div>'
+      '<div class="sched-modal-btns"><button class="sched-modal-cancel" id="ms-cancel">Cancel</button><button class="sched-modal-save" id="ms-save">Save</button></div>'
 
     overlay.appendChild(box)
     document.body.appendChild(overlay)
@@ -14732,7 +14748,7 @@ window.phubTypeLabel = function (t) {
     box.className = 'sched-modal'
     box.style.cssText = 'width:min(460px,calc(100% - 48px));'
     box.innerHTML = `
-      <div class="sched-modal-title">+ Add New Season / Part</div>
+      <div class="sched-modal-title">Add a season or part</div>
       <div class="sched-modal-subtitle" style="margin-bottom:16px;">${item.title}</div>
 
       <div class="sched-modal-field">
@@ -14770,7 +14786,7 @@ window.phubTypeLabel = function (t) {
           <div>
             <div class="sched-modal-label">Airs every</div>
             <select class="sched-modal-input" id="asm-rec-day">
-              <option value="">— Pick day —</option>
+              <option value="">Day</option>
               ${['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].map(function(d){return '<option>'+d+'</option>'}).join('')}
             </select>
           </div>
@@ -14783,7 +14799,7 @@ window.phubTypeLabel = function (t) {
             <input class="sched-modal-input" id="asm-rec-ep-start" type="number" min="1" value="${lastEpNum + 1}" placeholder="1" autocomplete="off"/>
           </div>
           <div>
-            <div class="sched-modal-label"># of episodes to schedule</div>
+            <div class="sched-modal-label">How many</div>
             <input class="sched-modal-input" id="asm-rec-end" type="number" min="1" value="" placeholder="e.g. 12" autocomplete="off"/>
           </div>
         </div>
@@ -14799,8 +14815,8 @@ window.phubTypeLabel = function (t) {
       </div>
 
       <div class="sched-modal-btns" style="margin-top:18px;">
-        <button class="sched-modal-cancel" id="asm-cancel">ABORT</button>
-        <button class="sched-modal-save" id="asm-save">ADD SEASON →</button>
+        <button class="sched-modal-cancel" id="asm-cancel">Cancel</button>
+        <button class="sched-modal-save" id="asm-save">Add season</button>
       </div>`
 
     overlay.appendChild(box)
@@ -14999,12 +15015,12 @@ window.phubTypeLabel = function (t) {
       '<div class="sched-modal-subtitle">' + item.title + '</div>' +
       '<div style="font:500 10px var(--font-mono);color:var(--text-3);margin-bottom:8px;">' + (isLN ? 'Edit each ' + phubArcWord(item, 'arc') + '\'s name and how many chapters it has. Tick PRO for a prologue and EPI for an epilogue.' : 'Edit the ' + phubArcWord(item, 'arc') + ' name and its start and end chapter. Tick PRO for a prologue and EPI for an epilogue.') + '</div>' +
       '<div style="display:grid;grid-template-columns:' + cols + ';gap:8px;margin-bottom:4px;font:700 9px var(--font-mono);color:var(--text-3);letter-spacing:0.08em;text-transform:uppercase;">' +
-        '<div>' + phubArcWord(item, 'ARC NAME') + '</div>' + (isLN ? '<div>CHAPTERS</div>' : '<div>START CH</div><div>END CH</div>') + '<div style="text-align:center;">PRO</div><div style="text-align:center;">EPI</div>' +
+        '<div>' + phubArcWord(item, 'Arc name') + '</div>' + (isLN ? '<div>CHAPTERS</div>' : '<div>START CH</div><div>END CH</div>') + '<div style="text-align:center;">PRO</div><div style="text-align:center;">EPI</div>' +
       '</div>' +
       '<div style="max-height:400px;overflow-y:auto;overflow-x:hidden;margin-bottom:16px;padding-right:4px;">' +
         rowsHtml +
       '</div>' +
-      '<div class="sched-modal-btns"><button class="sched-modal-cancel" id="ma-cancel">Cancel</button><button class="sched-modal-save" id="ma-save">SAVE CHANGES</button></div>'
+      '<div class="sched-modal-btns"><button class="sched-modal-cancel" id="ma-cancel">Cancel</button><button class="sched-modal-save" id="ma-save">Save</button></div>'
 
     overlay.appendChild(box)
     document.body.appendChild(overlay)
@@ -15127,11 +15143,11 @@ window.phubTypeLabel = function (t) {
     box.className = 'sched-modal'
     box.style.cssText = 'width:min(460px,calc(100% - 48px));'
     box.innerHTML = `
-      <div class="sched-modal-title">${A('+ Add New Arc')}</div>
+      <div class="sched-modal-title">${A('Add an arc')}</div>
       <div class="sched-modal-subtitle" style="margin-bottom:16px;">${item.title}</div>
 
       <div class="sched-modal-field">
-        <div class="sched-modal-label">${A('Arc Name')}</div>
+        <div class="sched-modal-label">${A('Arc name')}</div>
         <input class="sched-modal-input" id="aa-name" type="text" value="${suggestedName}" placeholder="${item.type === 'lightnovel' ? 'e.g. Volume 3' : 'e.g. Arc 2, Tournament Arc'}" autocomplete="off"/>
       </div>
 
@@ -15142,11 +15158,11 @@ window.phubTypeLabel = function (t) {
       </div>` : ''}
       <div style="display:${isLN ? 'none' : 'grid'};grid-template-columns:1fr 1fr;gap:12px;">
         <div class="sched-modal-field">
-          <div class="sched-modal-label">Start Chapter</div>
+          <div class="sched-modal-label">Start chapter</div>
           <input class="sched-modal-input" id="aa-start" type="number" min="1" value="${suggestedStart}" placeholder="1" autocomplete="off"/>
         </div>
         <div class="sched-modal-field">
-          <div class="sched-modal-label">End Chapter</div>
+          <div class="sched-modal-label">End chapter</div>
           <input class="sched-modal-input" id="aa-end" type="number" min="1" value="${suggestedEnd}" placeholder="10" autocomplete="off"/>
         </div>
       </div>
@@ -15164,7 +15180,7 @@ window.phubTypeLabel = function (t) {
 
       <div class="sched-modal-btns">
         <button class="sched-modal-cancel" id="aa-cancel">Cancel</button>
-        <button class="sched-modal-save" id="aa-save">${A('ADD ARC')}</button>
+        <button class="sched-modal-save" id="aa-save">${A('Add arc')}</button>
       </div>
     `
 
@@ -15277,13 +15293,13 @@ window.phubTypeLabel = function (t) {
     box.className = 'sched-modal'
     box.style.cssText = 'width:min(460px,calc(100% - 48px));'
     box.innerHTML = `
-      <div class="sched-modal-title">⚡ Auto-Schedule Weekly ${contentType}</div>
+      <div class="sched-modal-title">Auto-Schedule Weekly ${contentType}</div>
       <div class="sched-modal-subtitle" style="margin-bottom:16px;">${item.title}</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
         <div class="sched-modal-field" style="margin-bottom:0;">
           <div class="sched-modal-label">${isReading ? 'Releases' : 'Airs'} every</div>
           <select class="sched-modal-input" id="rfi-day">
-            <option value="">— Pick day —</option>
+            <option value="">Day</option>
             ${['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].map(function(d){return '<option>'+d+'</option>'}).join('')}
           </select>
         </div>
@@ -15292,19 +15308,19 @@ window.phubTypeLabel = function (t) {
           <input class="sched-modal-input" id="rfi-start" type="date" autocomplete="off"/>
         </div>
         <div class="sched-modal-field" style="margin-bottom:0;">
-          <div class="sched-modal-label">First episode # to schedule</div>
+          <div class="sched-modal-label">Start from number</div>
           <input class="sched-modal-input" id="rfi-ep-start" type="number" min="1" value="${nextEp}" placeholder="1" autocomplete="off"/>
         </div>
         <div class="sched-modal-field" style="margin-bottom:0;">
-          <div class="sched-modal-label"># of episodes to schedule</div>
+          <div class="sched-modal-label">How many</div>
           <input class="sched-modal-input" id="rfi-end" type="number" min="1" value="" placeholder="e.g. 12" autocomplete="off"/>
         </div>
       </div>
       <div style="margin-top:12px;"><div class="sched-modal-field"><div class="sched-modal-label">When <span style="color:var(--text-3);font-weight:400;">(optional)</span></div><select class="sched-modal-input" id="rfi-win" data-dayparts></select></div></div>
       <div style="font:400 10px var(--font-mono);color:var(--text-3);margin:12px 0 4px;" id="rfi-preview">Fill in the fields above to preview.</div>
       <div class="sched-modal-btns" style="margin-top:14px;">
-        <button class="sched-modal-cancel" id="rfi-cancel">ABORT</button>
-        <button class="sched-modal-save" id="rfi-save">SCHEDULE ALL →</button>
+        <button class="sched-modal-cancel" id="rfi-cancel">Cancel</button>
+        <button class="sched-modal-save" id="rfi-save">Schedule all</button>
       </div>`
 
     if (window.DayParts) DayParts.fill(box)
@@ -15387,8 +15403,8 @@ window.phubTypeLabel = function (t) {
       </div>
       <div class="sched-modal-field"><div class="sched-modal-label">When <span style="color:var(--text-3);font-weight:400;">(optional)</span></div><select class="sched-modal-input" id="sched-sel-eps-win" data-dayparts></select></div>
       <div class="sched-modal-btns">
-        <button class="sched-modal-cancel" id="sched-sel-eps-cancel">ABORT</button>
-        <button class="sched-modal-save" id="sched-sel-eps-save">SCHEDULE →</button>
+        <button class="sched-modal-cancel" id="sched-sel-eps-cancel">Cancel</button>
+        <button class="sched-modal-save" id="sched-sel-eps-save">Schedule</button>
       </div>`
 
     box.innerHTML = modalHtml
@@ -15503,13 +15519,13 @@ window.phubTypeLabel = function (t) {
     box.className = 'sched-modal'
     box.style.cssText = 'width:min(460px,calc(100% - 48px));'
     box.innerHTML = `
-      <div class="sched-modal-title">⚡ Weekly Schedule</div>
+      <div class="sched-modal-title">Weekly Schedule</div>
       <div class="sched-modal-subtitle" style="margin-bottom:16px;">${itemTitle} · ${sortedEps.length} episodes selected (${unitShort} ${parseEpNum(sortedEps[0])}–${parseEpNum(sortedEps[sortedEps.length-1])})</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
         <div class="sched-modal-field" style="margin-bottom:0;">
           <div class="sched-modal-label">Airs every</div>
           <select class="sched-modal-input" id="wse-day">
-            <option value="">— Pick day —</option>
+            <option value="">Day</option>
             ${['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].map(function(d){return '<option>'+d+'</option>'}).join('')}
           </select>
         </div>
@@ -15521,8 +15537,8 @@ window.phubTypeLabel = function (t) {
       <div style="margin-top:12px;"><div class="sched-modal-field"><div class="sched-modal-label">When <span style="color:var(--text-3);font-weight:400;">(optional)</span></div><select class="sched-modal-input" id="wse-win" data-dayparts></select></div></div>
       <div style="font:400 10px var(--font-mono);color:var(--text-3);margin:12px 0 4px;" id="wse-preview">Fill in the fields above to preview.</div>
       <div class="sched-modal-btns" style="margin-top:14px;">
-        <button class="sched-modal-cancel" id="wse-cancel">ABORT</button>
-        <button class="sched-modal-save" id="wse-save">SCHEDULE ALL →</button>
+        <button class="sched-modal-cancel" id="wse-cancel">Cancel</button>
+        <button class="sched-modal-save" id="wse-save">Schedule all</button>
       </div>`
 
     if (window.DayParts) DayParts.fill(box)
@@ -15953,8 +15969,8 @@ window.phubTypeLabel = function (t) {
         </div>
         <div class="sched-modal-field"><div class="sched-modal-label">When <span style="color:var(--text-3);font-weight:400;">(optional)</span></div><select class="sched-modal-input" id="sched-modal-win" data-dayparts></select></div>
         <div class="sched-modal-btns">
-          <button class="sched-modal-cancel" id="sched-modal-cancel">ABORT</button>
-          <button class="sched-modal-save" id="sched-modal-save">SCHEDULE →</button>
+          <button class="sched-modal-cancel" id="sched-modal-cancel">Cancel</button>
+          <button class="sched-modal-save" id="sched-modal-save">Schedule</button>
         </div>
       </div>
 
@@ -15969,7 +15985,7 @@ window.phubTypeLabel = function (t) {
           <div class="sched-modal-field" style="margin-bottom:0;">
             <div class="sched-modal-label">Airs every</div>
             <select class="sched-modal-input" id="sched-rec-day">
-              <option value="">— Pick day —</option>
+              <option value="">Day</option>
               ${['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].map(function(d){return '<option>'+d+'</option>'}).join('')}
             </select>
           </div>
@@ -15982,15 +15998,15 @@ window.phubTypeLabel = function (t) {
             <input class="sched-modal-input" id="sched-rec-ep-start" type="number" min="1" value="1" placeholder="1" autocomplete="off"/>
           </div>
           <div class="sched-modal-field" style="margin-bottom:0;">
-            <div class="sched-modal-label"># of episodes to schedule</div>
+            <div class="sched-modal-label">How many</div>
             <input class="sched-modal-input" id="sched-rec-end" type="number" min="1" value="" placeholder="e.g. 12" autocomplete="off"/>
           </div>
         </div>
         <div style="margin-top:10px;"><div class="sched-modal-field"><div class="sched-modal-label">When <span style="color:var(--text-3);font-weight:400;">(optional)</span></div><select class="sched-modal-input" id="sched-rec-win" data-dayparts></select></div></div>
         <div style="font:400 10px var(--font-mono);color:var(--text-3);margin:10px 0 4px;" id="sched-rec-preview">Fill in the fields above to preview.</div>
         <div class="sched-modal-btns">
-          <button class="sched-modal-cancel" id="sched-rec-cancel">ABORT</button>
-          <button class="sched-modal-save" id="sched-rec-save">SCHEDULE ALL →</button>
+          <button class="sched-modal-cancel" id="sched-rec-cancel">Cancel</button>
+          <button class="sched-modal-save" id="sched-rec-save">Schedule all</button>
         </div>
       </div>`;
 
@@ -18293,7 +18309,8 @@ window.phubTypeLabel = function (t) {
     } catch(e) { try { main.appendChild(debtBlock) } catch(e2) {} }
 
     renderDebtScore(debtBody)
-    setTimeout(function() { requestAnimationFrame(function() { debtBlock.classList.add('entered') }) }, 120)
+    if (window.__ravelStill > Date.now()) debtBlock.classList.add('entered')
+    else setTimeout(function() { requestAnimationFrame(function() { debtBlock.classList.add('entered') }) }, 120)
 
     window.__refreshDebt = function() {
       var b = document.getElementById('debt-score-body')
@@ -18803,7 +18820,8 @@ window.phubTypeLabel = function (t) {
 
     // Stagger entrance
     var allBlocks = main.querySelectorAll('div')
-    setTimeout(function() { allBlocks.forEach(function(b) { b.classList.add('entered') }) }, 50)
+    var enter = function() { allBlocks.forEach(function(b) { b.classList.add('entered') }) }
+    if (window.__ravelStill > Date.now()) enter(); else setTimeout(enter, 50)
   }
 
   // Register settings section in the router
@@ -20533,8 +20551,8 @@ window.phubTypeLabel = function (t) {
 
   })();
   </script>
-  <script src="hub-nav.js?v=20270101e"></script>
-  <script src="ravel-bar.js?v=20270101e"></script>
+  <script src="hub-nav.js?v=20270101f"></script>
+  <script src="ravel-bar.js?v=20270101f"></script>
   <script>window.RavelTop && RavelTop.mount()</script>
 
 <!-- ══ MOBILE-FIX · phone nav affordance ═══════════════════════════════════
@@ -20598,7 +20616,8 @@ window.phubTypeLabel = function (t) {
 
   window.addEventListener('resize', function () { markOverflow(); revealActive(); });
   // The nav is re-rendered on navigation, so re-bind rather than assume it persists.
-  setInterval(function () { bind(); markOverflow(); }, 1000);
+  setInterval(function () { if (!window.ravelBehind || !window.ravelBehind()) { bind(); markOverflow(); } }, 1000);
+  window.addEventListener('ravel-front', function () { bind(); markOverflow(); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
   else bind();
   setTimeout(function () { bind(); revealActive(); }, 800);
@@ -21310,7 +21329,60 @@ html body .completion-banner:not(.visible) { transform: translateY(-160px); }
 #app-main .ep-tile.watched .ep-num { color: #04141b !important; }
 #app-main .ep-tile.queued { outline: 2px solid var(--accent-cool); outline-offset: -2px; }
 #app-main .ep-tile.tile-selected { outline: 3px solid var(--rv-ink); outline-offset: -3px; }
-#app-main .ep-tile:hover { transform: translateY(-2px); }
+@media (hover: hover) { #app-main .ep-tile:hover { transform: translateY(-2px); } }
+
+/* On touch one tap on the star rates. Nothing changes under the finger first, and the timer sits in the star's box. */
+@media (hover: none), (pointer: coarse) {
+  #app-main .ep-tile .ep-rate-btn { top: 0; right: 0; display: grid; place-items: center; width: 44px; min-width: 44px; height: 44px; min-height: 44px; font-size: 21px; opacity: .8; touch-action: manipulation; }
+  #app-main .ep-tile.watched .ep-rate-btn { color: #04141b; }
+  #app-main .ep-tile .ep-num { transform: translate(-13px, 6px); }
+  #app-main .ep-tile .ep-timer-btn { display: none; }
+  .ep-rate-popup .ep-rate-star { width: 44px; min-width: 44px; height: 44px; min-height: 44px; font-size: 26px; }
+  .ep-rate-popup-timer { min-height: 44px; }
+}
+@media (hover: none) { #app-main .ep-tile:hover { transform: none; border-color: transparent; } #app-main .ep-tile:hover .ep-num { opacity: 1; transform: translate(-13px, 6px); } }
+@media (hover: hover) and (pointer: fine) { .ep-rate-popup-timer { display: none; } }
+.ep-rate-popup-timer { width: 100%; padding: 0 14px; border: 0; border-radius: 99px; background: rgba(255,255,255,.07); color: var(--rv-ink); font: 600 14px var(--rv-sans); cursor: pointer; }
+
+/* ---------- Breaks popups ---------- */
+
+.ep-rate-sheet { position: fixed; inset: 0; z-index: 9998; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.ep-rate-popup { box-sizing: border-box; width: 268px; gap: 12px; padding: 14px; border: 0; border-radius: 24px; background: #1c2027; box-shadow: 0 18px 60px rgba(0,0,0,.6); }
+.ep-rate-popup-stars { justify-content: space-between; }
+.ep-rate-popup-platforms { gap: 10px; padding-top: 0; border-top: 0; }
+.ep-rate-popup .ep-rate-plat-label { margin-bottom: 5px; color: var(--rv-ink-2); font: 500 13px var(--rv-sans); letter-spacing: 0; text-transform: none; }
+.ep-rate-popup .ep-rate-plat-input { box-sizing: border-box; min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: rgba(255,255,255,.07); color: var(--rv-ink); font: 400 16px var(--rv-sans); }
+.ep-rate-popup .ep-rate-plat-input:focus { box-shadow: 0 0 0 2px var(--accent-cool); }
+.sched-modal, .ep-rate-popup { color-scheme: dark; }
+.sched-modal-field:has(> label > input[type=checkbox]) { gap: 0 18px !important; }
+
+.mood-sheet.modal-box { box-sizing: border-box; position: relative; width: min(480px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); overflow-y: auto; padding: 24px; border: 0; border-radius: 28px; background: #15181e; box-shadow: 0 24px 80px rgba(0,0,0,.6); font-family: var(--rv-sans); }
+.mood-sheet::before, .mood-sheet .modal-title-row::after { display: none; }
+.mood-sheet .modal-title-row { margin: 0; padding: 0; letter-spacing: 0; }
+.mood-sheet-title { margin: 2px 0 16px; color: var(--rv-ink-2); font: 400 15px/1.35 var(--rv-sans); }
+.mood-sheet .modal-mood-toggle { min-height: 44px; padding: 0 16px; border: 0; background: rgba(255,255,255,.07); color: var(--rv-ink); font: 400 15px var(--rv-sans); letter-spacing: 0; text-transform: none; box-shadow: none; }
+.mood-sheet .modal-mood-toggle::first-letter { text-transform: uppercase; }
+.mood-sheet .modal-mood-toggle.active { background: var(--accent-cool); color: #071318; font-weight: 600; }
+.dl-url { box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border: 0; border-radius: 14px; background: rgba(255,255,255,.07); color: var(--rv-ink); font: 400 16px var(--rv-sans); }
+.mood-sheet-foot { display: flex; gap: 8px; margin-top: 20px; }
+.dl-foot { margin-top: 10px; }
+.mood-sheet-foot button { display: flex; align-items: center; justify-content: center; min-height: 48px; border: 0; border-radius: 999px; padding: 0 20px; font: 600 15px var(--rv-sans); letter-spacing: 0; text-transform: none; box-shadow: none; }
+.mood-sheet-foot .btn-ghost { background: rgba(255,255,255,.07); color: var(--rv-ink); }
+.mood-sheet-foot .btn-primary { flex: 1; background: var(--accent-cool); color: #071318; }
+.sched-modal { box-sizing: border-box; border: 0; border-radius: 28px; background: #15181e; box-shadow: 0 24px 80px rgba(0,0,0,.6); font-family: var(--rv-sans); }
+.sched-modal:not(:has(> .sched-modal-header)) { display: block; padding: 24px; overflow-y: auto; max-height: calc(100dvh - 48px); }
+.sched-modal-title { margin-bottom: 4px; color: var(--rv-ink); font: 500 25px/1.15 ui-serif, "New York", "Iowan Old Style", Palatino, serif; letter-spacing: -.01em; text-transform: none; }
+.sched-modal-subtitle { color: var(--rv-ink-2); font: 400 15px/1.4 var(--rv-sans); }
+.sched-modal-label { margin-bottom: 8px; color: var(--rv-ink-2); font: 500 14px var(--rv-sans); letter-spacing: 0; text-transform: none; }
+.sched-modal .sched-modal-input { min-height: 48px; padding: 0 14px; border: 0; border-radius: 14px; background: rgba(255,255,255,.07); color: var(--rv-ink); font: 400 16px var(--rv-sans); }
+.sched-modal .sched-modal-input:focus { box-shadow: 0 0 0 2px var(--accent-cool); }
+.sched-modal label { color: var(--rv-ink-2) !important; font: 400 15px/1.35 var(--rv-sans) !important; }
+.sched-modal label:has(> input[type=checkbox]) { min-height: 44px; }
+.sched-modal label > input[type=checkbox] { flex: none; width: 22px !important; height: 22px !important; margin: 0; }
+.sched-modal-btns { gap: 10px; }
+.sched-modal-btns > :is(.sched-modal-save, .sched-modal-cancel) { min-height: 48px; border: 0; border-radius: 99px; font: 600 15px var(--rv-sans); letter-spacing: 0; text-transform: none; }
+.sched-modal-btns > .sched-modal-save { background: var(--rv); color: var(--rv-on); }
+.sched-modal-btns > .sched-modal-cancel { padding: 0 20px; background: rgba(255,255,255,.07); color: var(--rv-ink); }
 #app-main .detail-season-tabs .btn-ghost { min-height: 44px; border: 0 !important; background: none !important; color: var(--rv-ink-2) !important; }
 #app-main .detail-season-tab { min-height: 44px; font: 500 15px var(--rv-sans) !important; }
 #app-main .detail-season-panel :is(.btn-ghost, .btn-danger) { min-height: 44px; justify-content: center; border: 0 !important; background: rgba(255,255,255,.06) !important; color: var(--rv-ink) !important; font: 600 14px var(--rv-sans) !important; }

@@ -55,15 +55,15 @@ if ('serviceWorker' in navigator) {
 
 <!-- ══ TRACKERS HUB · cross-device sync + notifications ══
      Must load before any app script so localStorage writes are captured. -->
-<script src="hub-demos.js?v=20270101e"></script>
-<script src="sync-config.js?v=20270101e"></script>
-<script src="sync-engine.js?v=20270101e"></script>
-<script src="class-day.js?v=20270101e"></script>
-<script src="agent-core.js?v=20270101e" defer></script>
-<script src="agent.js?v=20270101e" defer></script>
-<script src="push-client.js?v=20270101e"></script>
-<script src="zen-rules.js?v=20270101e"></script>
-<script src="daily-progress.js?v=20270101e"></script>
+<script src="hub-demos.js?v=20270101f"></script>
+<script src="sync-config.js?v=20270101f"></script>
+<script src="sync-engine.js?v=20270101f"></script>
+<script src="class-day.js?v=20270101f"></script>
+<script src="agent-core.js?v=20270101f" defer></script>
+<script src="agent.js?v=20270101f" defer></script>
+<script src="push-client.js?v=20270101f"></script>
+<script src="zen-rules.js?v=20270101f"></script>
+<script src="daily-progress.js?v=20270101f"></script>
 <link rel="stylesheet" href="ravel-look.css?v=20261231a">
 <script>addEventListener('pagereveal',e=>{const v=e.viewTransition;if(v)for(const p of[v.ready,v.finished])p.catch(()=>{})})</script>
 
@@ -1420,7 +1420,8 @@ function paintUtil() {
 }
 window.addEventListener('trackers-sync', paintUtil);
 // The alerts toggle lives in push-client's sheet, which has no close event.
-setInterval(paintUtil, 2000);
+setInterval(() => { if (!window.ravelBehind?.()) paintUtil(); }, 2000);
+addEventListener('ravel-front', paintUtil);
 var TABS = [['today', 'Today', '1'], ['week', 'Week', '2'], ['routines', 'Rituals', '3'], ['progress', 'Progress', '4']];
 
 // Between midnight and 4 am the day shown is still yesterday (see DAY_START) — say so.
@@ -1814,6 +1815,7 @@ function go(tab, which) {
   try { sessionStorage.setItem('rituals_tab', tab); } catch (e) {}
   render(); window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+window.ritualsEdit = function (id) { var r = S.routines.find(function (x) { return x.id === id; }); if (r) { go('routines'); openSheet(r); } return !!r; };
 window.ritualsGo = go;                                  // used by hub-nav search
 
 /* ════════ actions ════════ */
@@ -2103,10 +2105,10 @@ setInterval(function () {
 render();
 })();
 </script>
-<script src="hub-nav.js?v=20270101e"></script>
-<script src="ravel-bar.js?v=20270101e"></script>
+<script src="hub-nav.js?v=20270101f"></script>
+<script src="ravel-bar.js?v=20270101f"></script>
 <script>RavelTop.mount();</script>
-<script src="day-parts.js?v=20270101e"></script>
+<script src="day-parts.js?v=20270101f"></script>
 <script src="ravel-links.js?v=20261231a"></script>
 </body>
 </html>

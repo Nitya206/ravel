@@ -21,10 +21,14 @@
 
   // The server says once a day whether this account may use the AI. The AI shows only on a yes.
   const ALLOWED = '__sync_agent_on';
+  const last = () => { try { return JSON.parse(localStorage.getItem(ALLOWED) || 'null'); } catch { return null; } };
+
+  // This device is signed in and last heard a yes, so the AI can show before signing in finishes.
+  const known = () => { try { return !!(localStorage.getItem('__sync_cred_v1') || localStorage.getItem('__sync_google_v1')) && !!last()?.on; } catch { return false; } };
   const allowed = async () => {
     if (window.RavelAgentTransport) return true;
     const who = window.TrackersSync?._internal?.userId;
-    if (!who) return false;
+    if (!who) return known();
     try { const x = JSON.parse(localStorage.getItem(ALLOWED) || 'null'); if (x?.who === who && Date.now() - x.at < (x.on ? 86400000 : 3600000)) return x.on; } catch { /* Asks again. */ }
     try { const on = !!(await send({}, '?status')).on; localStorage.setItem(ALLOWED, JSON.stringify({ who, on, at: Date.now() })); return on; } catch { return false; }
   };
@@ -33,16 +37,21 @@
   let woke = 0;
   const wake = () => { if (window.RavelAgentTransport || Date.now() - woke < 240000) return; woke = Date.now(); send({}, '?status').catch(() => {}); };
 
-  const send = async (body, query = '') => {
+  // Waits for signing in to finish on a device that is signed in.
+  const signedIn = async () => { for (let n = 0; n < 60 && known() && !window.TrackersSync?._internal?.client; n++) await new Promise((r) => setTimeout(r, 200)); };
+
+  const send = async (body, query = '', stop) => {
     const raw = JSON.stringify(C.redact(body));
     if (window.RavelAgentTransport) return window.RavelAgentTransport(JSON.parse(raw));
+    await signedIn();
     const client = window.TrackersSync?._internal?.client, cfg = window.TrackersSync?.config || {};
     const token = client && (await client.auth.getSession()).data.session?.access_token;
     if (!token) throw new Error('Sign in to sync first. The AI works only for your own account.');
+    const cut = new AbortController(), late = setTimeout(() => cut.abort(new DOMException('', 'TimeoutError')), 45000); stop?.addEventListener('abort', () => cut.abort());
     let res;
-    try { res = await fetch(String(cfg.supabaseUrl || '').replace(/\/+$/, '') + '/functions/v1/ravel-agent' + query, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: raw, signal: AbortSignal.timeout(45000) }); }
+    try { res = await fetch(String(cfg.supabaseUrl || '').replace(/\/+$/, '') + '/functions/v1/ravel-agent' + query, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: raw, signal: cut.signal }); }
     catch (e) { throw new Error(e.name === 'TimeoutError' ? 'The AI took too long, so I stopped it. Nothing changed. Try again.' : 'No connection. Try again when you are online.'); }
-    const out = await res.json().catch(() => ({}));
+    const out = await res.json().catch(() => ({})); clearTimeout(late);
     if (!res.ok) throw new Error(out.message || 'The AI didn’t answer. Try again in a minute.');
     return out;
   };
@@ -88,6 +97,12 @@ header{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;paddi
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 .notice{display:inline-flex;border:1px solid var(--go);border-radius:22px;flex:none;max-width:100%}.notice button{border:0;background:none}.notice .icon{width:34px;color:var(--soft)}
 .bar:not(:focus-within) .eg{display:none}.memory{display:grid;gap:6px}
+.slide{align-self:stretch;background:var(--fill);border-radius:24px;padding:16px 18px 14px;display:grid;gap:2px;animation:in .25s both}.slide-t{color:var(--soft);font-size:14px}.slide-at{font-size:15px}.slide b{font:400 44px/1.15 var(--serif);font-variant-numeric:tabular-nums}.slide b.words{font-size:24px;line-height:1.25;min-height:60px;display:flex;align-items:center}.slide p{min-height:44px}.slide p.note{min-height:0;margin-top:4px}.slide[data-tone=no] b{color:var(--bad)}
+.slide-p{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.slide-p button{padding:0 14px;font-size:14px}.slide-p [aria-pressed=true]{background:var(--c);color:var(--on);border-color:transparent}
+.slide-r{position:relative;height:60px}.slide-r i::after{content:attr(data-is);position:absolute;top:30px;left:50%;transform:translateX(-50%);color:var(--soft);font:12px/1.3 system-ui,sans-serif;white-space:nowrap}.slide-r input:focus-visible{outline:none}.slide-r input:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--go)}.slide-r input:focus-visible::-moz-range-thumb{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--go)}.slide-r i{position:absolute;top:8px;width:2px;height:28px;margin-left:-1px;border-radius:2px;background:var(--soft)}.slide-r input{position:absolute;inset:0;width:100%;height:44px;-webkit-appearance:none;appearance:none;background:none;cursor:grab;touch-action:pan-y}
+.slide-r input::-webkit-slider-runnable-track{height:8px;border-radius:8px;background:linear-gradient(90deg,var(--c) var(--at),var(--line) var(--at))}.slide-r input::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-10px;border-radius:50%;background:#fff;box-shadow:0 1px 6px #0006}
+.slide-r input::-moz-range-track{height:8px;border-radius:8px;background:linear-gradient(90deg,var(--c) var(--at),var(--line) var(--at))}.slide-r input::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:#fff}
+.opens{display:flex;flex-wrap:wrap;gap:8px;align-self:flex-start;max-width:100%;animation:in .25s both}.opens button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.opens .goto{border-color:var(--go)}
 .tips{display:flex;flex-wrap:wrap;gap:8px}.tips button{text-align:left;padding:8px 13px;font-size:14px}
 .box .tips{display:grid;gap:0}.box .notice{margin-bottom:10px;justify-self:start}.box .notice button:first-child{padding:9px 0 9px 15px}.box .tips .eg{display:flex;gap:12px;align-items:center;min-height:54px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;font-size:15px;padding:8px 2px}
 form{display:flex;gap:6px;align-items:flex-end;border:1px solid var(--line);border-radius:27px;padding:4px;background:var(--fill)}form:focus-within{border-color:var(--go)}.box form{margin:4px 14px 14px}form button{border:0;background:none;border-radius:50%}form .go{width:44px;padding:0;flex:none;background:var(--c)}
@@ -109,6 +124,7 @@ textarea{flex:1;min-width:0;resize:none;height:44px;min-height:44px;max-height:1
 .bar:has(.log:not(:empty))>*{width:100%;max-width:500px;justify-self:center}
 /* Send stays quiet until there is something to send. */
 .bar form:not(:focus-within):has(textarea:placeholder-shown) .go{background:none;color:var(--soft)}
+form.busy .go{background:var(--c)!important;color:var(--on)!important}form.busy .go svg{display:none}form.busy .go::after{content:"";display:block;width:14px;height:14px;margin:auto;border-radius:4px;background:currentColor}
 .drop{outline:2px dashed var(--go);outline-offset:4px;border-radius:27px}.box.drop{outline-offset:-8px}
 @media(max-width:600px){.box{right:0;left:0;bottom:0;width:100%;height:100dvh;border:0;border-radius:0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}}
 @media(min-width:1024px){.open{bottom:24px;right:24px}}`;
@@ -249,7 +265,8 @@ textarea{flex:1;min-width:0;resize:none;height:44px;min-height:44px;max-height:1
 
   function chat(root, { views, tools, tips = [], app, notices, local, onLine, placeholder = 'Tell me what to do' }) {
     const log = root.querySelector('.log'), form = root.querySelector('form'), input = root.querySelector('textarea'), shots = root.querySelector('.shots'), pick = root.querySelector('input[type=file]');
-    let talk = [], draft = null, photos = [], busy = false;
+    const STOPPED = 'Stopped';
+    let talk = [], draft = null, photos = [], busy = false, halt = null;
     input.placeholder = placeholder;
     const down = () => { log.scrollTop = log.scrollHeight; };
     // On a touch screen the chat in a page has no scroll of its own, so a finger on it moves the page. Older messages fold away.
@@ -266,14 +283,28 @@ textarea{flex:1;min-width:0;resize:none;height:44px;min-height:44px;max-height:1
     const addPhotos = async (files) => { for (const f of [...files].slice(0, 3 - photos.length)) try { photos.push(await shrink(f)); } catch (e) { say('ai', '').append(el('div', 'bad', e.message)); } drawShots(); input.focus(); };
     const drop = () => { draft?.node.remove(); draft = null; };
 
-    const undoRow = (take) => {
+    // The thing may have been deleted since the answer, so a tap that finds nothing says so.
+    const opener = (o) => { const b = button(o.label, () => { const r = o.run(); if (r && r.ok === false) b.replaceWith(el('span', 'note', 'It isn’t there anymore')); }, 'goto'); b.setAttribute('aria-label', o.full); return b; };
+
+    // An answer to drag. The device works out every step, so moving it asks nobody.
+    const slideCard = (all) => {
+      const box = el('div', 'slide'), title = el('div', 'slide-t'), at = el('span', 'slide-at'), big = el('b'), line = el('p'), note = el('p', 'note'), range = el('input'), wrap = el('div', 'slide-r'), pin = el('i'), picks = el('div', 'slide-p');
+      range.type = 'range'; let s = all[0];
+      const draw = () => { const r = s.say(+range.value), of = (v) => 100 * (v - s.min) / (s.max - s.min || 1); at.textContent = r.at; big.textContent = r.big; big.className = r.words ? 'words' : ''; line.textContent = r.line; box.dataset.tone = r.tone; range.style.setProperty('--at', of(+range.value) + '%'); range.setAttribute('aria-valuetext', r.at + '. ' + r.big + '. ' + r.line); pin.dataset.is = s.pin; pin.hidden = !(s.mark > s.min && s.mark < s.max); pin.style.left = 'calc(' + of(s.mark) + '% + ' + (14 - 0.28 * of(s.mark)) + 'px)'; };
+      const use = (x) => { s = x; title.textContent = s.title; range.min = s.min; range.max = s.max; range.step = s.step || 1; range.value = s.value; range.setAttribute('aria-label', s.title); note.textContent = s.note || ''; note.hidden = !s.note; [...picks.children].forEach((b, i) => b.setAttribute('aria-pressed', String(all[i] === s))); draw(); };
+      if (all.length > 1) all.forEach((x) => picks.append(button(x.label, () => use(x))));
+      range.oninput = draw; wrap.append(pin, range); box.append(...(all.length > 1 ? [picks] : []), title, at, big, line, wrap, note); use(s);
+      return box;
+    };
+
+    const undoRow = (take, lines = []) => {
       const row = el('div', 'row'), at = Date.now(), b = button('Undo', async () => {
         b.disabled = true;
         // Sync notes a save a moment later, and an undo before that would be lost.
         await new Promise((r) => setTimeout(r, Math.max(0, 600 - (Date.now() - at))));
         const { did, left } = await take(); window.dispatchEvent(new Event('ravel-agent-saved'));
         const said = !did ? 'Not undone, because it was changed again since' : left ? 'Undone, except what you changed since' : 'Undone';
-        b.replaceWith(el('span', 'note', said)); talk.push({ role: 'ai', text: did ? 'The person undid that.' : 'The person tried to undo that, but it had changed since.', calls: [] });
+        b.replaceWith(el('span', 'note', said)); if (did) row.querySelector('.goto')?.remove(); talk.push({ role: 'ai', text: did ? 'The person tapped Undo. This was taken back, and things are as they were before it: ' + (lines.join('; ') || 'the last save') + (left ? '. A part changed since stayed.' : '') : 'The person tapped Undo, but it had changed since, so it stayed.', calls: [] });
       });
       row.append(b); saves.push(b);
       return row;
@@ -282,7 +313,7 @@ textarea{flex:1;min-width:0;resize:none;height:44px;min-height:44px;max-height:1
       drop();
       const holder = say('ai slip', '', el('div', 'said', reply)), d = { calls, node: holder, then };
       holder.append(card(calls, {
-        cancel: () => { drop(); say('ai', 'Left as it was.'); },
+        cancel: () => { drop(); say('ai', 'Left as it was.'); talk.push({ role: 'ai', text: 'The person closed that draft, so nothing in it was saved.', calls: [] }); },
         then,
         save: async (list, then) => {
           busy = true;
@@ -294,7 +325,11 @@ textarea{flex:1;min-width:0;resize:none;height:44px;min-height:44px;max-height:1
           for (const r of out.results.filter((r) => r.ok)) { const did = el('div', 'did'); did.innerHTML = TICK; const line = el('span'); line.append(el('span', 'sep', '✓ '), r.line); did.append(line); done.append(did); }
           for (const r of out.results.filter((r) => !r.ok)) done.append(el('div', 'bad', r.line));
           talk.push({ role: 'ai', text: 'Saved: ' + out.results.filter((r) => r.ok).map((r) => r.line).join('; '), calls: [] });
-          if (out.undo) done.append(undoRow(out.undo));
+          if (out.undo) {
+            const row = undoRow(out.undo, out.results.filter((r) => r.ok).map((r) => r.line)), made = then ? [] : C.opensFor?.(out.results.filter((r) => r.ok).map((r) => r.line).join('\n'), false) || [];
+            if (made.length === 1) row.append(opener({ ...made[0], label: 'Open' }));
+            done.append(row);
+          }
           down();
           // A timer that starts in Study opens Study itself, so it wins over the page.
           if (C.hand(out.later) || !then) return;
@@ -319,10 +354,15 @@ textarea{flex:1;min-width:0;resize:none;height:44px;min-height:44px;max-height:1
       return true;
     };
 
+    let loaded = false, waiting = false;
     const ask = async (text) => {
       const images = photos, typed = String(text || '').trim();
       text = typed || (images.length ? 'Read this photo and prepare what it holds.' : '');
-      if (busy || !text) return;
+      if (busy || waiting || !text) return;
+
+      // The actions may still be loading when the page has just opened.
+      if (!loaded) { waiting = true; await C.load(); loaded = true; waiting = false; }
+
       // The last save can be taken back in words, without asking the AI.
       if (!images.length && TAKE_BACK.test(text)) {
         const back = saves.filter((b) => b.isConnected && !b.disabled).at(-1);
@@ -332,33 +372,40 @@ textarea{flex:1;min-width:0;resize:none;height:44px;min-height:44px;max-height:1
       }
       if (!images.length && settle(text)) { input.value = ''; input.style.height = ''; return; }
       busy = true; hold(true); input.value = ''; input.style.height = ''; photos = []; drawShots();
-      const go = form.querySelector('.go'); go.disabled = true; say('me', text + (images.length ? '\n' + images.length + (images.length > 1 ? ' photos' : ' photo') : ''));
+      const go = form.querySelector('.go'), stop = new AbortController(), stopped = new Promise((r, no) => { stop.signal.addEventListener('abort', () => no(STOPPED)); }); stopped.catch(() => {});
+      halt = () => stop.abort(); form.classList.add('busy'); go.setAttribute('aria-label', 'Stop'); go.title = 'Stop';
+      const mine = say('me', text + (images.length ? '\n' + images.length + (images.length > 1 ? ' photos' : ' photo') : ''));
       const wait = say('ai wait', ''); wait.innerHTML = thread(true); wait.append(el('span', '', images.length ? 'Reading the photo…' : 'On it…'));
       const slow = setTimeout(() => { wait.lastChild.textContent = 'The free AI is slow right now. Still trying…'; }, 8000);
-      let calls = [], reply = '', problem = '', then = null;
+      let calls = [], reply = '', problem = '', then = null, went = false, slides = null; const how = !local && !images.length && !draft ? C.howTo?.(PAGE, text) : null, topics = new Set(how?.topics);
       try {
         const fast = !local && !images.length && (C.readFast(app || PAGE, text, draft?.calls) || !draft && C.openFast?.(PAGE, text));
+        if (!fast && !local && !images.length && !draft && !how) slides = await Promise.race([Promise.resolve(C.slideFor?.(text)).catch(() => null), stopped]);
         if (fast) ({ reply = '', calls = [] } = fast);
-        else if (local) ({ reply = '', calls = [] } = await local(text) || {});
+        else if (slides) reply = slides[0].now;
+        else if (local) ({ reply = '', calls = [] } = await Promise.race([local(text), stopped]) || {});
         else {
           const waiting = draft ? '\n\nThe draft on the card now: ' + JSON.stringify(draft.calls) : '';
-          const past = talk.slice(-6); while (past.length && past[0].role !== 'user') past.shift();
-          const messages = [...past, { role: 'user', text: text + waiting, ...(images.length && { images }) }];
+          const past = talk.slice(-8); while (past.length && past[0].role !== 'user') past.shift();
+          const messages = [...past, { role: 'user', text: text + (how ? '\n\nAnswer from "guide" in the app data. Say how it works, then how to use it best, in up to six short sentences. A demo button is under your answer.' : C.asksWhy?.(text) ? '\n\nIf this asks for a reason, take it only from the numbers in the app data and "recentChanges", and show the sum. If they do not show the reason, say that you do not know. Never guess one.' : '') + waiting, ...(images.length && { images }) }];
           // A photo with no hint is most often a date sheet, a timetable, a portal page or a bill.
           const hints = tools ? [] : C.guess(images.length ? text.replace(/\b(read|this|photo|show(s|ing)?)\b/gi, '') : text), wide = !tools && images.length && !hints.length ? ['tasks', 'timetable', 'attendance', 'exams', 'marks', 'money', 'care'] : [];
           const areas = new Set([...hints, ...wide, ...(draft?.calls || []).flatMap((c) => C.areaOf(c.name))]);
+          // The saved data wins over the talk, because an undo or a change by hand happens outside it.
+          const named = C.named?.(text) || [], recent = C.recent?.() || [], facts = { savedDataIs: 'Read just now. It holds every save, undo and change by hand, so it is newer than the talk above.', ...(named.length && { namedInThisMessage: named }), ...(recent.length && { recentChanges: recent }) };
           let kept = [], all = null;
           for (let turn = 0, again = 0; turn < TURNS; turn++) {
             const list = [...areas], own = tools || [], fits = [...new Set([...own, ...C.inAreas(list)])];
             // A bar starts with its own feature. Anything else is one more_actions call away.
-            const out = await send(tools ? { messages, state: C.see([...new Set([...(views || []), ...C.viewsOf(list)])]), tools: [...C.declare(fits), C.more([...list, ...own.flatMap(C.areaOf)])] }
-              : { messages, state: C.see(list.length ? C.viewsOf(list) : undefined), tools: [...C.declare(C.inAreas(list)), C.more(list)] });
+            const out = await Promise.race([stopped, send(tools ? { messages, state: { ...C.see([...new Set([...(views || []), ...C.viewsOf(list)])]), ...(how && { guide: how.guide }), ...facts }, tools: [...C.declare(fits), C.more([...list, ...own.flatMap(C.areaOf)])] }
+              : { messages, state: { ...C.see(list.length ? C.viewsOf(list) : undefined), ...(how && { guide: how.guide }), ...facts }, tools: [...C.declare(C.inAreas(list)), C.more(list)] }, '', stop.signal)]);
             const wants = (out.calls || []).filter((c) => c.name === 'more_actions'), fresh = (out.calls || []).filter((c) => !wants.includes(c)).slice(0, 40).map((c) => ({ id: c.id, name: c.name, args: c.args || {} }));
+            for (const c of fresh) if (c.name === 'how_it_works') for (const t of c.args.topics || []) topics.add(t);
             for (const c of wants) for (const k of c.args?.areas || []) areas.add(k);
             reply = out.text || reply;
 
             // What works stays on the card. A lookup is answered at once, and a part that cannot work goes back to the AI one time.
-            const now = C.join(kept, fresh), tried = await C.lookIn(now, C.tryOut(now)), of = (c) => tried[now.indexOf(c)];
+            const now = C.join(kept, fresh), tried = await Promise.race([C.lookIn(now, C.tryOut(now)), stopped]), of = (c) => tried[now.indexOf(c)];
             kept = now.filter((c, i) => tried[i].ok && !C.tools[c.name]?.answer);
             const looks = fresh.some((c) => C.tools[c.name]?.answer);
             if (!wants.length && !looks && (fresh.every((c) => of(c).ok) || again++)) { all = now; break; }
@@ -376,18 +423,30 @@ textarea{flex:1;min-width:0;resize:none;height:44px;min-height:44px;max-height:1
         const goes = calls.filter((x) => C.tools[x.name]?.go && C.run(x.name, x.args, true).ok).slice(-1);
         calls = calls.filter((c) => !C.tools[c.name]?.go);
         if (calls.length) then = goes[0] || draft?.then;
-        else for (const c of goes) { const r = C.run(c.name, c.args); reply ||= r.line; }
-      } catch (e) { problem = e.message; }
-      clearTimeout(slow); wait.remove(); busy = false; hold(false); go.disabled = false;
+        else for (const c of goes) { const r = C.run(c.name, c.args); reply ||= r.line; went = true; }
+      } catch (e) { problem = e === STOPPED ? STOPPED : e.message; }
+
+      // The guide is on the device, so a how-to question has an answer without the AI too.
+      if (problem && problem !== STOPPED && how) { reply = how.plain; problem = ''; }
+      clearTimeout(slow); wait.remove(); busy = false; hold(false); halt = null; form.classList.remove('busy'); go.setAttribute('aria-label', 'Send'); go.title = 'Send';
+
+      // A stopped message goes back in the box. Nothing was saved, because only a yes on a card saves.
+      if (problem === STOPPED) { mine.remove(); input.value = input.value || typed; if (!photos.length) { photos = images; drawShots(); } input.focus(); return; }
       if (problem) { say('ai', '').append(el('div', 'bad', problem)); input.value = input.value || typed; if (!photos.length) { photos = images; drawShots(); } }
+      else if (slides) { log.append(slideCard(slides)); down(); }
       else if (calls.length) show(calls, reply, then);
-      else say('ai', reply || 'I couldn’t find anything to do there.');
+      else {
+        say('ai', reply || 'I couldn’t find anything to do there.');
+        // A demo for a how-to question, else a button for each thing the answer names. A page that was just opened needs none.
+        const demos = topics.size && reply ? C.demosFor([...topics]) : [], opens = demos.length || went || !reply ? [] : C.opensFor(reply);
+        if (demos.length || opens.length) { const row = el('div', 'opens'); for (const d of demos) row.append(button(d.label, d.run, 'go')); for (const o of opens) row.append(opener(o)); log.append(row); down(); }
+      }
       // A failed try is not part of the talk, so the next one starts clean.
-      if (!problem) talk = [...talk, { role: 'user', text }, { role: 'ai', text: [reply, calls.length ? 'Draft shown: ' + JSON.stringify(calls) : ''].filter(Boolean).join('\n'), calls: [] }].slice(-8);
+      if (!problem) talk = [...talk, { role: 'user', text }, { role: 'ai', text: [reply, slides ? 'The person can drag a slider for ' + slides.map((s) => s.title).join(', ') + '.' : '', calls.length ? 'Draft shown: ' + JSON.stringify(calls) : ''].filter(Boolean).join('\n'), calls: [] }].slice(-8);
       onLine?.();
     };
 
-    form.onsubmit = (e) => { e.preventDefault(); ask(input.value); };
+    form.onsubmit = (e) => { e.preventDefault(); if (busy && halt) return halt(); ask(input.value); };
     root.querySelector('.photo').onclick = () => pick.click();
     if (local) root.querySelector('.photo').hidden = true;
     pick.onchange = () => { addPhotos(pick.files); pick.value = ''; };
@@ -455,7 +514,8 @@ textarea{flex:1;min-width:0;resize:none;height:44px;min-height:44px;max-height:1
     refresh(); addEventListener('trackers-sync', refresh); addEventListener('ravel-agent-saved', refresh);
     const show = () => { dress(host); host.hidden = false; };
     // The page sets its own style on the bar first.
-    if (local) queueMicrotask(show); else ready.then(show);
+    if (local || known()) queueMicrotask(show); else ready.then(show);
+    ready.then(refresh);
     new MutationObserver(() => dress(host)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode', 'data-theme', 'data-accent', 'class', 'style'] });
     host.ravel = c;
     return host;
@@ -524,9 +584,16 @@ textarea{flex:1;min-width:0;resize:none;height:44px;min-height:44px;max-height:1
   const tryMount = async () => {
     if (root || asking) return;
     asking = true;
-    try { if (await allowed() && !root) { await C.load(); mount(); on(); } else if (!root) dispatchEvent(new Event('ravel-agent-none')); } finally { asking = false; }
+    try { if (await allowed() && !root) { mount(); await C.load(); on(); } else if (!root) dispatchEvent(new Event('ravel-agent-none')); } finally { asking = false; }
   };
-  addEventListener('trackers-sync', tryMount);
+
+  // The account that signs in may be another one, without the AI.
+  const recheck = async () => {
+    const who = window.TrackersSync?._internal?.userId;
+    if (!root || !who || await allowed() || last()?.who !== who || last().on) return;
+    host.hidden = true; document.querySelectorAll('.ravel-bar').forEach((x) => { x.hidden = true; });
+  };
+  addEventListener('trackers-sync', () => { tryMount(); recheck(); });
   if (document.readyState !== 'loading') tryMount(); else addEventListener('DOMContentLoaded', tryMount);
 
   // ---------- The one message on the dashboard ----------
@@ -555,7 +622,7 @@ textarea{flex:1;min-width:0;resize:none;height:44px;min-height:44px;max-height:1
         act: () => { gone('used'); if (n.fill) { host.ravel.input.value = n.fill; host.ravel.input.focus(); } else host.ravel.ask(n.ask); } });
     };
     const draw = async () => {
-      if (!prefs().ok || document.hidden) return;
+      if (!prefs().ok || document.hidden || !(window.RavelAgentTransport || window.TrackersSync?._internal?.userId)) return;
       const n = C.theOne(), mine = ++turn, key = n ? n.key + n.id : '';
       if (key === shown) return;
       if (!n) { shown = ''; window.hubSay?.(null); return; }
@@ -568,7 +635,7 @@ textarea{flex:1;min-width:0;resize:none;height:44px;min-height:44px;max-height:1
     ready.then(draw); addEventListener('trackers-sync', draw); document.addEventListener('visibilitychange', draw);
     let was = !!prefs().ok; watchers.add(() => { if (!was && prefs().ok) { was = true; draw(); } });
   };
-  ready.then(dashboard);
+  if (known()) dashboard(); else ready.then(dashboard);
 
   // ---------- Explain buttons ----------
 

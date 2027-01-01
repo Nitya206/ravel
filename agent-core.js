@@ -183,7 +183,7 @@
   const SHORT = [['study', 'openTasks', 14], ['breaks', 'library', 12], ['breaks', 'dropped', 0], ['money', 'recent', 6], ['money', 'list', 10], ['learn', 'hardCards', 0], ['learn', 'recentSessions', 3]];
   const shorten = (out) => {
     let cut = false;
-    for (const [app, list, n] of SHORT) if (out[app]?.[list]?.length > n) { out[app][list + 'Total'] = out[app][list].length; out[app][list] = list === 'recent' ? out[app][list].slice(-n) : out[app][list].slice(0, n); cut = true; }
+    for (const [app, list, n] of SHORT) if (out[app]?.[list]?.length > n) { out[app][list + 'Total'] = Math.max(out[app][list + 'Total'] || 0, out[app][list].length); out[app][list] = list === 'recent' ? out[app][list].slice(-n) : out[app][list].slice(0, n); cut = true; }
     if (cut) out.note = 'Long lists are shortened here. A ...Total says how many there are. Call more_actions for an area before you change or count what is not shown.';
   };
   const see = (only) => {
@@ -236,7 +236,8 @@
         return 'Changed task: ' + t.task;
       },
     },
-    finish_task: { about: 'Mark a task done.', need: ['id'], args: { id: num('Task id') }, run(a) { const t = byId(todos().todos || [], a.id, 'task'); return later({ do: 'finish', id: t.id }, 'Marking done: ' + t.task); } },
+    finish_task: { about: 'Mark a task done.', need: ['id'], study: true, args: { id: num('Task id') }, check: (a) => 'Mark done: ' + byId(todos().todos || [], a.id, 'task').task,
+      run(a) { const t = byId(todos().todos || [], a.id, 'task'); if (!t.completed) window.setTodoDone(t.id, true); return 'Done: ' + t.task; } },
     delete_task: {
       about: 'Delete a task.', need: ['id'], ask: (a) => 'Delete the task "' + byId(todos().todos || [], a.id, 'task').task + '"?', args: { id: num('Task id') },
       run(a) { const st = todos(), t = byId(st.todos || [], a.id, 'task'); st.todos = st.todos.filter((x) => x !== t); write('todosState_v4', st); return 'Deleted task: ' + t.task; },
@@ -264,16 +265,22 @@
       run(a) { const list = read('exams_v1', []), x = byId(list, a.id, 'exam'); write('exams_v1', list.filter((e) => e !== x)); return 'Deleted exam: ' + x.name; },
     },
     start_timer: {
-      about: 'Start a study timer, for a subject or a task.', args: { subject: str('Subject code or name'), taskId: num('Task id'), minutes: num('Minutes. Leave out for the usual length') },
-      run(a) {
+      about: 'Start a study timer, for a subject or a task.', study: true, args: { subject: str('Subject code or name'), taskId: num('Task id'), minutes: num('Minutes. Leave out for the usual length') },
+      check(a) {
         const t = a.taskId ? byId(todos().todos || [], a.taskId, 'task') : null, s = subjectOf(a.subject);
         if (a.subject && !s) fail('No subject matches that name');
-        return later({ do: 'start', taskId: t?.id, subject: s?.code, minutes: a.minutes > 0 ? Math.round(a.minutes) : undefined }, 'Starting a timer' + (t ? ' for ' + t.task : s ? ' for ' + s.code : ''));
+        return 'Start a' + (a.minutes > 0 ? ' ' + Math.round(a.minutes) + ' minute' : '') + ' timer' + (t ? ' for ' + t.task : s ? ' for ' + s.code : '');
+      },
+      run(a) {
+        const line = this.check(a), s = subjectOf(a.subject);
+        if (window.Study.session.start({ ...(a.taskId && { taskId: a.taskId }), ...(s && { subject: s.code }), ...(a.minutes > 0 && { minutes: Math.round(a.minutes) }) }) !== true) fail('A timer is already running. Finish it first.');
+        return line.replace('Start a', 'Started a');
       },
     },
     mark_class: {
-      about: 'Mark today\'s class for one attendance course.', need: ['courseId', 'result'], args: { courseId: num('Course id from attendance'), result: pick(['present', 'absent'], 'Result') },
-      run(a) { const c = byId(read('attendanceState_v1', {}).subjects || [], a.courseId, 'course'); return later({ do: 'mark', id: c.id, result: a.result === 'absent' ? 'absent' : 'present' }, 'Marking ' + a.result + ': ' + c.name); },
+      about: 'Mark today\'s class for one attendance course.', need: ['courseId', 'result'], study: true, args: { courseId: num('Course id from attendance'), result: pick(['present', 'absent'], 'Result') },
+      check: (a) => 'Mark ' + a.result + ': ' + byId(read('attendanceState_v1', {}).subjects || [], a.courseId, 'course').name,
+      run(a) { const c = byId(read('attendanceState_v1', {}).subjects || [], a.courseId, 'course'); window.Study.attendance.mark(c.id, null, a.result === 'absent' ? 'absent' : 'present'); return 'Marked ' + a.result + ': ' + c.name; },
     },
 
     remove_show: {
@@ -408,7 +415,7 @@
     settings: { views: ['app'], words: /setting|theme|dark|light mode|colou?r|text size|subject|credits?\b|holiday|vacation|term\b|semester|rest day|weekly (goal|target)|daily goal|hours a (day|week)|hide|unhide|bring back|\bshow\b.*(card|tab|section|app)|turn (on|off)|switch|pause|resume|break (time|length)|morning|evening|night|sleep/i, tools: /settings|_apps|_parts|subjects|study_goals|set_term|control_timer/ },
     messages: { views: ['notifications'], words: /remind|wake me|notif|message|alert|ping/i, tools: /remind|message|notif/ },
   };
-  const BASE = ['remember', 'forget', 'how_it_works', 'open_page', 'open_title', 'look_back', 'check_app'];
+  const BASE = ['remember', 'forget', 'how_it_works', 'open_page', 'open_title', 'open_record', 'look_back', 'check_app'];
   const areaOf = (name) => Object.keys(AREAS).filter((k) => AREAS[k].tools.test(name));
   // A message can hold several things, so each part is read alone. A part with a number that no area claims is money, as in "chai 20".
   const UNIT = /^ ?(h|hrs?|hours?|m|mins?|minutes?|days?|weeks?|am|pm|baje|%|marks?|questions?|pages?|ch|chapters?|eps?|episodes?|times?|sets?|reps?|km|th|st|nd|rd|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|^[:\/-]\d/i;

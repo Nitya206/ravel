@@ -58,7 +58,7 @@
   };
   window.hubHideCards();
   // Sign up shows until this device is signed in. sync-engine.js keeps it current.
-  try { if (!localStorage.getItem('__sync_cred_v1') && !localStorage.getItem('__sync_google_v1')) document.documentElement.classList.add('hub-out'); } catch (_) {}
+  try { if (!localStorage.getItem('__sync_cred_v1') && !localStorage.getItem('__sync_google_v1')) document.documentElement.classList.add('hub-out'); else if ((JSON.parse(localStorage.getItem('__sync_agent_on')) || {}).on) document.documentElement.classList.add('hub-ai'); } catch (_) {}
 })();
 </script>
 <title>Ravel</title>
@@ -131,14 +131,14 @@ if ('serviceWorker' in navigator) {
      Must load before any app script so localStorage writes are captured
      from the very first one. Remove these two lines to disable sync
      entirely; the app then behaves exactly as it did before. -->
-<script src="hub-demos.js?v=20270101e"></script>
-<script src="sync-config.js?v=20270101e"></script>
-<script src="sync-engine.js?v=20270101e"></script>
-<script src="class-day.js?v=20270101e"></script>
-<script src="agent-core.js?v=20270101e" defer></script>
-<script src="agent.js?v=20270101e" defer></script>
-<script src="push-client.js?v=20270101e"></script>
-<script src="zen-rules.js?v=20270101e"></script>
+<script src="hub-demos.js?v=20270101f"></script>
+<script src="sync-config.js?v=20270101f"></script>
+<script src="sync-engine.js?v=20270101f"></script>
+<script src="class-day.js?v=20270101f"></script>
+<script src="agent-core.js?v=20270101f" defer></script>
+<script src="agent.js?v=20270101f" defer></script>
+<script src="push-client.js?v=20270101f"></script>
+<script src="zen-rules.js?v=20270101f"></script>
 <script src="budget-core.js?v=20261231b"></script>
 <script src="night-cards.js?v=20261231a"></script>
 
@@ -260,6 +260,7 @@ button,[role=button],.card { cursor:pointer; }
 }
 .g-add:hover { background:var(--cc);color:#000; }
 /* The add box sits just above the plus. */
+#hub-log-sheet { position:fixed;inset:0;z-index:2147482999;touch-action:none;-webkit-tap-highlight-color:transparent; }
 #hub-log {
   position:fixed;z-index:2147483000;box-sizing:border-box;width:min(300px,calc(100vw - 24px));padding:12px;border-radius:20px;background:#1a1e26;color:var(--text);
   border:1px solid rgba(255,255,255,.1);box-shadow:0 18px 50px rgba(0,0,0,.55);transform-origin:var(--at,50%) 100%;animation:hl-in .16s ease-out both;
@@ -285,11 +286,12 @@ button,[role=button],.card { cursor:pointer; }
 #hub-signin:focus-visible { outline:2px solid #fff;outline-offset:2px; }
 .hub-out #hub-signin { display:block; }
 /* A laptop says why beside the button, so Home keeps its height. A phone and an iPad use the note under the apps. */
+#hub-ask[hidden][hidden] { display:none; }
 #hub-why { display:none;margin:0 14px 0 auto;align-self:flex-start;font:400 14px/40px var(--rv-sans);color:var(--rv-ink-2); }
 /* On a phone the note is one slim row, and the thread gives up a little height for it, so Home never scrolls. */
 @media(max-width:599px){ .page #hub-ask.hub-ask { padding:4px 4px 4px 16px;border-radius:18px; } #hub-ask.hub-ask p { font-size:0; } #hub-ask.hub-ask b { font-size:14px;line-height:1.3; } #hub-ask.hub-ask [data-go] { padding:0 16px; } }
-@media(max-width:599px) and (max-height:830px){ .hub-small .page:has(> #hub-ask) #hub-hero svg { width:min(60%,300px);margin-bottom:0; } }
-@media(min-width:600px) and (max-width:999px) and (max-height:1130px){ .hub-small .page:has(> #hub-ask) #hub-hero svg { width:56%; } }
+@media(max-width:599px) and (max-height:830px){ .hub-small .page:has(> #hub-ask:not([hidden])) #hub-hero svg { width:min(60%,300px);margin-bottom:0; } }
+@media(min-width:600px) and (max-width:999px) and (max-height:1130px){ .hub-small .page:has(> #hub-ask:not([hidden])) #hub-hero svg { width:56%; } }
 @media(min-width:600px) and (max-width:999px) and (max-height:1000px){ .page > #hub-ask.hub-ask { display:none; } .hub-small .page #hub-hero svg { width:56%; } }
 @media(min-width:1000px){ #hub-ask.hub-ask { display:none; } .hub-out body:not(.hub-fresh) #hub-why { display:block; } }
 .hub-out .tsync-hubdot { display:none !important; }
@@ -771,7 +773,6 @@ button,[role=button],.card { cursor:pointer; }
 #hub-hero svg { display:block;width:min(100%,430px);height:auto;margin-bottom:12px;fill:none;stroke-width:7;stroke-linecap:round;overflow:visible; }
 #hub-hero .knot { stroke:url(#knot-ink);opacity:.8; } #hub-hero .pull, #hub-hero circle { stroke:var(--cc); } #hub-hero circle { fill:#0c0f13; }
 #hub-hero h2 { margin:0;font:500 clamp(31px,9.4vw,40px)/1.08 ui-serif,"New York","Iowan Old Style",Palatino,serif;letter-spacing:-.022em;text-wrap:balance;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;padding-bottom:3px; }
-#hub-hero h2 a { color:inherit;text-decoration:none; } #hub-hero h2 a::after { content:'';position:absolute;inset:0; }
 #hub-hero p { margin:0;font-size:16px;line-height:1.4;color:var(--muted2); }
 #hub-hero .go { justify-self:start;min-height:46px;margin-top:6px;padding:0 24px;border:0;border-radius:99px;background:var(--cc);color:#0b0f14;font:600 16px/1 inherit;font-family:inherit;cursor:pointer; }
 #hub-hero .shut { position:absolute;right:-10px;top:-4px;width:44px;height:44px;border:0;background:none;color:var(--muted2);font-size:16px;cursor:pointer; }
@@ -821,6 +822,7 @@ button,[role=button],.card { cursor:pointer; }
   .hub-small .page { max-width:none;gap:20px;padding-inline:36px; }
   .hub-small #hub-hero { flex:1.25 0 auto; } .hub-small #hub-hero h2 { font-size:clamp(46px,min(10vw,8vh),88px); }
   .hub-small #hub-day:not([hidden]) { flex:1 1 auto;max-height:480px; }
+  .hub-small #hub-hero svg { max-width:62vh; }
   .hub-small .c-inner { --ic:clamp(56px,6.4vh,76px); } .hub-small .c-title, .hub-small .card-study .c-title { font-size:17px; } .hub-small .c-main b { font-size:16px; }
   .hub-small .c-head .g-add { left:calc(50% + var(--ic) / 2 + 6px);top:calc(var(--ic) / 2 - 16px);width:32px;height:32px; }
 }
@@ -871,6 +873,8 @@ body.hub-small::after { display:none; }
 body.hub-small { background:var(--rv-bg); }
 html:has(.hub-small) body.hub-small::before { z-index:0; }
 .page > [data-ravel-brief]:empty { display:none; }
+/* The AI box keeps its place while it loads, so nothing moves when it comes. */
+.hub-ai .page > [data-ravel-brief]:empty { display:block;min-height:54px;border-radius:28px;background:var(--rv-panel); }
 .bento .card-wrap:nth-child(n) { grid-column:span 3; }
 @media(max-width:1023px){ .bento .card-wrap:nth-child(n) { grid-column:span 1; } }
 .card [data-now=zen] { margin-top:0;cursor:pointer;pointer-events:auto;position:relative;z-index:2; }
@@ -906,7 +910,7 @@ html:has(.hub-small) body.hub-small::before { z-index:0; }
   .hub-small .page > [data-ravel-brief] { order:1; } .hub-small .page > #hub-day { order:2; } .hub-small .page > .bento { order:3; } .hub-small .page > #hub-privacy { order:4; }
 }
 @media(min-width:1000px) and (max-height:760px){ .hub-small #hub-day .d-row.d-row { min-height:44px; } .hub-small .page { padding-bottom:0 !important; row-gap:10px; } .hub-small .bento .card.card { padding-block:17px !important; } }
-@media(max-width:599px) and (max-height:700px){ .hub-small .page { gap:9px;padding-top:10px !important; } .hub-small #hub-hero .go:is(span) { display:none; } .hub-small .d-row { min-height:44px; } .hub-small .card { padding:6px 0; } }
+@media(max-width:599px) and (max-height:700px){ .hub-small .page { gap:9px;padding-top:10px !important; } .hub-small .page #hub-hero .go { min-height:44px;margin-top:0; } .hub-small .page #hub-hero svg { width:40% !important;margin-bottom:0; } .hub-small #hub-hero { gap:8px; } .hub-small .d-row { min-height:44px; } .hub-small .card { padding:6px 0; } }
 @media(max-width:599px) and (max-height:760px){ .hub-small .page { gap:12px; } }
 @media(min-width:1000px){ .hub-small #hub-hero.said > svg { max-width:min(100%,calc(24vh * 360 / 104)); } }
 @media(min-width:1000px) and (min-height:861px) and (max-height:960px){ .hub-small .page { gap:18px; } }
@@ -1286,10 +1290,9 @@ function drawDay() {
         go.type = shut.type = 'button'; shut.setAttribute('aria-label', 'Close this message'); go.onclick = n.act; shut.onclick = n.close;
         h.textContent = n.title; hero.append(h, ...(n.why ? [make('p', n.why)] : []), go, shut);
     } else if (first) {
-        const [k, label, text, time] = first, [name, ...room] = k === 'study' && label !== 'Due' ? text.split(' · ') : [text], a = make('a', name + (label === 'Next' ? ' at ' + time : label === 'Now' && time ? ' ' + time : '')); hero.dataset.k = k; a.href = href(k); h.append(a);
-        if (k === 'zen') a.textContent = 'Mark your habit';
-        hero.append(h, make('p', [...room, label === 'Due' ? time : '', count].filter(Boolean).join(' · ')), make('span', 'Open ' + { study: 'Study', care: 'Daily', zen: 'Daily', shop: 'Money' }[k], 'go'));
-        hero.lastChild.setAttribute('aria-hidden', 'true');
+        const [k, label, text, time] = first, [name, ...room] = k === 'study' && label !== 'Due' ? text.split(' · ') : [text], go = make('a', 'Open ' + { study: 'Study', care: 'Daily', zen: 'Daily', shop: 'Money' }[k], 'go'); hero.dataset.k = k; go.href = href(k);
+        h.textContent = k === 'zen' ? 'Mark your habit' : name + (label === 'Next' ? ' at ' + time : label === 'Now' && time ? ' ' + time : '');
+        hero.append(h, make('p', [...room, label === 'Due' ? time : '', count].filter(Boolean).join(' · ')), go);
     } else { hero.dataset.k = 'none'; h.textContent = all && done < all ? 'Nothing right now.' : all ? 'All done for today.' : 'Nothing due today.'; hero.append(h, ...(count ? [make('p', count)] : [])); }
 }
 // Ask Ravel puts its one message here. A swipe closes it.
@@ -1781,11 +1784,12 @@ const zData = JSON.parse(localStorage.getItem('zen_garden_data') || '{"days":{}}
     addEventListener('resize', () => { if (innerWidth !== cv.width || innerHeight > cv.height + 120) stars(); }); stars();
 
     syncHubData();
-    setInterval(syncHubData, 3000); 
+    setInterval(() => { if (!window.ravelBehind?.()) syncHubData(); }, 3000);
+    addEventListener('ravel-front', syncHubData);
 })();
 </script>
-<script src="hub-nav.js?v=20270101e"></script>
-<script src="ravel-bar.js?v=20270101e"></script>
+<script src="hub-nav.js?v=20270101f"></script>
+<script src="ravel-bar.js?v=20270101f"></script>
 <script>
 window.RavelTop && RavelTop.mount();
 
@@ -1925,14 +1929,19 @@ addEventListener('click', e => {
       prev.innerHTML = '<b>' + rs(p.amt) + '</b> · ' + CATS[(u && u.cat) || p.cat || 'other'] + (p.note ? ' · ' + esc(p.note) : '') +
         (p.split ? ' · splits open in Money' : '') + (u ? ' · counts as your ' + esc(u.name) : '');
     }
-    function outside(ev) { if (!el.contains(ev.target) && !(plus && plus.contains(ev.target))) close(); }
+
+    // A clear sheet covers the page while this is open, so a tap outside only closes it.
+    var sheet = document.createElement('div');
+    sheet.id = 'hub-log-sheet';
+    sheet.onclick = function () { close(); };
+    el.before(sheet);
     function close(back) {
-      el.remove(); document.removeEventListener('pointerdown', outside, true); removeEventListener('resize', place); removeEventListener('scroll', place, true);
+      el.remove(); sheet.remove(); removeEventListener('resize', place); removeEventListener('scroll', place, true);
       removeEventListener('ravel-view', place);
       if (back && plus) plus.focus({ preventScroll: true });
     }
     el.shut = close;
-    document.addEventListener('pointerdown', outside, true); addEventListener('resize', place); addEventListener('scroll', place, true);
+    addEventListener('resize', place); addEventListener('scroll', place, true);
     addEventListener('ravel-view', place);
     function go() {
       var p = read();

@@ -169,6 +169,23 @@
       + (lines.join('; ') || (r.counted ? 'the end papers are in, ' + r.label.toLowerCase() + ' grade ' + r.counted : 'the end papers are in'));
   };
 
+  // One slider for each course that still waits for its last paper. The grade comes from the same rules as the Marks page.
+  C.paperSlides = async () => {
+    const R = (await C.studyWindow()).Study.marksRules, state = marks();
+    return (state?.semesters || []).slice(-1).flatMap((t) => t.subjects || []).map((course) => {
+      if (course.grade || (course.attempts || []).length) return null;
+      const list = course.components || [], role = (p) => p.role || roleOf(p.label), paper = list.some((p) => role(p) === 'ete') ? 'ete' : 'practical', mine = list.filter((p) => role(p) === paper), n = R.need(course, null, paper, 'D', state.cutoffs, state.rules);
+      if (mine.length !== 1 || !['needed', 'secured', 'not-reachable'].includes(n.status)) return null;
+      const code = courseCode(course), blank = list.filter((p) => p !== mine[0] && p.scored == null && p.weight > 0), max = Math.floor(n.max), name = paper === 'ete' ? 'end term' : 'practical';
+      const half = (p) => role(p) === 'practical' ? 0.3 : 0, note = blank.length ? 'Counts ' + blank.map((p) => p.label + ' as ' + (half(p) ? '30%' : '0')).join(' and ') + ' until you add ' + (blank.length > 1 ? 'them' : 'it') + '.' : '';
+      const result = (v) => R.courseResult({ ...course, components: list.map((p) => p === mine[0] ? { ...p, scored: v, total: n.max } : blank.includes(p) ? { ...p, scored: half(p) * (p.total || p.weight), total: p.total || p.weight } : p) }, state.cutoffs, state.rules).first;
+      return { label: code, title: code + ' ' + name, min: 0, max, value: n.marks ?? max, mark: n.marks ?? undefined, pin: 'pass', now: n.status === 'secured' ? code + ' is already safe to pass.' : n.marks == null ? code + ' cannot reach a pass with this paper alone.' : code + ' needs ' + n.marks + ' of ' + max + ' in the ' + name + ' to pass.', note, say: (v) => {
+        const r = result(v), ok = r.status === 'pass';
+        return { at: v + ' of ' + max, big: ok ? r.grade : 'No pass', tone: ok ? 'yes' : 'no', line: (Math.round(r.total * 10) / 10) + ' out of 100 in total.' + (ok ? ' LPU grades on a curve, so this is an estimate.' : '') };
+      } };
+    }).filter(Boolean);
+  };
+
   const GRADES = ['O', 'A+', 'A', 'B+', 'B', 'C', 'D', 'E', 'F', 'G', 'I', 'S'];
   const draftGrades = (a) => {
     const state = marks() || fail('Open Marks once, then try again'), wanted = text(a.term, 60) || fail('Which term is this result for?');

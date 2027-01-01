@@ -122,7 +122,8 @@
     }
     if (!add.length && !change.length) fail(there.join('. '));
     const full = crowded([...add.map((t) => ({ date: t.due, minutes: t.minutes })), ...change.map((c) => ({ date: c.set.due, minutes: c.set.minutes ?? (+taskById(c.id).estimatedMinutes || 0), id: c.id }))]);
-    const line = [add.length && (add.length > 1 ? add.length + ' tasks: ' : 'Task: ') + add.map(describeNew).join('; '), ...there, ...full].filter(Boolean).join('. ');
+    const slow = add.map((t) => { const x = t.minutes && window.Study?.planner?.longer?.({ id: null, task: t.title, subject: t.subject, category: '', estimatedMinutes: t.minutes }); return x && t.title + (x.same ? ' usually takes you ' : ' may need longer, about ') + x.minutes + ' min'; });
+    const line = [add.length && (add.length > 1 ? add.length + ' tasks: ' : 'Task: ') + add.map(describeNew).join('; '), ...there, ...slow, ...full].filter(Boolean).join('. ');
     return { add, change, line };
   };
   const describeNew = (t) => [t.title, t.subject !== 'Other' && t.subject, t.lost && 'no subject', t.due ? dayName(t.due) + (t.time ? ' ' + t.time : '') : 'no date', t.priority !== 'Medium' && t.priority, t.minutes && t.minutes + ' min', t.repeat,
@@ -455,6 +456,22 @@
     return { goal, pct: n.pct, misses, need, planned: 0, R: null, text: !n.held ? 'No classes yet' : need ? 'Attend the next ' + need + ' to reach ' + goal + '%' : misses ? 'Can miss the next ' + misses + ' and stay at ' + goal + '%' : 'The next miss drops it below ' + goal + '%' };
   };
   const needCourse = (code) => courseOf(code, courses()) || fail(text(code, 30) + ' is not tracked in Attendance');
+  // One slider for each course: miss the next few classes and see where that lands.
+  C.skipSlides = () => courses().map((c) => {
+    const n = numbersOf(c), o = outlook(c), P = n.present + n.duty, code = courseCode(c), goal = o.goal, max = Math.max(1, Math.min(12, o.R ?? 12)), safe = n.held ? Math.max(0, Math.min(max, Math.floor(100 * P / (goal || 1) - n.held + 1e-9))) : 0;
+    return !n.held || o.R === 0 ? null : { label: code, title: 'If you miss ' + code, min: 0, max, value: 1, mark: safe, pin: 'safe', now: code + ' is at ' + pct(n.pct) + ', goal ' + goal + '%. ' + o.text + '.', say: (v) => {
+      const after = 100 * P / (n.held + v), ok = after >= goal - 1e-9, back = ok ? 0 : recovery(P, n.held + v, goal);
+      return { at: v ? 'Miss the next ' + count(v, 'class', 'classes') : 'Miss nothing', big: pct(after), tone: ok ? 'yes' : 'no', line: ok ? 'Still at your ' + goal + '% goal.' : back === Infinity ? 'Below ' + goal + '%, and it cannot come back.' : 'Below ' + goal + '%. Attend ' + back + ' in a row to get back.' };
+    } };
+  }).filter(Boolean);
+
+  // Every finished semester with its overall attendance, duty leave counted as attended.
+  const pastSemesters = () => {
+    const by = new Map();
+    for (const c of attendance().subjects || []) if (c.archived && c.semester) by.set(c.semester, [...(by.get(c.semester) || []), c]);
+    return by.size ? [...by].slice(-8).map(([name, own]) => { const all = own.map(numbersOf), held = all.reduce((s, n) => s + n.held, 0), came = all.reduce((s, n) => s + n.present + n.duty, 0); return { name, overall: held ? pct(100 * came / held) : 'no classes', attended: came, held, courses: own.map((c, i) => courseCode(c) + ' ' + pct(all[i].pct)) }; }) : undefined;
+  };
+
   const whole = (v) => Number.isInteger(v) && v >= 0 && v < 5000;
 
   const planSync = (a) => {
@@ -701,6 +718,7 @@
     const behind = S?.targets?.pace ? allSubjects().filter((s) => !s.archived && s.id !== 's-other').map((s) => { const g = S.targets.pace(today, s.id); return { code: s.code, hoursLeft: Math.round((g.targetSec - g.doneSec) / 360) / 10 }; }).filter((x) => x.hoursLeft > 0) : [];
     return {
       subjects: allSubjects().filter((s) => !s.archived).map((s) => ({ code: s.code, name: s.name || undefined })),
+      ...(order.length > 45 && { openTasksTotal: order.length, openTasksNote: 'Only the first 45 are listed here.' }),
       openTasks: order.slice(0, 45).map((t) => ({
         id: t.id, title: text(plain(t.task), 60), subject: t.subject === 'Other' ? undefined : t.subject, due: t.dueDate || undefined, time: t.dueTime || undefined, priority: t.priority === 'Medium' ? undefined : t.priority,
         repeat: t.recurring || undefined, minutes: t.estimatedMinutes || undefined, steps: t.subtasks?.length ? t.subtasks.filter((s) => s.completed).length + '/' + t.subtasks.length : undefined, reminder: t.reminderAt || undefined, from: hubOf(t) || undefined, putOff: t.putOff || undefined,
@@ -712,6 +730,7 @@
       freeMinutes: window.ClassDay ? Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((i) => [shift(today, i), freeMinutes(shift(today, i))])) : undefined,
       today: (window.ClassDay?.on(today) || []).map((c) => clock(c.start) + '-' + clock(c.end) + ' ' + c.name + (c.kind === 'class' ? '' : ' (' + c.kind + ')')),
       week: classes,
+      pastSemesters: pastSemesters(),
       attendance: list.map((c) => { const n = numbersOf(c), o = outlook(c); return { code: courseCode(c), attended: n.present, delivered: n.held, duty: n.duty || undefined, percent: n.pct == null ? undefined : Math.floor(n.pct * 10) / 10, goal: o.goal, canMiss: o.misses, need: o.need || undefined }; }),
       plannedAbsences: (attendance().plans || []).filter((p) => p.to >= today).slice(0, 8).map((p) => ({ from: p.from, to: p.to, reason: p.reason })),
       dutyWaiting: waitingLeave().slice(0, 10).map(({ c, h }) => courseCode(c) + ' ' + dayOfRow(h)),

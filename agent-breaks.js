@@ -761,6 +761,7 @@
   C.addView('breaks', () => {
     const rows = library().filter((x) => x.status !== 'graveyard').sort((a, b) => String(b.lastActivityAt || b.addedDate || '').localeCompare(String(a.lastActivityAt || a.addedDate || '')));
     return {
+      ...(rows.length > 80 && { libraryTotal: rows.length, libraryNote: 'Only 80 are listed here.' }),
       library: rows.slice(0, 80).map((x) => {
         const c = counts(x), have = seen(x), next = x.type !== 'social' && left(x)[0];
         return {

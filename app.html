@@ -58,7 +58,22 @@
     rituals: 'rituals-tracker.html', shopping: 'Shopping-List.html'
   };
   var NAMES = { hub: 'Ravel', study: 'Study', proc: 'Breaks', rituals: 'Daily', shopping: 'Money' };
-  var KEEP = 3;               // apps kept open, the one on screen included
+
+  // Every app stays open, so each switch is instant. A device with little memory keeps three.
+  // A phone that ran out of memory closes the page while it is on screen, and then three are kept for a week.
+  var AWAKE = '__sync_app_awake', FEW = '__sync_app_few', KEEP = 5;
+  (function () {
+    var touch = navigator.maxTouchPoints > 0;
+    function mark() { try { if (touch && document.visibilityState === 'visible') localStorage.setItem(AWAKE, String(Date.now())); else localStorage.removeItem(AWAKE); } catch (_) {} }
+    try {
+      var last = +localStorage.getItem(AWAKE);
+      if (touch && last && Date.now() - last < 36e5) localStorage.setItem(FEW, String(Date.now()));
+      if (Date.now() - +localStorage.getItem(FEW) < 6048e5 || navigator.deviceMemory < 3) KEEP = 3;
+    } catch (_) {}
+    mark(); document.addEventListener('visibilitychange', mark);
+    addEventListener('pagehide', function () { try { localStorage.removeItem(AWAKE); } catch (_) {} });
+    addEventListener('pageshow', mark);
+  })();
   var GIVE_UP = 8000;         // an app that never reports is shown anyway
   var apps = {};              // id -> { frame, ready, title, color, used, hash }
   var current = null, wanted = null, uses = 0, pulse = 0;
@@ -247,16 +262,19 @@
     }
   }
 
-  // Opens the heaviest app ahead of time, once the first one is in use.
-  var ahead = false;
+  // Opens the other apps ahead of time, one after another, while nothing else is loading.
+  var ahead = 0;
   function later() {
     if (ahead || (navigator.connection && navigator.connection.saveData)) return;
-    ahead = true;
-    setTimeout(function () {
-      var id = apps.study ? 'hub' : 'study';
-      if (home(id) !== id || (id !== 'hub' && kept().indexOf(id) < 0)) return;
-      if (!wanted && !apps[id] && Object.keys(apps).length < KEEP) load(id).used = 0;
-    }, 2500);
+    ahead = setTimeout(function () {
+      ahead = 0;
+      var ids = Object.keys(apps);
+      if (ids.length >= KEEP) return;
+      if (wanted || document.hidden || ids.some(function (k) { return !apps[k].ready && !apps[k].slow; })) return later();
+      var id = ['study', 'hub', 'rituals', 'proc', 'shopping'].filter(function (k) { return !apps[k] && home(k) === k && (k === 'hub' || kept().indexOf(k) >= 0); })[0];
+      if (!id) return;
+      load(id).used = 0; later();
+    }, Object.keys(apps).length > 1 ? 1200 : 2500);
   }
 
   addEventListener('message', function (e) {

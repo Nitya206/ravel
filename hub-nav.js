@@ -274,7 +274,7 @@
      MANIFEST_VERSION: bump this number whenever manifests change so stale
      localStorage caches are automatically cleared on next visit.
   ───────────────────────────────────────── */
-  const MANIFEST_VERSION = 12; // bump to rebuild cached search indices
+  const MANIFEST_VERSION = 13; // bump to rebuild cached search indices
 
   const APP_NAV_MANIFEST = {
     proc: [
@@ -297,6 +297,13 @@
       { label: '📅 Week',     navFunc: 'ritualsGo', navArg: 'week',     kind: 'section' },
       { label: '🧴 Rituals',  navFunc: 'ritualsGo', navArg: 'routines', kind: 'section' },
       { label: '📈 Progress', navFunc: 'ritualsGo', navArg: 'progress',   kind: 'section' },
+    ],
+    shopping: [
+      { label: 'Today',   navFunc: 'setTab', navArg: 'today',    kind: 'section' },
+      { label: 'List',    navFunc: 'setTab', navArg: 'list',     kind: 'section' },
+      { label: 'Goals',   navFunc: 'setTab', navArg: 'goals',    kind: 'section' },
+      { label: 'Insights', navFunc: 'setTab', navArg: 'insights', kind: 'section' },
+      { label: 'History', navFunc: 'setTab', navArg: 'history',  kind: 'section' },
     ],
     // Zen Garden is a single scrollable page — no sub-sections to list,
     // so it's intentionally left out of APP_NAV_MANIFEST. The app picker
@@ -432,6 +439,21 @@
     return sections;
   }
 
+  // A name without the picture in front of it or the mark behind it.
+  const bare = (t) => String(t ?? '').replace(/^[^\p{L}\p{N}<("'#]+/u, '').replace(/\s[✓▶]$/u, '') || String(t ?? '');
+  const safe = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+
+  // Open tasks and coming exams, so any app can find them. Inside Study its own search brings them.
+  function loadStudyRecords(app) {
+    const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch (_) { return null; } };
+    const d = new Date(), today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const list = (v) => (Array.isArray(v) ? v : []).filter(Boolean);
+    return [
+      ...list(read('todosState_v4')?.todos).filter((t) => t.id != null && t.task && !t.completed && !t.archived && !t.notDone).map((t) => ({ label: String(t.task), note: 'Task', id: 'open=task:' + encodeURIComponent(t.id), app, navAction: null })),
+      ...list(read('exams_v1')).filter((x) => x.id != null && x.name && x.date >= today).map((x) => ({ label: [x.subject, x.name].filter(Boolean).join(' '), note: 'Exam', id: 'open=exam:' + encodeURIComponent(x.id), app, navAction: null })),
+    ];
+  }
+
   function loadAllIndices() {
     const out = [];
     APPS.forEach((app) => {
@@ -467,6 +489,8 @@
           out.push({ label: app.label, id: '', app, navAction: null });
         }
       }
+
+      if (app.id === 'study' && currentId !== 'study') out.push(...loadStudyRecords(app));
 
       // For proc: always inject library series on top of nav sections (dynamic, from localStorage)
       if (app.id === 'proc') {
@@ -874,7 +898,37 @@
   .hn-app-row{-webkit-tap-highlight-color:transparent;touch-action:manipulation;min-height:44px;}
   .hn-result{min-height:44px;}
 
+  /* One look for the search in every app. */
+  html body #hn-search-overlay#hn-search-overlay{padding:max(9vh,calc(env(safe-area-inset-top,0px) + 14px)) 20px 28px!important;font-family:var(--rv-sans,'InterPro','Inter',system-ui,sans-serif)!important;}
+  html body #hn-search-box#hn-search-box{display:flex;flex-direction:column;border:0!important;border-radius:28px!important;background:#14161a!important;color:#f2f4f8!important;}
+  html body #hn-search-box :is(#hn-s-input,.hn-r-group-label,.hn-r-label,.hn-r-app,.hn-s-hint,.hn-s-hint kbd,.hn-s-empty,.hn-s-empty strong){font-family:inherit!important;letter-spacing:0!important;text-transform:none!important;}
+  html body #hn-search-box #hn-s-inputrow{flex:none;gap:12px!important;padding:10px 10px 10px 20px!important;border-bottom:1px solid rgba(255,255,255,.09)!important;box-shadow:none!important;}
+  html body #hn-search-box #hn-s-inputrow>svg{color:#b9b6b8!important;}
+  html body #hn-search-box #hn-s-input#hn-s-input{min-width:0;min-height:46px!important;color:inherit!important;font-size:17px!important;font-weight:500!important;}
+  html body #hn-search-box #hn-s-input::placeholder{color:#a3a3a8!important;opacity:1;}
+  html body #hn-search-box #hn-s-esc#hn-s-esc{display:grid;place-items:center;flex:none;width:46px;height:46px;padding:0;border:0!important;border-radius:50%;background:rgba(255,255,255,.07)!important;color:inherit!important;cursor:pointer;}
+  html body #hn-search-box #hn-s-esc:focus-visible{outline:2px solid currentColor;outline-offset:-2px;}
+  html body #hn-search-box #hn-s-results#hn-s-results{flex:1;min-height:0;max-height:55vh;padding:8px!important;}
+  html body #hn-search-box .hn-r-group-label.hn-r-group-label{padding:12px 12px 4px!important;color:#a9adb8!important;font-size:13px!important;font-weight:500!important;}
+  html body #hn-search-box .hn-result.hn-result{min-height:52px!important;padding:6px 12px!important;border-radius:16px!important;color:inherit!important;}
+  html body #hn-search-box .hn-result.hn-result:is(:hover,.hn-focused){background:rgba(255,255,255,.07)!important;}
+  html body #hn-search-box .hn-result .hn-r-label{color:inherit!important;font-size:16px!important;font-weight:500!important;}
+  html body #hn-search-box .hn-result .hn-r-app{color:#a9adb8!important;font-size:13px!important;font-weight:500!important;opacity:1!important;}
+  html body #hn-search-box .hn-result .hn-r-dot{width:8px;height:8px;margin:0 6px 0 2px;}
+  html body #hn-search-box .hn-result.hn-r-indent{padding-left:32px!important;}
+  html body #hn-search-box :is(.hn-r-kind,.hn-r-ico){display:none!important;}
+  html body #hn-search-box .hn-s-empty{color:#a9adb8!important;font-size:15px!important;}
+  html body #hn-search-box :is(.hn-s-empty strong,.hn-r-back-arrow){color:inherit!important;}
+  html body #hn-search-box #hn-s-footer{flex:none;border-top:1px solid rgba(255,255,255,.09)!important;}
+  html body #hn-search-box #hn-s-footer .hn-s-hint{color:#a9adb8!important;}
+  :is(html[data-mode=light] body,body.light-mode) #hn-search-box#hn-search-box#hn-search-box{background:#fff!important;color:#17202a!important;}
+  :is(html[data-mode=light] body,body.light-mode) #hn-search-box :is(#hn-s-inputrow>svg,.hn-r-group-label,.hn-r-app,.hn-s-empty,#hn-s-footer .hn-s-hint,#hn-s-input::placeholder):is(*,#a#a#a){color:#5a6472!important;}
+  :is(html[data-mode=light] body,body.light-mode) #hn-search-box :is(#hn-s-inputrow,#hn-s-footer){border-color:rgba(20,30,45,.12)!important;}
+  :is(html[data-mode=light] body,body.light-mode) #hn-search-box :is(.hn-result:is(:hover,.hn-focused),#hn-s-esc):is(*,#a#a#a){background:rgba(20,30,45,.06)!important;}
+
   @media(max-width:1023px){
+    html body #hn-search-overlay#hn-search-overlay{padding:max(5vh,calc(env(safe-area-inset-top,0px) + 14px)) 12px 20px!important;}
+
     /* Mobile: hide the floating root entirely — pills are injected into the nav bar */
     #hn-root{ display:none !important; }
     /* Search overlay still needs to work */
@@ -1186,9 +1240,9 @@
   overlay.innerHTML = `
     <div id="hn-search-box">
       <div id="hn-s-inputrow">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m16 8-2 6-6 2 2-6z"/></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
         <input id="hn-s-input" type="text" aria-label="Search all apps" placeholder="Search all apps" autocomplete="off" spellcheck="false">
-        <span id="hn-s-esc">ESC</span>
+        <button type="button" id="hn-s-esc" aria-label="Close search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       </div>
       <div id="hn-s-results"></div>
       <div id="hn-s-footer">
@@ -1239,6 +1293,7 @@
         <span class="hn-r-app" style="color:${app.color}">${countLbl}</span>
       </div>`;
     });
+    if (finder()) html += studyMore('Add or do something in Study', idx);
     sResults.innerHTML = html;
     wireResultClicks();
   }
@@ -1276,7 +1331,7 @@
       <span class="hn-r-back-arrow">←</span>
       <span class="hn-r-label">Back to apps</span>
     </div>
-    <div class="hn-r-group-label" style="color:${app.color}88">${app.icon} ${app.label}</div>`;
+    <div class="hn-r-group-label" style="color:${app.color}88">${app.label}</div>`;
 
     let idx = 1;
     function row(s) {
@@ -1294,7 +1349,7 @@
       return `<div class="hn-result${indent}" data-href="${hrefTarget}" ${naAttr} data-idx="${idx++}">
         <span class="hn-r-dot" style="background:${s.app.color}"></span>
         ${kindBadge}
-        <span class="hn-r-label">${s.label}</span>
+        <span class="hn-r-label">${safe(bare(s.label))}</span>
       </div>`;
     }
 
@@ -1308,8 +1363,19 @@
     wireResultClicks();
   }
 
-  function renderResults(q) {
-    q = q.toLowerCase().trim();
+  // Study's own search takes part in the shared one. It finds records, runs commands and adds what is typed.
+  const finder = () => (currentId === 'study' && window.Study?.finder?.pick ? window.Study.finder : null);
+  const studyApp = APPS.find((a) => a.id === 'study');
+  const studyRow = (attrs, title, note, idx) => `<div class="hn-result" ${attrs} data-idx="${idx}">
+      <span class="hn-r-dot" style="background:${studyApp.color}"></span>
+      <span class="hn-r-label">${safe(title)}</span>
+      <span class="hn-r-app" style="color:${studyApp.color}">${safe(note)}</span>
+    </div>`;
+  const studyMore = (title, idx) => studyRow('data-study-more', title, 'Study', idx);
+  const NOTES = { Records: 'Study', Sections: 'Study', capture: 'Study' };
+
+  function renderResults(typed) {
+    let q = typed.toLowerCase().trim();
     // pool is guaranteed to have content due to our fallback logic in loadAllIndices
     const pool = allSections;
 
@@ -1328,10 +1394,13 @@
     // Typing always exits drill mode and searches everything flat.
     drillApp = null;
 
-    const filtered = pool.filter((s) => s.label.toLowerCase().includes(q) || s.app.short.toLowerCase().includes(q));
+    let found = [];
+    try { found = finder()?.rows(typed.trim()) || []; } catch (_) { /* The shared results still show. */ }
+    const adds = found.filter((r) => r.kind === 'capture').slice(0, 2), mine = found.filter((r) => r.kind !== 'capture').slice(0, 6), own = new Set(mine.map((r) => r.title.toLowerCase()));
+    const filtered = pool.filter((s) => (s.label.toLowerCase().includes(q) || s.app.short.toLowerCase().includes(q)) && !(finder() && s.app.id === 'study' && own.has(bare(s.label).toLowerCase())));
 
-    if (!filtered.length) {
-      sResults.innerHTML = `<div class="hn-s-empty">Nothing found for <strong style="color:rgba(255,255,255,.6)">"${q}"</strong></div>`;
+    if (!filtered.length && !found.length) {
+      sResults.innerHTML = `<div class="hn-s-empty">Nothing found for <strong style="color:rgba(255,255,255,.6)">"${safe(q)}"</strong></div>`;
       return;
     }
 
@@ -1344,6 +1413,8 @@
 
     let html = '';
     let globalIdx = 0;
+    const study = (rows, name) => { if (rows.length) html += `<div class="hn-r-group-label" style="color:${studyApp.color}88">${name}</div>` + rows.map((r) => studyRow(`data-study-id="${safe(r.id)}"`, r.kind === 'capture' ? 'Add “' + r.title + '”' : r.title, NOTES[r.kind] || NOTES[r.group] || r.verb || 'Study', globalIdx++)).join(''); };
+    study(mine, 'In Study');
     Object.entries(grouped).forEach(([appId, items]) => {
       const app = APPS.find((a) => a.id === appId);
       html += `<div class="hn-r-group-label" style="color:${app.color}88">${app.label}</div>`;
@@ -1365,11 +1436,13 @@
         html += `<div class="hn-result" data-href="${hrefTarget}" ${naAttr} data-idx="${globalIdx++}">
           <span class="hn-r-dot" style="background:${s.app.color}"></span>
           ${kindBadge}
-          <span class="hn-r-label">${s.label}</span>
-          <span class="hn-r-app" style="color:${s.app.color}">${s.app.short}</span>
+          <span class="hn-r-label">${safe(bare(s.label))}</span>
+          <span class="hn-r-app" style="color:${s.app.color}">${s.note || s.app.label}</span>
         </div>`;
       });
     });
+    study(adds, 'Add to Study');
+    if (finder()) html += studyMore('More in Study', globalIdx++);
     sResults.innerHTML = html;
     wireResultClicks();
   }
@@ -1387,6 +1460,8 @@
     sInput.value = '';
     overlay.classList.add('hn-open');
     overlay.inert = false;
+    // Focus comes with the tap itself, so the first letters typed are kept and an iPhone shows its keyboard.
+    sInput.focus({ preventScroll: true });
     setTimeout(() => { if (overlay.classList.contains('hn-open')) sInput.focus(); }, 40);
     renderResults('');
   }
@@ -1409,7 +1484,10 @@
    * Cross-app + no action  → navigate to file.html#hn-id (existing behaviour)
    */
   function activateResult(r) {
+    const typed = sInput.value.trim();
     closeSearch();
+    if (r.dataset.studyMore !== undefined) return void finder()?.open(typed);
+    if (r.dataset.studyId) return void finder()?.pick(typed, r.dataset.studyId);
     const href      = r.dataset.href;       // full href (may include #hn-call~ or #hn-id)
     const navcall   = r.dataset.navcall;    // "func~encodedArg" or undefined
     const appId     = r.dataset.appid;
@@ -1501,7 +1579,7 @@
     }
   });
 
-  overlay.addEventListener('click', (e) => { if (e.target === overlay) closeSearch(); });
+  overlay.addEventListener('click', (e) => { if (e.target === overlay || e.target.closest('#hn-s-esc')) closeSearch(); });
   // The search field is the only stop, so Tab stays in it while the search is open.
   overlay.setAttribute('role', 'dialog');
   overlay.setAttribute('aria-modal', 'true');
@@ -1772,9 +1850,13 @@ return btn;
     if (sample) sample.addEventListener('click', () => window.hubDemos.trial());
     box.addEventListener('cancel', (e) => { e.preventDefault(); leave(); });
     go.addEventListener('click', () => {
+      // Leaving the app on screen out leads to the main window, which offers an undo.
+      const gone = currentId !== 'hub' && !picked.has(currentId) && picked.size > 1;
+      if (gone) try { sessionStorage.setItem(HID_KEY, currentId); } catch (_) {}
       saveHidden(all.filter((a) => !picked.has(a.id)).map((a) => a.id));
       finish();
-      if (picked.size === 1) goTo(all.find((a) => picked.has(a.id)).file);
+      if (gone) goTo('index.html');
+      else if (picked.size === 1) goTo(all.find((a) => picked.has(a.id)).file);
     });
     paint();
     document.body.appendChild(box);
@@ -1800,7 +1882,8 @@ return btn;
         if (nav) mountInBottomNav(nav);
       };
       ensureProcNav();
-      setInterval(() => { if (!document.hidden) ensureProcNav(); }, 1000);
+      setInterval(() => { if (!document.hidden && !window.ravelBehind?.()) ensureProcNav(); }, 1000);
+      addEventListener('ravel-front', ensureProcNav);
       return;
     }
 

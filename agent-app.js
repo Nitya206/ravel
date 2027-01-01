@@ -57,6 +57,89 @@
     "Ask Ravel": "Ask Ravel is an AI helper for chosen accounts. It is off until you turn it on. Type a request or add a photo, and it prepares a draft. Nothing is saved until you confirm, and you can undo. Your message, photo and an app summary go to Google's Gemini or OpenRouter. Your private habit's name is never sent."
   };
 
+  // How to use each part best. Each line rests on what the guide above says the part does.
+  const BEST = {
+    'today': 'Open it when you sit down, start the top one, and tap Not now on what does not fit today.',
+    'schedule': 'Put your classes in first, then set planning hours and tap Plan my week. Keep only the blocks you will really do, and change a single date when one day is different.',
+    'tasks': 'Type it the moment you hear it, with the subject and date in the same line. Give a length, and break anything big into steps.',
+    'repeating tasks': 'Use it for work that comes back, like a weekly lab record. Finish the old copy before the next one is due.',
+    'reminders': 'Pick one alert per class or block, so they stay worth reading. Turn on notifications on your phone to get them when the app is closed.',
+    'timer': 'Choose the subject before you start, so the time counts in the right place. Note a distraction and carry on rather than stopping.',
+    'exams': 'Add the whole datesheet at once, then list topics for the nearest exam and tick them as you go.',
+    'exam plan': 'Make the plan at least a week early. Remove what you already know, so the free hours go to weak topics.',
+    'attendance': 'Mark each class the same day from your timetable. Match it with the portal numbers now and then.',
+    'attendance goal and skipping': 'Look at Plan absence before you skip. Keep a few spare classes for days you are ill.',
+    'marks': 'Enter each score when you get it. Then look at what you need in the next paper and give time to the subject that needs most.',
+    'passing rules': 'Look at the target the app shows, because it already uses the rule that needs more marks.',
+    'grades and GPA': 'Treat the grade as an estimate, and type the real one in when results come.',
+    'improvement/reappear': 'Check the marks you need first, then choose the course where a better paper changes most.',
+    'flashcards and spacing': 'Do a few due cards every day rather than many at once. Keep one fact on a card, and rate yourself strictly.',
+    'analytics': 'Look once a week. Take one catch-up block for the subject furthest behind.',
+    'logs': 'Add time you forgot on the same day, and write one line in the daily review.',
+    'backups': 'Make one before exams and before you clear a browser or change phones.',
+    'sync': 'Sign in with the same Google account on each device, and open Ravel online once after a lot of offline work.',
+    'undo': 'Use the Undo button right after a slip. Make a restore point before a big change.',
+    'notifications': 'Keep only the kinds you act on, and hold the rest until class ends.',
+    'subjects': 'Set weekly hours that are real for you, because targets and suggestions use them.',
+    'settings': 'Set your term dates, holidays and study target first. The rest can wait.',
+    'dashboard': 'Look here first. Do the big thing at the top, and type or ask in the box for the rest.',
+    'choosing apps': 'Keep only the apps you open every week.',
+    'breaks library': 'Add what you are watching now, and keep a short Next Up line.',
+    'break time and study gate': 'Study a block first, then use the break it opens without guilt.',
+    'seasons and progress': 'Tick each one as you finish it, so Ravel always knows the next.',
+    'plan a day': 'Give a show a day and a part of the day, so it does not take over your study time.',
+    'care rituals': 'Start with two or three small ones. Skip a day you cannot do it, since a skip does not count against you.',
+    'care day starting at 4 am': 'Tick your night routine before you sleep, even after midnight.',
+    'day parts': 'Set the hours to match your real day once, because rituals, tasks and breaks all use them.',
+    'habit streaks and skips': 'Mark it at the same time each day, such as before bed.',
+    'sleep limit': 'Pick a limit you can keep on a class day.',
+    'money left today': 'Log each spend as it happens, like chai 20, and look at the number before you buy.',
+    'savings and rollover': 'Begin with a small share you can keep every month.',
+    'emergency fund': 'Choose one month as the first target, then raise it.',
+    'limits': 'Set one for the category where money disappears, such as food.',
+    'goals': 'Give it a date, so you can see how much to move in each month.',
+    'subscriptions': 'Add every one, even small ones, so their money is kept aside in time.',
+    'planned payments': 'Add costs you know are coming, so today’s number already allows for them.',
+    'owed': 'Split the bill while you are still at the table, and mark it paid when the money comes.',
+    'shopping list and wishes': 'Tick a thing in the shop and type its price there. Leave wishes for a week before you buy.',
+    'Ask Ravel': 'Say several things in one message, or send a photo of a datesheet or bill. Check the card before you say yes.',
+  };
+
+  // The button under a how-to answer. It plays the demo, or opens the place where the part has none.
+  const SHOWS = {
+    today: ['today'], timetable: ['schedule'], tasks: ['tasks', 'repeating tasks', 'reminders'], timer: ['timer'], exams: ['exams', 'exam plan'], attendance: ['attendance', 'attendance goal and skipping'], marks: ['marks', 'passing rules', 'grades and GPA', 'improvement/reappear'],
+    flashcards: ['flashcards and spacing'], analytics: ['analytics'], logs: ['logs'], study_settings: ['settings', 'subjects'], home: ['dashboard', 'choosing apps', 'Ask Ravel'], breaks: ['breaks library', 'break time and study gate', 'seasons and progress', 'plan a day'],
+    daily: ['care rituals', 'care day starting at 4 am', 'day parts', 'habit streaks and skips', 'sleep limit'], money: ['money left today', 'savings and rollover', 'emergency fund', 'limits', 'goals', 'subscriptions', 'planned payments', 'owed', 'shopping list and wishes'],
+  };
+  const DEMO_OF = Object.fromEntries(Object.entries(SHOWS).flatMap(([page, topics]) => topics.map((t) => [t, page + '_demo']))), PLACE_OF = { sync: 'account_and_sync', notifications: 'notification_settings', backups: 'study_backup', privacy: 'privacy' };
+  const TITLE = { today: 'Today', timetable: 'Schedule', tasks: 'Tasks', timer: 'Timer', exams: 'Exams', attendance: 'Attendance', marks: 'Marks', flashcards: 'Flashcards', analytics: 'Analytics', logs: 'Logs', study_settings: 'Settings', home: 'Ravel', breaks: 'Breaks', daily: 'Daily', money: 'Money' };
+  C.demosFor = (topics) => {
+    const pages = [...new Set(topics.map((t) => DEMO_OF[t] || PLACE_OF[t]).filter(Boolean))].slice(0, 2);
+    return pages.map((page) => ({ label: page.endsWith('_demo') ? 'Play the ' + TITLE[page.slice(0, -5)] + ' demo' : 'Open ' + pageName(page), run: () => openPage(page) }));
+  };
+
+  // The parts of Ravel a how-to question is about. A question about marks or money itself, such as how to pass, is not one.
+  const ASKS = /\b(how (does|do|is|are)\b.*\b(work|works|working|calculated|counted)|how (do|can|should|to)\b.*\b(use|set ?up|start with|get (the )?(best|most))|(use|using) .*\b(best|properly|better|well)|best way to use|what (is|are|does)\b.*\b(for|do|mean)|what'?s\b.*\bfor|explain|teach me|show me how|kaise (kaam|use|chal)|kya karta)\b/i;
+  const WORDS = [
+    ['exam plan', /exam plan|revision plan/], ['repeating tasks', /repeat(ing)? tasks?/], ['attendance goal and skipping', /skip(ping)? (a )?class|bunk|75 ?%/], ['passing rules', /pass(ing)? rules?/], ['grades and GPA', /\b[tcs]?gpa\b|grades?/], ['improvement/reappear', /reappear|improvement|backlog/],
+    ['emergency fund', /emergency/], ['savings and rollover', /savings?|rollover/], ['subscriptions', /subscription/], ['planned payments', /planned pay/], ['owed', /owed?\b|split(ting)? (a |the )?bill/], ['shopping list and wishes', /shopping|wish/], ['limits', /spending limit|category limit/], ['goals', /money goal|saving goal/],
+    ['break time and study gate', /study gate|break time|lock(ed)?/], ['seasons and progress', /season|arcs?\b|episode|chapter/], ['breaks library', /library|\bbreaks?\b|shows?\b|manhwa/], ['sleep limit', /sleep/], ['habit streaks and skips', /habit|streak/], ['day parts', /day parts|parts of the day/], ['care rituals', /ritual|routine|\bdaily\b/],
+    ['schedule', /sch?e?du?a?le|scedhule|time ?table|planner/], ['tasks', /\btasks?\b|to-?dos?/], ['reminders', /reminder/], ['notifications', /notification/], ['timer', /timer|focus/], ['exams', /\bexams?\b|datesheet/], ['attendance', /attend[ae]nce/], ['marks', /\bmarks?\b/], ['flashcards and spacing', /flash ?cards?|\bcards\b/],
+    ['analytics', /analytics|insights/], ['logs', /\blogs?\b/], ['backups', /back ?up/], ['sync', /\bsync/], ['undo', /\bundo/], ['subjects', /\bsubjects?\b/], ['settings', /settings?/], ['privacy', /privacy|private/], ['money left today', /\bmoney\b|budget/], ['Ask Ravel', /\bai\b|ask ravel/], ['choosing apps', /choos(e|ing) apps|hide (an )?app/],
+    ['today', /today (page|tab|section)|\bstudy\b/], ['dashboard', /dashboard|home|\bravel\b|\bapp\b/],
+  ];
+  const HERE = { schedule: 'schedule', todos: 'tasks', timer: 'timer', exams: 'exams', attendance: 'attendance', marks: 'marks', srs: 'flashcards and spacing', analytics: 'analytics', logs: 'logs', settings: 'settings', today: 'today' };
+  C.howTo = (app, said) => {
+    let text = String(said).toLowerCase(); if (!ASKS.test(text)) return null;
+    const topics = [];
+    for (const [topic, words] of WORDS) if (words.test(text)) { topics.push(topic); text = text.replace(new RegExp(words, 'g'), ' '); if (topics.length === 2) break; }
+    if (topics.length > 1) topics.splice(1, 9, ...topics.slice(1).filter((t) => !/^(dashboard|today)$/.test(t)));
+
+    // "How does this work" means the page the person is on.
+    if (/\b(this|here|it)\b/.test(text) && !topics.length || topics[0] === 'dashboard' && /\bthis app\b/i.test(said)) topics.splice(0, 9, { study: HERE[document.body.dataset.activeSub] || 'today', breaks: 'breaks library', care: 'care rituals', habits: 'habit streaks and skips', money: 'money left today' }[app] || 'dashboard');
+    return topics.length ? { topics, guide: Object.fromEntries(topics.map((t) => [t, { how: GUIDE[t], best: BEST[t] }])), plain: topics.map((t) => GUIDE[t] + (BEST[t] ? '\n\nTo use it best: ' + BEST[t] : '')).join('\n\n') } : null;
+  };
+
   // ---------- Opening a page ----------
 
   const OPEN = '__sync_agent_open';
@@ -66,9 +149,21 @@
     money: ['Shopping-List.html', 'today'], shopping_list: ['Shopping-List.html', 'list'], money_goals: ['Shopping-List.html', 'goals'], money_insights: ['Shopping-List.html', 'insights'], privacy: ['privacy.html'], menu: ['*menu'],
   };
   for (const [name, id] of Object.entries({ study: 'today', timetable: 'schedule', tasks: 'todos', timer: 'timer', exams: 'exams', attendance: 'attendance', marks: 'marks', flashcards: 'srs', analytics: 'analytics', logs: 'logs', study_settings: 'settings', study_backup: 'settings~download' })) PAGES[name] = ['Study-Schedule-Pro.html', id];
+  // A part that starts with ! is a demo, a thing of the Menu or one record. "*" is the page the person is on.
+  Object.assign(PAGES, { home_demo: ['index.html', '!demo'], study_demo: ['Study-Schedule-Pro.html', '!demo~app'], breaks_demo: ['Procrastination-Hub.html', '!demo'], daily_demo: ['rituals-tracker.html', '!demo'], money_demo: ['Shopping-List.html', '!demo'],
+    sample_data: ['index.html', '!sample'], notification_settings: ['*', '!notify'], your_apps: ['*', '!choose'], account_and_sync: ['*', '!sync'], lets_connect: ['*', '!connect'] });
+  const STUDY_DEMOS = { today: 'today', timetable: 'schedule', tasks: 'todos', timer: 'timer', exams: 'exams', attendance: 'attendance', marks: 'marks', flashcards: 'srs', analytics: 'analytics', logs: 'logs', study_settings: 'settings' };
+  for (const [name, id] of Object.entries(STUDY_DEMOS)) PAGES[name + '_demo'] = ['Study-Schedule-Pro.html', '!demo~' + id];
   const here = () => decodeURIComponent(location.pathname.split('/').pop() || 'index.html');
   const go = (part) => {
     const [a, b] = String(part || '').split('~');
+    if (a === '!demo' && b) { if (!window.Study?.demos?.sections?.[b]) return false; window.Study.demos.open(b); return true; }
+    if (a === '!deck') { if (!window.Study?.cards?.openDeck || !window.Study.open) return false; window.Study.open({ feature: 'srs' }); window.Study.cards.openDeck(b); return true; }
+    if (a === '!ritual') return window.ritualsEdit ? (window.ritualsEdit(b), true) : false;
+    if (a === '!habit') return window.ritualsGo ? (window.ritualsGo('progress', b), true) : false;
+    if (a === '!expense') return window.editExpense ? (window.editExpense(b), true) : false;
+    if (a === '!record') { const [kind, id] = b.split(':'); if (!window.Study?.open) return false; window.Study.open({ kind, id }); return true; }
+    if (a[0] === '!') return !!window.RavelTop?.go?.(a.slice(1));
     if (a === 'detail') return window.navigateTo ? (window.navigateTo('detail', b), true) : false;
     if (window.Study?.open) { window.Study.open({ feature: a }); if (b) window.Study.setup?.focusTarget?.('f11-' + b); }
     else if (b && window.navigateToSub) window.navigateToSub(a, b);
@@ -82,13 +177,14 @@
   const openPage = (name) => openAt(...PAGES[name] || fail('There is no such page'));
   const openAt = (file, part) => {
     if (file === '*menu') { went(); setTimeout(() => window.RavelTop?.menu(), 60); return; }
-    if (file === 'Shopping-List.html' && part) localStorage.setItem('budget_tab', part);
+    if (part?.[0] === '!' && (file === '*' || file === here())) { went(); setTimeout(() => go(part), 60); return; }
+    if (file === 'Shopping-List.html' && part && part[0] !== '!') localStorage.setItem('budget_tab', part);
     if (file === here() && file !== 'Shopping-List.html') { if (part) go(part); went(); return; }
     if (part) sessionStorage.setItem(OPEN, JSON.stringify({ file, part, at: Date.now() }));
     setTimeout(() => { location.href = file; }, 500);
   };
-  const NAMED = { dashboard: 'Home', care: 'Daily', menu: 'the menu', breaks: 'Breaks', money: 'Money', study: 'Study', breaks_settings: 'Breaks settings', study_settings: 'Study settings' };
-  const pageName = (name) => NAMED[name] || name.replace(/_/g, ' ');
+  const NAMED = { dashboard: 'Home', care: 'Daily', menu: 'the menu', breaks: 'Breaks', money: 'Money', study: 'Study', breaks_settings: 'Breaks settings', study_settings: 'Study settings', home_demo: 'Ravel’s demo', sample_data: 'the sample data', your_apps: 'your apps', account_and_sync: 'sync', lets_connect: 'Let’s connect' };
+  const pageName = (name) => NAMED[name] || (name.endsWith('_demo') ? 'the ' + pageName(name.slice(0, -5)).replace(' settings', ' Settings') + ' demo' : name.replace(/_/g, ' '));
 
   // ---------- Opening one title from the Breaks library ----------
 
@@ -108,11 +204,181 @@
     return null;
   };
 
+  // ---------- Opening one exam, task or subject ----------
+
+  const RECORDS = {
+    exam: () => { const today = ymd(); return read('exams_v1', []).filter((x) => !x.archived).sort((a, b) => (a.date < today) - (b.date < today) || String(a.date).localeCompare(b.date)).map((x) => ({ kind: 'exam', id: x.id, names: [x.subject, x.name, x.subject + ' ' + x.name], title: String(x.name || '').startsWith(x.subject) ? x.name : [x.subject, x.name].filter(Boolean).join(' ') })); },
+    task: () => (read('todosState_v4', {}).todos || []).filter((x) => !x.archived).sort((a, b) => !!a.completed - !!b.completed).map((x) => ({ kind: 'task', id: x.id, names: [x.task], title: x.task })),
+    subject: () => read('study_subjects_v1', []).filter((x) => !x.archived).map((x) => ({ kind: 'subject', id: x.id, names: [x.code, x.name], title: x.code || x.name })),
+  };
+  Object.assign(RECORDS, {
+    deck: () => RECORDS.subject().map((x) => ({ ...x, kind: 'deck', id: x.names[0] || x.title, title: x.title + ' cards' })),
+    ritual: () => (read('rituals_v1', {}).routines || []).map((x) => ({ kind: 'ritual', id: x.id, names: [x.name], title: x.name })),
+    habit: () => [{ kind: 'habit', id: 'habit', names: ['habit', 'my habit', 'zen'], title: 'your habit' }, { kind: 'habit', id: 'sleep', names: ['sleep', 'my sleep'], title: 'sleep' }],
+    expense: () => (read('budget_v1', {}).expenses || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.ts || 0) - (a.ts || 0)).map((x) => ({ kind: 'expense', id: x.id, names: [x.note, x.note + ' ' + x.amt, x.amt + ' ' + x.note, x.amt], title: (x.note || 'the expense') + ' · ₹' + x.amt })),
+  });
+  const PLACE = { deck: ['Study-Schedule-Pro.html', '!deck~'], ritual: ['rituals-tracker.html', '!ritual~'], habit: ['rituals-tracker.html', '!habit~'], expense: ['Shopping-List.html', '!expense~'] };
+
+  // One record these words name. Two different ones with the same name give nothing, except exams, where the next one is meant, and expenses, where the last one is.
+  const recordOf = (words, kind) => {
+    const q = norm(words); if (!q) return null;
+    for (const k of kind === 'ritual' ? ['ritual', 'habit'] : kind ? [kind] : ['task', 'ritual', 'habit']) {
+      const all = RECORDS[k]?.() || [], hit = all.filter((x) => x.names.some((n) => norm(n) === q));
+      if (hit.length === 1 || (hit.length && /exam|expense/.test(k))) return hit[0];
+    }
+    return null;
+  };
+
+  const oneRecord = (a) => (a.id != null && (RECORDS[a.kind]?.() || []).find((x) => String(x.id) === String(a.id))) || recordOf(a.name || '', a.kind) || fail('No single ' + (a.kind || 'item') + ' matches "' + String(a.name || '').slice(0, 60) + '"');
+
+  // ---------- Answers to drag ----------
+
+  // "Can I skip", "can I buy" and "what do I need" are sums, so the device answers them with a slider and no AI.
+  // A question about a certain day goes to the AI, which reads that day's classes.
+  C.slideFor = async (said) => {
+    const t = String(said).trim(), low = t.toLowerCase(); if (t.length > 120 || /\b(add|mark|set|log|remind|delete|change|plan)\b/.test(low)) return null;
+    const pick = (all) => { const named = all.filter((s) => { const x = read('study_subjects_v1', []).find((y) => y.code === s.label); return [s.label, x?.name].some((n) => n && low.includes(String(n).toLowerCase())); }); return named.length ? named : all; };
+    const other = (all) => /\b[a-z]{3}\s?\d{3}\b/.test(low) && !all.some((s) => low.replace(/\s/g, '').includes(s.label.toLowerCase()));
+    if (/\b(skip|bunk|miss)\b/.test(low) && /\b(can|could|should|may|if|how many)\b/.test(low) && !/\b(today|tonight|tomorrow|kal|yesterday|(mon|tues|wednes|thurs|fri|satur|sun)day|week|\d{1,2}(st|nd|rd|th)|ritual|habit|episode|task|exam|payment)\b/.test(low)) { const all = C.skipSlides?.() || []; return all.length && !other(all) ? pick(all) : null; }
+    const price = low.match(/(?:₹|rs\.?)\s*([\d,]+)|\b([\d,]{2,})\s*(?:₹|rs\b|rupees?)?/);
+    if (price && /\b(can|could|should)\s+i\b.*\b(buy|afford|get|spend|order)\b/.test(low) && !/\b(marks?|grade|cgpa|tgpa|cards?)\b/.test(low)) { const s = C.priceSlide?.(+(price[1] || price[2]).replace(/,/g, '')); return s ? [s] : null; }
+    if (/\b(need|required?|should i (get|score)|have to (get|score))\b/.test(low) && /\b(end ?-?term|ete|end ?sem|finals?|practical|to pass|pass)\b/.test(low) && !/\b(o|a\+?|b\+?|c|d) grade\b|\bgrade\b|\bfor (an? )?(o|a|b|c|d)\b\+?/.test(low)) { const all = await C.paperSlides?.() || []; return all.length && !other(all) ? pick(all) : null; }
+    return null;
+  };
+
+  // ---------- Open buttons under an answer ----------
+
+  // The page an answer is about, when it names nothing that can be opened by itself.
+  const ABOUT = [['attendance', /\battendance\b|\bbunk|\bskip .*class/i], ['marks', /\b[tc]gpa\b|\bmarks\b|\bgrades?\b/i], ['flashcards', /\bflashcards?\b|\bcards? (are |is )?due\b/i], ['exams', /\bexams?\b|\bmid ?term|\bend ?term/i], ['timetable', /\btimetable\b|\bschedule\b|\b(class|lecture|lab)(es|s)? (at|from|today|tomorrow)\b/i],
+    ['shopping_list', /\bshopping list\b|\bwishlist\b/i], ['money_goals', /\b(saving|money) goals?\b/i], ['money', /₹\s?\d/], ['tasks', /\btasks?\b/i], ['care', /\brituals?\b/i], ['habits', /\byour habit\b/i], ['watch_plan', /\bwatch plan\b/i], ['library', /\blibrary\b/i]];
+
+  // Up to four things of the person that this answer names, in the order it names them. The longest name wins where two overlap.
+  C.opensFor = (said, page = true) => {
+    const line = String(said || ''), low = line.toLowerCase(), found = [], letter = /[\p{L}\p{N}]/u;
+    const at = (name) => {
+      const n = String(name || '').trim(), oneWord = !/\s/.test(n); if (n.length < 2) return -1;
+      // A single word such as "Dark" or "read" is often just a word, so it has to look like a name.
+      const hay = oneWord ? line : low, pin = oneWord ? n : n.toLowerCase();
+      for (let i = hay.indexOf(pin); i >= 0; i = hay.indexOf(pin, i + 1)) {
+        if (letter.test(hay[i - 1] || ' ') || letter.test(hay[i + pin.length] || ' ')) continue;
+        if (oneWord && !/\p{Lu}|\d/u.test(n) && !/["“'‘]/.test(hay[i - 1] || '')) continue;
+        return i;
+      }
+      return -1;
+    };
+    const add = (name, label, run, rank = 0) => { const i = at(name); if (i >= 0) found.push({ i, end: i + String(name).trim().length, rank, label, run }); };
+    const open = (kind, x) => () => C.run('open_record', { kind, name: x.title, id: x.id }), rows = (get) => { try { return get() || []; } catch { return []; } };
+    for (const x of rows(() => read('phub_library', []))) add(x.title, x.title, () => C.run('open_title', { title: x.title, id: x.id }));
+    for (const kind of ['task', 'ritual']) for (const x of rows(RECORDS[kind])) add(x.names[0], x.title, open(kind, x), 1);
+    const decks = /\b(flash)?cards?\b/i.test(line), exam = /\bexams?\b|\bmid|\bend ?term|\bCA\b/i.test(line);
+    if (exam) for (const x of rows(RECORDS.exam)) add(x.names[0], x.title, open('exam', x), 2);
+    for (const x of rows(RECORDS.subject)) for (const n of x.names) if (decks) add(n, x.title + ' cards', open('deck', { ...x, id: x.names[0] || x.title }), 3); else add(n, x.title, open('subject', x), 4);
+    for (const x of rows(RECORDS.expense).slice(0, 200)) { const [note, , , sum] = x.names; if (new RegExp('₹\\s?' + sum + '(?!\\d)').test(line) && String(note || '').length > 2) { const i = low.indexOf(String(note).toLowerCase()); if (i >= 0) found.push({ i, end: i + note.length, rank: 5, label: x.title, run: open('expense', x) }); } }
+
+    const kept = [];
+    for (const x of found.sort((a, b) => (b.end - b.i) - (a.end - a.i) || a.rank - b.rank)) if (!kept.some((k) => x.i < k.end && k.i < x.end || k.label === x.label)) kept.push(x);
+    if (kept.length) return kept.sort((a, b) => a.i - b.i).slice(0, 4).map(({ label, run }) => ({ label: 'Open ' + (label.length > 34 ? label.slice(0, 33).trimEnd() + '…' : label), full: 'Open ' + label, run }));
+    const about = page && ABOUT.find(([name, words]) => words.test(line))?.[0], [file, part] = PAGES[about] || [];
+    if (!about || file === here() && (file !== 'Study-Schedule-Pro.html' || document.body.dataset.activeSub === part)) return [];
+    return [{ label: 'Open ' + pageName(about), full: 'Open ' + pageName(about), run: () => openPage(about) }];
+  };
+
+  // ---------- What changed lately ----------
+
+  // Changes by hand happen outside the talk. A short list of them stays on this device for two days, so "why did this change" has a real answer.
+  const RECENT = '__sync_recent_v1', rupees = (n) => (n < 0 ? '-₹' : '₹') + Math.abs(Math.round(n));
+  const priced = (word) => (x) => word + ' ' + text(x.name || x.text || x.note || '', 40) + (x.amt != null || x.price != null ? ' ' + rupees(x.amt ?? x.price) : '');
+  const KEPT = {
+    todosState_v4: [[(v) => v.todos, (x) => 'task ' + text(x.task, 60), (x) => (x.archived ? 'archived' : x.completed ? 'done' : 'open') + (x.dueDate ? ', due ' + x.dueDate : '')]],
+    exams_v1: [[(v) => v, (x) => 'exam ' + text(x.name, 40), (x) => x.date]],
+    phub_library: [[(v) => v, (x) => 'title ' + text(x.title, 40), (x) => x.status === 'graveyard' ? 'dropped' : x.status]],
+    rituals_v1: [[(v) => v.routines, (x) => 'ritual ' + text(x.name, 40), (x) => x.paused ? 'paused' : 'on']],
+    shopping_list_v1: [[(v) => v, priced('list item'), (x) => x.done ? 'bought' : 'to buy']],
+    budget_v1: [
+      [(v) => v.expenses, priced('expense'), (x) => x.date], [(v) => v.usuals, (x) => priced(x.daily ? 'every-day usual' : 'usual')(x), () => ''], [(v) => v.subs, priced('subscription'), (x) => x.paused ? 'paused' : 'on'],
+      [(v) => v.plans, priced('planned payment'), (x) => x.done ? 'paid' : 'due ' + x.date], [(v) => v.goals, (x) => 'goal ' + text(x.name, 40), (x) => rupees(x.saved || 0) + ' saved'], [(v) => v.incomes, priced('money in'), (x) => x.date], [(v) => v.owed, priced('money owed by'), (x) => x.paid ? 'paid back' : 'not paid back'],
+    ],
+  };
+  const parse = (raw) => { try { return JSON.parse(raw); } catch { return null; } };
+
+  // The parts that make up "can spend today". With money every day they add up exactly.
+  C.moneySum = (b) => {
+    const k = b && window.BudgetCore?.calc?.(b);
+    if (!k?.plan) return null;
+    const usuals = k.fixedPerDay * (k.perDay ? 0 : k.daysLeft - 1) + k.fixedPerDay - k.fixedSpentToday;
+    return { canSpendToday: Math.floor(k.freeToday), left: Math.round(k.left), setAsideForUsuals: Math.round(usuals), keptForComingPayments: Math.round(k.perDay ? k.hold : k.billsAhead), rule: k.perDay
+      ? 'canSpendToday = left - setAsideForUsuals - keptForComingPayments. A coming payment is first covered by the money of the days before it, after each of those days pays its every-day usuals. What those days cannot cover is kept now. So removing an every-day usual frees its price once for today and again for every day before that payment.'
+      : 'left - setAsideForUsuals - keptForComingPayments is shared over the ' + k.daysLeft + ' days left. An every-day usual is set aside for each of those days.' };
+  };
+  const diff = (k, before, after) => {
+    const out = [], was = parse(before), now = parse(after);
+    for (const [list, name, state] of KEPT[k]) {
+      const of = (v) => { const l = v && list(v); return new Map((Array.isArray(l) ? l : []).filter((x) => x && x.id != null).map((x) => [String(x.id), x])); }, a = of(was), b = of(now);
+      for (const [id, x] of a) if (!b.has(id)) out.push('removed ' + name(x));
+      for (const [id, x] of b) { const o = a.get(id); if (!o) out.push('added ' + name(x)); else if (name(o) !== name(x) || state(o) !== state(x)) out.push('changed ' + name(o) + (state(o) ? ' (' + state(o) + ')' : '') + ' to ' + name(x) + (state(x) ? ' (' + state(x) + ')' : '')); }
+    }
+    if (k === 'budget_v1' && JSON.stringify([was?.months, was?.savePct]) !== JSON.stringify([now?.months, now?.savePct])) out.push('changed the money plan of the month');
+    return out;
+  };
+  const waiting = new Map(); let soon = 0;
+  const flush = () => {
+    clearTimeout(soon); soon = 0;
+    if (!waiting.size) return;
+    const kept = (parse(localStorage.getItem(RECENT)) || []).filter((x) => Date.now() - x.at < 1728e5);
+    for (const [k, before] of waiting) {
+      const after = localStorage.getItem(k), lines = diff(k, before, after);
+      if (!lines.length) continue;
+      const row = { at: Date.now(), did: lines.length > 6 ? [...lines.slice(0, 6), 'and ' + (lines.length - 6) + ' more'] : lines };
+      if (k === 'budget_v1') { const a = C.moneySum(parse(before)), b = C.moneySum(parse(after)); if (a && b) { delete a.rule; delete b.rule; row.moneyBefore = a; row.moneyAfter = b; } }
+      kept.push(row);
+    }
+    waiting.clear();
+    try { localStorage.setItem(RECENT, JSON.stringify(kept.slice(-15))); } catch {}
+  };
+  window.__ravelWrote = (k, before) => { if (!KEPT[k]) return; if (!waiting.has(k)) waiting.set(k, before); clearTimeout(soon); soon = setTimeout(flush, 500); };
+  addEventListener('pagehide', flush);
+  C.recent = () => { flush(); return (parse(localStorage.getItem(RECENT)) || []).filter((x) => Date.now() - x.at < 1728e5).slice(-8).map(({ at, ...x }) => ({ when: new Date(at).toLocaleString('en-IN', { weekday: 'short', hour: '2-digit', minute: '2-digit' }), ...x })); };
+
+  // A question about a reason is answered from the numbers, or not at all.
+  C.asksWhy = (said) => /\b(why|how come|how (did|does|is|just|can)|what (happened|changed)|suddenly|negative|minus|jump(ed)?|went (up|down)|kyu|kyun|kaise)\b/i.test(said);
+
+  // Every saved thing this message names, from the full lists. The lists the AI gets are cut short.
+  C.named = (said) => {
+    const have = new Set(String(said).toLowerCase().match(/[\p{L}\p{N}]+/gu) || []), out = [];
+    const see = (kind, list, name, state) => { for (const x of Array.isArray(list) ? list : []) { const parts = String(name(x) || '').toLowerCase().match(/[\p{L}\p{N}]+/gu) || []; if (parts.length && parts.join('').length > 2 && parts.every((p) => have.has(p))) out.push({ kind, id: x.id, name: name(x), now: state(x) }); } };
+    const get = (key, blank, part) => { try { const v = read(key, blank); return part ? v[part] : v; } catch { return []; } };
+    see('task', get('todosState_v4', {}, 'todos'), (x) => x.task, (x) => x.archived ? 'in the archive' : x.completed ? 'done' : 'open' + (x.dueDate ? ', due ' + x.dueDate : ''));
+    see('exam', get('exams_v1', []), (x) => x.name, (x) => x.subject + ' on ' + x.date);
+    see('title', get('phub_library', []), (x) => x.title, (x) => x.status === 'graveyard' ? 'dropped' : x.status);
+    see('ritual', get('rituals_v1', {}, 'routines'), (x) => x.name, (x) => x.paused ? 'paused' : 'on');
+    see('shopping item', get('shopping_list_v1', []), (x) => x.text, (x) => x.done ? 'bought' : 'to buy');
+    see('expense', (get('budget_v1', {}, 'expenses') || []).slice(-400).reverse(), (x) => x.note, (x) => '₹' + x.amt + ' on ' + x.date);
+    return out.slice(0, 14);
+  };
+
+  // The demo these words ask for, such as "demo for money app" or "marks demo".
+  const DEMO = /^(?:(?:hey|ok|okay|please|pls|can you|could you|just|now|i want to|let me)\s+)*(?:open(?:\s+up)?|show|start|play|see|watch|run|give|go to|take me to)(?:\s+me)?\s+(.*\b(?:demo|tour|tutorial)\b.*)$/i;
+  const demoOf = (app, said) => {
+    const m = String(said).trim().replace(/[.!?]+$/, '').match(DEMO); if (!m) return null;
+    const w = m[1].toLowerCase().replace(/\b(demo|tour|tutorial|for|of|in|on|the|a|my|app|apps|page|tab|section|this|here|please|pls|now)\b/g, ' ').trim().replace(/\s+/g, ' ');
+    const own = { study: 'study', breaks: 'breaks', care: 'daily', habits: 'daily', money: 'money' }[app] || 'home', of = { '': own, ravel: 'home', whole: 'home', break: 'breaks', care: 'daily', habits: 'daily', rituals: 'daily', shopping: 'money', budget: 'money', classes: 'timetable', schedule: 'timetable', todos: 'tasks', task: 'tasks', exam: 'exams', cards: 'flashcards', progress: 'analytics', settings: 'study_settings', focus: 'timer' }[w] || w.replace(/ /g, '_');
+    return Object.hasOwn(PAGES, of + '_demo') ? of + '_demo' : null;
+  };
+
   // Plain requests to open something need no AI. Anything it is not sure of returns nothing and goes to the AI.
   const PLAIN = /^(?:(?:hey|ok|okay|please|pls|can you|could you|just|now)\s+)*(?:open(?:\s+up)?|go to|take me to)\s+(.+?)(?:\s+(?:please|pls|now))?$/i;
   const INSIDE = /[\s,]+(?:(?:it'?s|its|which is|that is)\s+)*(?:in|from|of)\s+(?:the\s+|my\s+)?(library|breaks?|study|daily|money|this app|the app|app|here)(?:\s+app)?$/i;
-  const ALSO = { home: 'dashboard', daily: 'care', rituals: 'care_rituals', classes: 'timetable', schedule: 'timetable', todos: 'tasks', cards: 'flashcards', progress: 'analytics', break: 'breaks' };
+  const ALSO = { home: 'dashboard', daily: 'care', rituals: 'care_rituals', classes: 'timetable', schedule: 'timetable', todos: 'tasks', cards: 'flashcards', progress: 'analytics', break: 'breaks', notifications: 'notification_settings', notification: 'notification_settings', reminders: 'notification_settings', apps: 'your_apps', 'your apps': 'your_apps', sync: 'account_and_sync', account: 'account_and_sync', connect: 'lets_connect', "let's connect": 'lets_connect', 'let’s connect': 'lets_connect', 'lets connect': 'lets_connect' };
   C.openFast = (app, said) => {
+    // "Close the timer" stops it here, with no page opened.
+    const clock = String(said).trim().match(/^(?:(?:please|pls|can you|now|ok|okay|hey)\s+)*(close|stop|end|finish|pause|resume|continue|unpause)\s+(?:(?:the|my|this)\s+)?(?:study\s+|focus\s+)?(?:timer|session)(?:\s+(?:please|pls|now))?[.!]*$/i);
+    if (clock) {
+      const live = read('study_live_session_v1', null);
+      if (!live || live.state === 'ended') return { reply: 'No timer is running.', calls: [] };
+      return { reply: '', calls: [{ name: 'control_timer', args: { do: /pause$/i.test(clock[1]) && !/^un/i.test(clock[1]) ? 'pause' : /resume|continue|unpause/i.test(clock[1]) ? 'resume' : 'finish' } }] };
+    }
+    const demo = demoOf(app, said);
+    if (demo) return { reply: 'Opening ' + pageName(demo), calls: [{ name: 'open_page', args: { page: demo } }] };
     let words = String(said).trim().replace(/[.!?]+$/, '').match(PLAIN)?.[1], place = '';
     if (!words || /\b(and|then)\b.*\b(add|mark|start|set|change|delete)\b/i.test(words)) return null;
     for (let m; (m = words.match(INSIDE));) { place ||= m[1].toLowerCase(); words = words.slice(0, m.index); }
@@ -123,7 +389,10 @@
     }
     const w = words.toLowerCase().replace(/^(the|my)\s+/, '').replace(/\s+(page|tab|app)$/, ''), page = ALSO[w] || w.replace(/\s+/g, '_');
     if (!/library|break/.test(place) && Object.hasOwn(PAGES, page)) return { reply: 'Opening ' + pageName(page), calls: [{ name: 'open_page', args: { page } }] };
-    const x = /study|daily|money/.test(place) ? null : titleOf(words);
+    const kind = w.match(/\b(exam|task|subject|deck|flashcards|cards|habit|ritual|routine|expense|spending)$/)?.[1], what = { flashcards: 'deck', cards: 'deck', habit: 'ritual', routine: 'ritual', spending: 'expense' }[kind] || kind, one = kind && recordOf(w.slice(0, -kind.length), what);
+    if (one) return { reply: 'Opening ' + one.title, calls: [{ name: 'open_record', args: { kind: one.kind, name: one.title, id: one.id } }] };
+    const x = /study|daily|money/.test(place) ? null : titleOf(words), t = !x && !/library|break|money/.test(place) && recordOf(words);
+    if (t) return { reply: 'Opening ' + t.title, calls: [{ name: 'open_record', args: { kind: t.kind, name: t.title, id: t.id } }] };
     return x ? { reply: 'Opening ' + x.title, calls: [{ name: 'open_title', args: { title: x.title, id: x.id } }] } : null;
   };
 
@@ -302,11 +571,16 @@
     how_it_works: {
       about: 'Look up how a part of Ravel works, before you explain it or say that something cannot be done. Topics: ' + Object.keys(GUIDE).join(', '), answer: true, need: ['topics'],
       args: { topics: { type: 'array', items: { type: 'string', enum: Object.keys(GUIDE) } } },
-      run: (a) => (a.topics || []).slice(0, 4).map((t) => GUIDE[t] ? t + ': ' + GUIDE[t] : '').filter(Boolean).join('\n') || fail('No such topic'),
+      run: (a) => (a.topics || []).slice(0, 4).map((t) => GUIDE[t] ? t + ': ' + GUIDE[t] + (BEST[t] ? ' To use it best: ' + BEST[t] : '') : '').filter(Boolean).join('\n') || fail('No such topic'),
     },
     open_page: {
-      about: 'Open a page for the person. appOpenNow says which app they are in. Settings with no app named means that app: study_settings in study, breaks_settings in breaks, and menu everywhere else. Use it when they ask to go somewhere, and for things only they may do: sign in or out, delete all data, restore or import a backup, allow notifications.', go: true, need: ['page'],
+      about: 'Open a page for the person. appOpenNow says which app they are in. Settings with no app named means that app: study_settings in study, breaks_settings in breaks, and menu everywhere else. Use it when they ask to go somewhere, and for things only they may do: sign in or out, delete all data, restore or import a backup, allow notifications. A page that ends in _demo plays the demo of that app or Study page. Use it when they ask for a demo or to be shown how an app works.', go: true, need: ['page'],
       args: { page: pick(Object.keys(PAGES), 'Page') }, check: (a) => PAGES[a.page] ? 'Opening ' + pageName(a.page) : fail('There is no such page'), run(a) { openPage(a.page); return 'Opening ' + pageName(a.page); },
+    },
+    open_record: {
+      about: 'Open one exam, task, subject, flashcard deck, daily ritual, habit or expense. It changes nothing.', go: true, need: ['kind'],
+      args: { kind: pick(Object.keys(RECORDS), 'What it is'), name: { type: 'string', description: 'Its name, or the subject code for an exam or a deck' }, id: { type: 'string', description: 'Its id, when the app data shows one' } }, check: (a) => 'Opening ' + oneRecord(a).title,
+      run(a) { const x = oneRecord(a); const at = PLACE[x.kind]; if (at) openAt(at[0], at[1] + x.id); else openAt('Study-Schedule-Pro.html', '!record~' + x.kind + ':' + x.id); return 'Opening ' + x.title; },
     },
     open_title: {
       about: 'Open the page of one title in their Breaks library, such as a show, film, manga or book. Use it when they say open and then a title. It changes nothing, so never use change_show or watched for this.', go: true, need: ['title'],
@@ -393,7 +667,7 @@
       },
     },
     control_timer: {
-      about: 'Pause, resume, skip a step of, finish or lengthen the timer that runs now, or take a break.', study: true, need: ['do'], args: { do: pick(['pause', 'resume', 'skip', 'finish', 'break', 'length'], 'What to do'), minutes: num('For a break or a new length') },
+      about: 'Pause, resume, skip a step of, finish or lengthen the timer that runs now, or take a break. Close, stop or end the timer means finish. Never open a page for this.', study: true, need: ['do'], args: { do: pick(['pause', 'resume', 'skip', 'finish', 'break', 'length'], 'What to do'), minutes: num('For a break or a new length') },
       check(a) {
         const l = read('study_live_session_v1', null), on = l && l.state !== 'ended';
         if (!on && a.do !== 'break') fail('No timer is running'); range(a.minutes, 1, a.do === 'break' ? 60 : 600, 'Minutes'); if (a.do === 'length' && !a.minutes) fail('Say how many minutes');

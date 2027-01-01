@@ -649,8 +649,8 @@
   // An app that a person hid sends nothing. Their switches stay as they were.
   function withoutHidden(p) {
     var off = (LS('hub_apps_v1', {}) || {}).hidden || [], q = Object.assign({}, p);
-    if (off.indexOf('zen') >= 0) q.zenStreak = false;
-    if (off.indexOf('rituals') >= 0) q.rituals = false;
+    // Daily joins the old Habits (zen) and Care (rituals), and is hidden only when both are saved.
+    if (off.indexOf('zen') >= 0 && off.indexOf('rituals') >= 0) q.zenStreak = q.rituals = false;
     if (off.indexOf('shopping') >= 0) q.budget = false;
     if (off.indexOf('proc') >= 0) q.gate = false;
     if (off.indexOf('study') >= 0) q.classes = false;
@@ -1327,7 +1327,8 @@ border-radius:7px;color:#fff;padding:5px 7px;font-size:12px;font-family:inherit;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountBell);
   else mountBell();
   // The host navs are rebuilt on navigation, dropping our item with them.
-  setInterval(mountBell, 1500);
+  setInterval(function () { if (!window.ravelBehind || !window.ravelBehind()) mountBell(); }, 1500);
+  window.addEventListener('ravel-front', mountBell);
 
   api.openSettings = sheet;
   log('ready');

@@ -201,9 +201,13 @@
     if (key === seen) return;
     seen = key;
     const glyphs = window.hubGlyphs || {};
+
+    // With one app kept, the main window only leads back to it, so Home goes away.
+    const own = TABS.filter((t) => t.apps.length && !t.apps.every((a) => off.includes(a))), alone = here !== 'hub' && own.length === 1 && own[0].id === here, mark = root.querySelector('.mark');
+    mark.href = alone ? own[0].files[0] : 'index.html'; mark.setAttribute('aria-label', alone ? 'Ravel' : 'Ravel home');
     root.querySelector('nav').innerHTML = TABS.map((t) => {
       const on = t.id === here;
-      if (t.apps.length && !on && t.apps.every((a) => off.includes(a))) return '';
+      if (alone ? !on : t.apps.length && !on && t.apps.every((a) => off.includes(a))) return '';
       const open = t.apps.findIndex((a) => !off.includes(a));
       const to = t.files[Math.max(0, open)];
       return `<a data-tab="${t.id}" href="${to}" style="--c:${t.color}" aria-label="${t.label}"${on ? ' aria-current="page"' : ''}>${icon(t.id === 'hub' ? HOME : glyphs[t.glyph || t.id] || '<circle cx="12" cy="12" r="7"/>')}<span class="name">${t.label}</span></a>`;
@@ -322,6 +326,13 @@
   const QUIET = 6000, LOOK = 600000, hadWorker = !!navigator.serviceWorker?.controller;
   let newer = false, touchedAt = 0, lookedAt = Date.now();
   const behind = () => { try { if (window.frameElement?.inert) return true; } catch { /* Opened alone. */ } return document.hidden; };
+
+  // An app kept behind the one on screen rests its small timers. It catches up as it comes to the front.
+  window.ravelBehind = behind;
+  const front = () => { if (!behind()) dispatchEvent(new Event('ravel-front')); };
+  try { if (window.frameElement) new MutationObserver(front).observe(window.frameElement, { attributes: true, attributeFilter: ['inert'] }); } catch { /* Opened alone. */ }
+  document.addEventListener('visibilitychange', front);
+
   const inView = (e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true });
   const canMove = () => {
     let a = document.activeElement; while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement;
@@ -453,6 +464,10 @@
     join.onclick = () => RUN.sync();
     shut.onclick = () => { localStorage.setItem(ASK_SHUT, '1'); note.remove(); };
     at.after(note);
+
+    // The note shows only while Home fits the screen with it. The Sign up button at the top stays either way.
+    const page = document.documentElement, fit = () => { if (!note.isConnected) return; note.hidden = false; note.hidden = page.scrollHeight - innerHeight > 1; };
+    fit(); addEventListener('resize', fit); const watch = new ResizeObserver(fit); for (const id of ['hub-hero', 'hub-day']) if (document.getElementById(id)) watch.observe(document.getElementById(id));
   }
 
   const VIEW = {
@@ -585,7 +600,7 @@
 
     e.stopPropagation();
     const what = b.dataset.do;
-    if (what === 'search') { closeMenu(); (window.Study?.finder?.open || window.hubNavSearch)?.(); }
+    if (what === 'search') { closeMenu(); (window.hubNavSearch || window.Study?.finder?.open)?.(); }
     else if (what === 'menu') openMenu();
     else picked(what, b);
   }
@@ -635,8 +650,10 @@
     clear();
     drawClock();
     addEventListener('storage', (e) => { if (/^ravel_live_/.test(e.key || '')) drawClock(); });
-    setInterval(() => { clear(); drawTabs(); if (!root.querySelector('.mark i').style.backgroundImage) drawMark(); }, 1000);
-    setInterval(drawClock, 500);
+    const fresh = () => { clear(); drawTabs(); if (!root.querySelector('.mark i').style.backgroundImage) drawMark(); };
+    setInterval(() => { if (!behind()) fresh(); }, 1000);
+    setInterval(() => { if (!behind()) drawClock(); }, 500);
+    addEventListener('ravel-front', () => { fresh(); drawClock(); });
 
     pulling();
     askNote(); for (const type of ['trackers-sync', 'hub-install']) addEventListener(type, () => setTimeout(askNote));
@@ -650,7 +667,21 @@
     return host;
   }
 
-  window.RavelTop = { mount, canMove, menu: openMenu, say: (text) => root && say(text) };
+  // Opens one thing of the Menu by name. It says no while that part is still loading.
+  const goTo = (id) => {
+    if (id === 'connect') { if (!canConnect()) return false; openMenu(); show('connect'); return true; }
+    if (id === 'demo' ? !demos() : id === 'sample' ? !window.hubDemos?.trial : id === 'choose' ? !kit().choose : id === 'notify' ? !window.TrackersPush : id !== 'sync') return false;
+    RUN[id](); return true;
+  };
+  // An iPhone zooms the page, and leaves it zoomed, when a text box under 16px is tapped.
+  const big = (e) => {
+    const x = e.composedPath()[0];
+    if (!matchMedia('(pointer:coarse)').matches || !x.matches?.('input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color]),select,textarea')) return;
+    if (parseFloat(getComputedStyle(x).fontSize) < 16) x.style.setProperty('font-size', '16px', 'important');
+  };
+  for (const type of ['touchstart', 'focusin']) addEventListener(type, big, { capture: true, passive: true });
+
+  window.RavelTop = { mount, canMove, go: goTo, menu: openMenu, say: (text) => root && say(text) };
 })();
 
 // A page change that is interrupted skips its fade.
